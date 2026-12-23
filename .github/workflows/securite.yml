@@ -42,7 +42,7 @@ jobs:
         with: { node-version: 22 }
       - run: chmod +x scripts/ci/*.sh && sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
       - run: scripts/ci/step.sh securite-conception node scripts/ci/check-security.mjs
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: reports-securite-conception, path: reports/, retention-days: 30, if-no-files-found: ignore }
 
@@ -59,7 +59,7 @@ jobs:
       - run: "pip install --only-binary :all: --require-hashes -r apps/api/requirements.lock"
       - run: chmod +x scripts/ci/*.sh && sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
       - run: scripts/ci/step.sh rsc scripts/ci/rsc.sh
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: reports-rsc, path: reports/, retention-days: 30, if-no-files-found: ignore }
 
@@ -69,7 +69,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: chmod +x scripts/ci/*.sh && sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
       - run: scripts/ci/step.sh trivy-fs scripts/ci/trivy.sh fs
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: reports-trivy, path: reports/, retention-days: 30, if-no-files-found: ignore }
 
@@ -84,7 +84,7 @@ jobs:
       - run: "pip install --only-binary :all: --require-hashes -r apps/api/requirements.lock"
       - run: chmod +x scripts/ci/*.sh && sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
       - run: scripts/ci/step.sh zap scripts/ci/zap.sh
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: reports-zap, path: reports/, retention-days: 30, if-no-files-found: ignore }
 
@@ -100,7 +100,7 @@ jobs:
       - run: chmod +x scripts/ci/*.sh && sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
       - run: scripts/ci/step.sh k6 scripts/ci/k6.sh
       - run: scripts/ci/step.sh resilience scripts/ci/resilience.sh
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: reports-performance-resilience, path: reports/, retention-days: 30, if-no-files-found: ignore }
 
@@ -139,7 +139,7 @@ jobs:
           scripts/ci/step.sh cosign-verify cosign verify "$digest" \
             --certificate-identity-regexp "^https://github.com/$REPO/" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: reports-image, path: reports/, retention-days: 30, if-no-files-found: ignore }
 
