@@ -15,7 +15,7 @@
           <NuxtLink class="btn" to="/connexion?nouveau">Essayer la démo</NuxtLink>
           <a class="btn ghost" href="https://acrom-docs.vercel.app" target="_blank" rel="noopener">Comment ça marche</a>
         </div>
-        <img class="schema" src="/acrom-logique.webp" alt="Un agent ONE, un TWO par projet, un THREE par Space, des FOURTH dans chaque Space" width="1920" height="1425" />
+        <img class="schema" src="/ades-logique.webp" alt="Un agent ONE, un TWO par projet, un THREE par Space, des FOURTH dans chaque Space" width="1920" height="1425" />
       </section>
       <section class="levels">
         <article><b>ONE</b><h3>Il conseille</h3><p>Un seul, pour tous tes projets.</p></article>

@@ -13,7 +13,7 @@ mkdirSync(app, { recursive: true });
 for (const f of ["app.vue", "components", "proto", "public"]) cpSync(join(repo, "apps/demo", f), join(app, f), { recursive: true });
 cpSync(join(repo, "design/Acrom.dc.html"), join(out, "design/Acrom.dc.html"));
 cpSync(join(here, "overlay"), app, { recursive: true });
-cpSync(join(repo, "Architecture/assets/acrom-logique.webp"), join(app, "public/acrom-logique.webp"));
+cpSync(join(repo, "Architecture/assets/ades-logique.webp"), join(app, "public/ades-logique.webp"));
 writeFileSync(join(app, "package.json"), JSON.stringify({ private: true, type: "module" }));
 
 const NAMES = [];
