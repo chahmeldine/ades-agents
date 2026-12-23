@@ -1,7 +1,7 @@
 {
   "name": "ADÈS",
-  "description": "L’OS agentique pour faire travailler des agents IA sur vos projets, sous votre validation.",
-  "lang": "fr-FR",
+  "description": "The agentic OS for putting AI agents to work on your projects, under your approval.",
+  "lang": "en-US",
   "siteUrl": "https://ades-agents-docs.vercel.app",
   "base": "/",
   "brand": {

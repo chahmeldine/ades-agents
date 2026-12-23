@@ -1,42 +1,42 @@
 ---
-title: "Modèles et coûts"
-group: "Sous le capot"
+title: "Models and costs"
+group: "Under the hood"
 order: 21
 ---
 
-# Modèles et coûts
+# Models and costs
 
-ADÈS ne dépend d'aucun fournisseur. Le choix du modèle est une configuration, pas du code.
+ADÈS depends on no provider. The choice of model is configuration, not code.
 
 ```mermaid
 flowchart LR
-    A[Agent] --> R["Résolution<br/>niveau + choix"] --> P{Fournisseur}
-    P --> S[Abonnement ChatGPT]
-    P --> K[Clé API]
+    A[Agent] --> R["Resolution<br/>level + choice"] --> P{Provider}
+    P --> S[ChatGPT subscription]
+    P --> K[API key]
     P --> O[OpenRouter]
     P --> H[Hugging Face]
-    P --> L[Modèle local, Ollama]
+    P --> L[Local model, Ollama]
 ```
 
-## Trois principes
+## Three principles
 
-1. **Le poids suit la responsabilité.** Gros modèle pour diriger, petit pour exécuter.
-2. **Le modèle par défaut d'un agent est un plafond de coût.** Il peut descendre, jamais monter seul.
-3. **Le coût est mesuré par tâche.** Chaque mission enregistre modèle, tokens lus et tokens écrits, par agent.
+1. **Weight follows responsibility.** A large model to lead, a small one to execute.
+2. **An agent's default model is a cost ceiling.** It may go down, never up on its own.
+3. **Cost is measured per task.** Each mission records model, tokens read and tokens written, per agent.
 
-Avec ces mesures, on pourra rejouer une tâche avec un modèle plus léger et voir s'il suffit. Cette évaluation n'est pas encore construite.
+With these measurements it will be possible to replay a task with a lighter model and see if it is enough. That evaluation is not built yet.
 
-## La passerelle LiteLLM : où elle en est
+## The LiteLLM gateway: where it stands
 
-La décision de stack est que **LiteLLM est la passerelle** entre les harnais et les modèles. Le harnais choisit un modèle, la passerelle l'appelle, et le harnais ne sait pas chez qui. Elle tourne au niveau du compte, partagée par tous les harnais, comme le Vault. vLLM, Ollama ou un GPU loué sont des serveurs qu'elle appelle, pas des couches au-dessus.
+The stack decision is that **LiteLLM is the gateway** between harnesses and models. The harness picks a model, the gateway calls it, and the harness does not know with whom. It runs at account level, shared by all harnesses, like the Vault. vLLM, Ollama or a rented GPU are servers it calls, not layers above.
 
-**Ce qui n'est pas encore construit :**
+**What is not built yet:**
 
-| Sujet | Décidé | Aujourd'hui dans le code |
+| Subject | Decided | In the code today |
 |---|---|---|
-| Appel des modèles | Tout passe par LiteLLM | `apps/api/acrom/llm.py` appelle directement chaque serveur compatible OpenAI (`/chat/completions`), et l'abonnement ChatGPT passe par Codex |
-| Coût d'un appel | Calculé par LiteLLM (Cloud : sert aux crédits) | Calculé dans `llm.py` à partir des prix du catalogue (`priceIn`, `priceOut`), à 0 pour l'abonnement |
-| Service | `apps/agents` doit l'héberger | `apps/agents` le cite, son README dit « à venir » |
-| Repli d'un modèle à l'autre | Porté par la passerelle | Non fait |
+| Calling models | Everything goes through LiteLLM | `apps/api/acrom/llm.py` calls each OpenAI-compatible server directly (`/chat/completions`), and the ChatGPT subscription goes through Codex |
+| Cost of a call | Computed by LiteLLM (Cloud: used for credits) | Computed in `llm.py` from catalogue prices (`priceIn`, `priceOut`), 0 for the subscription |
+| Service | `apps/agents` must host it | `apps/agents` mentions it, its README says "to come" |
+| Falling back from one model to another | Carried by the gateway | Not done |
 
-Le branchement devrait rester simple : l'appel actuel parle déjà le format `/chat/completions`, il suffirait de pointer vers la passerelle. À vérifier avant de le promettre.
+Plugging it in should stay simple: the current call already speaks the `/chat/completions` format, so pointing it at the gateway should be enough. To be verified before promising it.

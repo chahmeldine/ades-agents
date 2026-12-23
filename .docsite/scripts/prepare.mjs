@@ -30,10 +30,10 @@ function buildNav(items, hasApi) {
 
   const has = (out) => items.some((i) => i.out === out);
   const add = (cond, text, link, activeMatch) => cond && nav.push({ text, link, activeMatch });
-  add(has('index.md'), 'Présentation', '/', '^/$');
-  add(sidebar['/produit/'], 'Produit', '/produit/', '^/produit/(?!changelog|historique)');
+  add(has('index.md'), 'Overview', '/', '^/$');
+  add(sidebar['/produit/'], 'Product', '/produit/', '^/produit/(?!changelog|historique)');
   add(has('produit/changelog.md'), 'Changelog', '/produit/changelog', '^/produit/changelog');
-  add(has('produit/historique.md'), 'Historique', '/produit/historique', '^/produit/historique');
+  add(has('produit/historique.md'), 'Decision history', '/produit/historique', '^/produit/historique');
   add(sidebar['/design/'], 'Design', '/design/', '^/design/');
   add(sidebar['/architecture/'], 'Architecture', '/architecture/', '^/architecture/(?!tests)');
   add(hasApi, 'API', '/api/', '^/api/');
@@ -45,7 +45,7 @@ function copyIfExists(rel, dest) {
   if (!rel) return false;
   const src = path.join(ROOT, rel);
   if (!fs.existsSync(src)) {
-    console.warn(`! fichier introuvable, ignoré : ${rel}`);
+    console.warn(`! file not found, skipped: ${rel}`);
     return false;
   }
   fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -111,9 +111,9 @@ export function prepare() {
       path.join(docs, 'api', 'index.md'),
       [
         '---', 'title: "API"', 'sidebar: false', 'aside: false', 'pageClass: api-page', '---', '',
-        "# API : le contrat d'interface", '',
-        "Tout ce que l'application peut demander au serveur, route par route (Swagger / OpenAPI) : ce qu'il faut envoyer, et ce qui revient. Décrit d'après les routes du serveur et leurs schémas de validation.", '',
-        `<a href="${base}api/reference.html" target="_blank">Ouvrir en plein écran</a> · <a href="${spec}" target="_blank">Télécharger le fichier OpenAPI</a>`, '',
+        "# API: the interface contract", '',
+        "Everything the application can ask the server, route by route (Swagger / OpenAPI): what to send and what comes back. Described from the server routes and their validation schemas.", '',
+        `<a href="${base}api/reference.html" target="_blank">Open full screen</a> · <a href="${spec}" target="_blank">Download the OpenAPI file</a>`, '',
         `<iframe src="${base}api/reference.html" class="api-frame"></iframe>`, '',
       ].join('\n'),
     );

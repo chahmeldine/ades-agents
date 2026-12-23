@@ -1,83 +1,83 @@
 ---
-title: "Les couches"
-group: "Comment c'est pensé"
+title: "The layers"
+group: "How it is designed"
 order: 0
 ---
 
-# Comment les couches fonctionnent
+# How the layers work
 
-ADÈS est un empilement de cinq couches. Chacune ne parle qu'à sa voisine, et chacune peut être remplacée sans toucher aux autres.
+ADÈS is a stack of five layers. Each one talks only to its neighbour, and each one can be replaced without touching the others.
 
 ```mermaid
 flowchart TB
-  subgraph C1["1. Ce qu'on voit"]
-    UI["Les Spaces : éditeur de code, canevas, documents"]
+  subgraph C1["1. What you see"]
+    UI["The Spaces: code editor, canvas, documents"]
   end
-  subgraph C2["2. Ce qui décide"]
-    API["Le serveur : routes, droits, validations, chemins autorisés"]
+  subgraph C2["2. What decides"]
+    API["The server: routes, permissions, validations, allowed paths"]
   end
-  subgraph C3["3. Ce qui réfléchit"]
-    AG["Les agents : ONE, TWO, THREE, FOURTH"]
+  subgraph C3["3. What thinks"]
+    AG["The agents: ONE to SIX"]
   end
-  subgraph C4["4. Ce qui agit"]
-    OUT["Les outils de fichiers"]
-    V["Le Vault"]
+  subgraph C4["4. What acts"]
+    OUT["File tools"]
+    V["The Vault"]
   end
-  subgraph C5["5. Ce qui reste"]
-    F["Des dossiers sur le disque"]
+  subgraph C5["5. What remains"]
+    F["Folders on disk"]
     G["Git"]
-    DB["SQLite : missions, tokens, discussions"]
+    DB["SQLite: missions, tokens, discussions"]
   end
-  UI -->|"une demande"| API
-  API -->|"une mission"| AG
-  AG -->|"lire, écrire dans son dossier"| OUT
-  API -->|"une action validée par l'humain"| V
+  UI -->|"a request"| API
+  API -->|"a mission"| AG
+  AG -->|"read, write in its folder"| OUT
+  API -->|"a human-approved action"| V
   OUT --> F
   OUT --> G
   API --> DB
 ```
 
-## Le rôle de chaque couche
+## The role of each layer
 
-| Couche | Elle fait | Elle ne fait jamais | Aujourd'hui | On pourrait la remplacer par |
+| Layer | It does | It never does | Today | Could be replaced by |
 |---|---|---|---|---|
-| 1. Interface | afficher, laisser éditer à la main | décider d'un droit | Nuxt 3, Monaco, Konva, TipTap | une app desktop ou mobile |
-| 2. Serveur | vérifier chaque demande, appliquer les règles | faire confiance à un modèle | FastAPI | FastAPI |
-| 3. Agents | comprendre, planifier, rédiger, déléguer | toucher au disque ou aux clés directement | Claude Agent SDK, Codex, ou un autre modèle | n'importe quel fournisseur |
-| 4. Outils et Vault | exécuter une action précise | improviser | code TypeScript, Infisical | d'autres outils, un autre coffre |
-| 5. Données | conserver | dépendre d'ADÈS pour être lues | dossiers, Git, SQLite | Postgres, stockage S3 |
+| 1. Interface | display, allow editing by hand | decide a permission | Nuxt 3, Monaco, Konva, TipTap | a desktop or mobile app |
+| 2. Server | check every request, apply the rules | trust a model | FastAPI | FastAPI |
+| 3. Agents | understand, plan, write, delegate | touch the disk or the keys directly | Claude Agent SDK, Codex, or another model | any provider |
+| 4. Tools and Vault | execute a precise action | improvise | TypeScript code, Infisical | other tools, another vault |
+| 5. Data | keep | depend on ADÈS to be read | folders, Git, SQLite | Postgres, S3 storage |
 
-## Une demande, de bout en bout
+## One request, end to end
 
-Exemple : « Ajoute une page Tarifs au site. »
+Example: "Add a Pricing page to the site."
 
 ```mermaid
 sequenceDiagram
-  actor U as Vous
+  actor U as You
   participant UI as 1. Interface
-  participant S as 2. Serveur
-  participant T as 3. TWO, chef du projet
-  participant C as 3. THREE, chef du Space Coding
-  participant O as 4. Outils de fichiers
-  participant D as 5. Dossier du projet
-  U->>UI: « Ajoute une page Tarifs »
-  UI->>S: la phrase, et le projet ouvert
-  S->>T: nouvelle mission
-  T->>C: délègue au Space Coding
-  C->>O: écrire tarifs.html
-  O->>S: ce chemin est-il dans le Space ?
-  S-->>O: oui
-  O->>D: le fichier est écrit
-  C-->>T: fait, voici quoi
-  T-->>S: compte rendu, tokens, coût
-  S-->>UI: le fichier apparaît dans l'éditeur
-  U->>UI: relit, corrige à la main ou valide
+  participant S as 2. Server
+  participant T as 3. TWO, project lead
+  participant C as 3. THREE, Coding Space lead
+  participant O as 4. File tools
+  participant D as 5. Project folder
+  U->>UI: "Add a Pricing page"
+  UI->>S: the sentence, and the open project
+  S->>T: new mission
+  T->>C: delegates to the Coding Space
+  C->>O: write tarifs.html
+  O->>S: is this path inside the Space?
+  S-->>O: yes
+  O->>D: the file is written
+  C-->>T: done, here is what
+  T-->>S: report, tokens, cost
+  S-->>UI: the file appears in the editor
+  U->>UI: reads, edits by hand or approves
 ```
 
-## Pourquoi cette découpe
+## Why this split
 
-La couche 3 est la seule qui peut se tromper de façon imprévisible : c'est un modèle. Elle est donc **prise en sandwich**. Au-dessus, le serveur décide de ce qu'elle a le droit de demander. En dessous, les outils décident de ce qu'elle a le droit de toucher.
+Layer 3 is the only one that can be wrong in unpredictable ways: it is a model. So it is **sandwiched**. Above, the server decides what it may ask for. Below, the tools decide what it may touch.
 
-Conséquence : on peut changer de modèle, en brancher un moins cher ou un moins bon, sans que les règles de sécurité changent. Elles ne sont pas écrites dans un prompt, elles sont écrites dans le code.
+As a result you can change model, plug in a cheaper or weaker one, without the security rules changing. They are not written in a prompt, they are written in code.
 
-Pour aller plus loin : [ce qu'il y a derrière un Space](/architecture/les-spaces) et [comment le Vault est pensé](/architecture/le-vault).
+Further reading: [what is behind a Space](/architecture/les-spaces) and [how the Vault is designed](/architecture/le-vault).

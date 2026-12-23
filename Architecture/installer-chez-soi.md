@@ -1,20 +1,20 @@
 ---
-title: "Installer chez soi"
-group: "Commencer ici"
+title: "Self-hosting"
+group: "Start here"
 order: 1
 ---
 
-# Installer ADÈS chez soi
+# Self-hosting ADÈS
 
-Il faut Docker et git. Une seule commande (macOS, Linux, ou Windows avec WSL) :
+You need Docker and git. One command (macOS, Linux, or Windows with WSL):
 
 ```sh
 curl -fsSL https://ades-agents-docs.vercel.app/install.sh | sh
 ```
 
-Elle télécharge ADÈS dans `~/ades`, le construit et le démarre. La relancer met à jour. [Lire le script](https://ades-agents-docs.vercel.app/install.sh) avant de l'exécuter est une bonne habitude. Le dépôt est privé pour l'instant : il faut y avoir accès (`gh auth login`).
+It downloads ADÈS into `~/ades`, builds it and starts it. Running it again updates. [Reading the script](https://ades-agents-docs.vercel.app/install.sh) before running it is a good habit. The repository is private for now: you need access to it (`gh auth login`). The script and the application speak French.
 
-À la main, la même chose :
+The same by hand:
 
 ```sh
 git clone https://github.com/chahmeldine/ades-agents.git
@@ -22,109 +22,109 @@ cd ades-agents
 docker compose up -d
 ```
 
-Ouvre `http://127.0.0.1:3000`. ADÈS te fait créer le premier compte : c'est l'administrateur. Le premier lancement construit l'image, compte 5 à 10 minutes ; les suivants prennent quelques secondes.
+Open `http://127.0.0.1:3000`. ADÈS has you create the first account: it is the administrator. The first launch builds the image, allow 5 to 10 minutes; later ones take a few seconds.
 
-## Ce qui tourne
+## What runs
 
 ```mermaid
 flowchart TB
-  N["Navigateur"] -->|"email + mot de passe"| P["La porte<br/>comptes et sessions"]
-  P -->|"relaie vers TON conteneur"| A["Conteneur d'Alice<br/>projets, Vault, terminal, agents"]
-  P -->|"relaie vers TON conteneur"| B["Conteneur de Bob<br/>projets, Vault, terminal, agents"]
-  P -.->|"« démarre le conteneur de Bob »"| L["Le lanceur<br/>seul à parler à Docker"]
+  N["Browser"] -->|"email + password"| P["The gate<br/>accounts and sessions"]
+  P -->|"relays to YOUR container"| A["Alice's container<br/>projects, Vault, terminal, agents"]
+  P -->|"relays to YOUR container"| B["Bob's container<br/>projects, Vault, terminal, agents"]
+  P -.->|"'start Bob's container'"| L["The spawner<br/>the only one talking to Docker"]
   L -.-> A
   L -.-> B
 ```
 
-- **La porte** vérifie le mot de passe (Better Auth) puis relaie vers le conteneur de la personne connectée.
-- **Chaque personne a son conteneur** et son volume : ses projets, ses clés, son terminal, ses agents. Le conteneur tourne sans droits root, en lecture seule hors de ses données, avec une limite de mémoire.
-- **Le lanceur** crée ces conteneurs. C'est le seul à voir Docker, et seule la porte peut lui parler.
+- **The gate** checks the password (Better Auth) then relays to the signed-in person's container.
+- **Each person has their own container** and volume: their projects, keys, terminal, agents. The container runs without root, read-only outside its data, with a memory limit.
+- **The spawner** creates these containers. It alone sees Docker, and only the gate can talk to it.
 
-## Comptes et niveaux
+## Accounts and levels
 
-Le premier compte est de **niveau 1 · ONE** : accès complet, c'est lui qui ajoute les personnes et crée les équipes. Personne ne peut s'inscrire seul.
+The first account is **level 1 · ONE**: full access, it adds people and creates teams. Nobody can sign up on their own.
 
-Tout se passe sur `http://127.0.0.1:3000/compte` (ou le bouton en haut à droite d'ADÈS) : ajouter une personne, retirer un accès, changer ton mot de passe, te déconnecter.
+Everything happens on `http://127.0.0.1:3000/compte` (account page, or the button at the top right of ADÈS): add a person, remove access, change your password, sign out.
 
-## Travailler à plusieurs
+## Working together
 
-Chacun a un espace personnel, privé. Pour collaborer, on crée une **équipe** : un espace de plus, partagé.
+Everyone has a private personal space. To collaborate, you create a **team**: one more space, shared.
 
-1. Sur `/compte`, le compte ONE crée une équipe et y ajoute des membres.
-2. Chaque membre clique sur **Ouvrir** à côté de l'équipe.
-3. Ils voient les mêmes projets, Spaces, fichiers, agents et Vault. Un projet créé par l'un apparaît chez l'autre en quelques secondes.
+1. On `/compte`, the ONE account creates a team and adds members.
+2. Each member clicks **Ouvrir** (Open) next to the team.
+3. They see the same projects, Spaces, files, agents and Vault. A project created by one appears for the other within seconds.
 
-Chacun est seul maître de son espace personnel : personne d'autre ne le voit, pas même les autres membres. Dans une équipe, le compte ONE donne à chaque membre un droit :
+Each person is sole master of their personal space: nobody else sees it, not even other members. In a team, the ONE account gives each member a right:
 
-| Dans une équipe | Lecture seule | Peut modifier | Compte ONE |
+| In a team | Read only | Can edit | ONE account |
 |---|:---:|:---:|:---:|
-| Voir les projets, les fichiers, l'historique | ✅ | ✅ | ✅ |
-| Modifier les fichiers, valider un artefact | ❌ | ✅ | ✅ |
-| Faire travailler les agents | ❌ | ✅ | ✅ |
-| Terminal, clés du Vault, modèles, abonnement, mise en ligne | ❌ | ❌ | ✅ |
+| See projects, files, history | ✅ | ✅ | ✅ |
+| Edit files, approve an artefact | ❌ | ✅ | ✅ |
+| Make the agents work | ❌ | ✅ | ✅ |
+| Terminal, Vault keys, models, subscription, publishing | ❌ | ❌ | ✅ |
 
-L'historique signe chaque modification du nom de la personne. Retirer quelqu'un d'une équipe coupe son accès à la requête suivante.
+The history signs every change with the person's name. Removing someone from a team cuts their access on the next request.
 
-## Brancher un modèle
+## Plugging in a model
 
-Il en faut un pour que les agents travaillent.
+The agents need one to work.
 
-| Tu as | Comment |
+| You have | How |
 |---|---|
-| Un abonnement ChatGPT | Sur `/compte` : **Connecter mon abonnement ChatGPT**, ouvre le lien affiché, entre le code. Il vaut pour l'espace ouvert (le tien, ou une équipe : tous ses membres s'en servent) |
-| Une clé d'API (OpenAI, Anthropic, Mistral, OpenRouter…) | Chacun met la sienne dans **son** Vault, puis choisit le modèle dans le Store |
-| Une clé Anthropic pour le compte administrateur | `ANTHROPIC_API_KEY` dans un fichier `.env` à côté de `docker-compose.yml` |
-| Ollama sur la machine | Rien à faire. Autre adresse : `ACROM_OLLAMA_URL` |
+| A ChatGPT subscription | On `/compte`: **Connecter mon abonnement ChatGPT** (Connect my subscription), open the link shown, enter the code. It applies to the open space (yours, or a team: all its members use it) |
+| An API key (OpenAI, Anthropic, Mistral, OpenRouter…) | Each person puts theirs in **their** Vault, then picks the model in the Store |
+| An Anthropic key for the administrator account | `ANTHROPIC_API_KEY` in a `.env` file next to `docker-compose.yml` |
+| Ollama on the machine | Nothing to do. Other address: `ACROM_OLLAMA_URL` |
 
-## Réglages
+## Settings
 
-Tous facultatifs, dans un fichier `.env` à côté de `docker-compose.yml`.
+All optional, in a `.env` file next to `docker-compose.yml`.
 
-| Variable | Rôle | Par défaut |
+| Variable | Role | Default |
 |---|---|---|
-| `ACROM_PORT` | Port de l'application | `3000` |
-| `ACROM_BIND` | Interface d'écoute. `0.0.0.0` pour ouvrir au réseau | `127.0.0.1` |
-| `ACROM_HOSTS` | Noms de domaine ou IP acceptés, séparés par des virgules | `localhost` seulement |
-| `ACROM_HTTPS` | `1` derrière un proxy HTTPS (cookies sécurisés) | `0` |
-| `ACROM_USER_MEMORY_MB` | Mémoire maximale par personne | `2048` |
+| `ACROM_PORT` | Application port | `3000` |
+| `ACROM_BIND` | Listening interface. `0.0.0.0` to open to the network | `127.0.0.1` |
+| `ACROM_HOSTS` | Accepted domain names or IPs, comma separated | `localhost` only |
+| `ACROM_HTTPS` | `1` behind an HTTPS proxy (secure cookies) | `0` |
+| `ACROM_USER_MEMORY_MB` | Maximum memory per person | `2048` |
 
-## Sur un serveur
+## On a server
 
-Mets un proxy HTTPS devant (Caddy, Traefik, nginx), laisse ADÈS sur `127.0.0.1`, et ajoute dans `.env` :
+Put an HTTPS proxy in front (Caddy, Traefik, nginx), leave ADÈS on `127.0.0.1`, and add to `.env`:
 
 ```sh
-ACROM_HOSTS=acrom.mondomaine.fr
+ACROM_HOSTS=ades.mydomain.com
 ACROM_HTTPS=1
 ```
 
-::: warning À savoir avant de l'ouvrir
-Crée le compte administrateur **avant** de rendre l'adresse publique : le premier arrivé sur une installation vide devient administrateur. Et n'invite que des gens de confiance : les conteneurs isolent les personnes entre elles, ils ne remplacent pas une machine dédiée par client.
+::: warning Before you open it
+Create the administrator account **before** making the address public: the first to arrive on an empty installation becomes administrator. And only invite people you trust: containers isolate people from each other, they do not replace a dedicated machine per client.
 :::
 
-## Au quotidien
+## Day to day
 
-| Pour | Commande |
+| To | Command |
 |---|---|
-| Arrêter | `docker compose down` |
-| Relancer | `docker compose up -d` |
-| Mettre à jour | `git pull` puis `docker compose up -d --build` |
-| Voir ce qui se passe | `docker compose logs -f` |
+| Stop | `docker compose down` |
+| Start again | `docker compose up -d` |
+| Update | `git pull` then `docker compose up -d --build` |
+| See what is happening | `docker compose logs -f` |
 
-Les comptes sont dans le volume `porte`, les données de chaque personne dans un volume `acrom-user-…`. `docker compose down` ne les efface pas.
+Accounts are in the `porte` volume, each person's data in an `acrom-user-…` volume. `docker compose down` does not delete them.
 
-## Le Vault
+## The Vault
 
-Sans rien configurer, chacun a un coffre chiffré local.
+With nothing configured, everyone has a local encrypted vault.
 
-**Centralisateur OpenBao (le plus simple, tout en local ou sur ton serveur).** Une commande ajoute OpenBao : chaque compte et chaque équipe reçoit son espace isolé, et chaque personne un compte de connexion avec le même e-mail et mot de passe qu'ADÈS.
+**Central OpenBao (the simplest, all local or on your server).** One command adds OpenBao: each account and team gets its isolated space, and each person a sign-in account with the same email and password as ADÈS.
 
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.openbao.yml up -d
 ```
 
-**Veille des espaces.** Un espace sans activité depuis `ACROM_IDLE_MIN` minutes (30 par défaut, `0` pour jamais) est arrêté, sauf si un agent ou le terminal travaille. Ses données restent ; il redémarre à la visite suivante. Un espace au repos pèse environ 72 Mo.
+**Idle spaces.** A space with no activity for `ACROM_IDLE_MIN` minutes (30 by default, `0` for never) is stopped, unless an agent or the terminal is working. Its data stays; it restarts on the next visit. A resting space weighs about 72 MB.
 
-**Centralisateur de secrets Infisical (rien à faire pour les utilisateurs).** Une organisation Infisical Cloud, la tienne, sert de centralisateur : crée-y une identité machine de rôle *Admin* (Universal Auth), puis ajoute dans `.env` :
+**Central Infisical for secrets (nothing to do for users).** An Infisical Cloud organisation, yours, acts as the central vault: create a machine identity with the *Admin* role (Universal Auth) there, then add to `.env`:
 
 ```sh
 ACROM_INFISICAL_ADMIN_CLIENT_ID=
@@ -132,26 +132,26 @@ ACROM_INFISICAL_ADMIN_CLIENT_SECRET=
 ACROM_INFISICAL_ORG_ID=
 ```
 
-**Chaque compte ADÈS (et chaque équipe) reçoit alors son coffre à sa création** : un projet Infisical et une identité machine qui ne voit que lui. Aucune action de la personne. Infisical ne permet pas de créer un vrai compte de connexion à la place de quelqu'un (l'inscription demande son e-mail) : le coffre est donc isolé par projet et par identité, et la personne n'a pas besoin de se connecter à Infisical. Attention au forfait : chaque coffre consomme une identité machine.
+**Each ADÈS account (and team) then gets its vault when created**: an Infisical project and a machine identity that sees only it. No action from the person. Infisical does not allow creating a real sign-in account on someone's behalf (signing up requires their email): the vault is therefore isolated by project and identity, and the person does not need to sign in to Infisical. Mind your plan: each vault consumes one machine identity.
 
-**Option : ton propre compte Infisical.** Pour garder tes secrets chez toi plutôt que dans le centralisateur, tu peux brancher ton compte depuis ta page compte (« Mon Vault »), une fois, en deux minutes :
+**Option: your own Infisical account.** To keep your secrets with you rather than in the central vault, you can connect your account from your account page ("Mon Vault", My Vault), once, in two minutes:
 
-1. Crée ton compte gratuit sur app.infisical.com.
-2. Crée un projet « ADÈS » et copie son **Project ID**.
-3. Dans ce projet, ajoute une identité machine (rôle *Member*), ouvre Universal Auth, copie le **Client ID** et crée un **Client Secret**.
-4. Colle les trois valeurs dans « Mon Vault ». ADÈS vérifie, copie les clés déjà saisies en local, puis range tout dans ton compte.
+1. Create your free account on app.infisical.com.
+2. Create an "ADÈS" project and copy its **Project ID**.
+3. In that project, add a machine identity (role *Member*), open Universal Auth, copy the **Client ID** and create a **Client Secret**.
+4. Paste the three values into "Mon Vault". ADÈS checks, copies the keys already entered locally, then files everything in your account.
 
-**Chaque projet ADÈS est un dossier dans ce même compte Infisical** (`nom-du-projet--identifiant`), créé tout seul. Une clé rangée à la racine vaut pour tous tes projets ; une clé dans le dossier d'un projet passe avant celle de la racine pour ce projet seulement. Une équipe a son propre compte Infisical, branché par le compte ONE.
+**Each ADÈS project is a folder in that same Infisical account** (`project-name--identifier`), created automatically. A key stored at the root applies to all your projects; a key in a project folder takes precedence over the root one for that project only. A team has its own Infisical account, connected by the ONE account.
 
-Pour **héberger Infisical toi-même**, avec un coffre par personne et par équipe :
+To **host Infisical yourself**, with one vault per person and per team:
 
 ```sh
 docker compose -f docker-compose.yml -f docker-compose.infisical.yml up -d
 ```
 
-## Pour développer, sans Docker
+## Developing without Docker
 
-Il faut Python 3.12 et Node 24. On compile l'interface une fois, puis le backend la sert.
+You need Python 3.12 and Node 24. Build the interface once, then the backend serves it.
 
 ```sh
 cd ades-agents/apps/demo
@@ -160,17 +160,17 @@ npx nuxt generate
 
 cd ../api
 python -m venv .venv
-. .venv/bin/activate              # Windows : .venv\Scripts\activate
+. .venv/bin/activate              # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ACROM_WEB=../demo/.output/public uvicorn acrom.main:app --port 3000
 ```
 
-Sans compte ni mot de passe, pour une personne, sur `127.0.0.1`. Les tests du backend : `pytest` dans `apps/api`.
+No account or password, for one person, on `127.0.0.1`. Backend tests: `pytest` in `apps/api`.
 
-## Pas encore fait
+## Not done yet
 
-- En équipe, les droits valent pour toute l'équipe. Les niveaux plus fins de la maquette (un seul projet, certains Spaces) ne sont pas appliqués.
-- Pas d'édition simultanée d'un même fichier façon Google Docs : le dernier qui enregistre l'emporte.
-- Postgres et stockage objet (SeaweedFS) à la place de SQLite et du disque.
-- Stockage des fichiers : en service hébergé, un espace R2 (Cloudflare) isolé créé sans rien faire pour chaque compte ; en local, le disque. La personne pourra brancher à la main sa propre source (Google Drive, dossier local, autre S3). Pas encore construit. Les bases en direct (SQLite, OpenBao, Qdrant, Meilisearch) restent sur le disque.
-- Service hébergé pour d'autres personnes : demande un serveur avec Docker, une ouverture d'OpenBao par KMS cloud et des sauvegardes. Reporté (voir l'Historique).
+- In a team, rights apply to the whole team. The finer levels of the mock-up (a single project, some Spaces) are not applied.
+- No simultaneous editing of one file in the Google Docs way: the last to save wins.
+- Postgres and object storage (SeaweedFS) instead of SQLite and the disk.
+- File storage: as a hosted service, an isolated R2 (Cloudflare) space created for each account with nothing to do; locally, the disk. People will be able to connect their own source by hand (Google Drive, local folder, another S3). Not built yet. Live databases (SQLite, OpenBao, Qdrant, Meilisearch) stay on disk.
+- A hosted service for other people: needs a server with Docker, OpenBao unsealing by cloud KMS, and backups. Postponed (see the decision history).

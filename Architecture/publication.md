@@ -1,36 +1,37 @@
 ---
-title: "Publication"
-group: "Sous le capot"
+title: "Publishing"
+group: "Under the hood"
 order: 9
 ---
 
-# Publication
+# Publishing
 
-Comment un projet passe de « sur mon ordinateur » à « en ligne ». Code : `apps/api/acrom/human.py`.
+How a project goes from "on my computer" to "online". Code: `apps/api/acrom/human.py`.
 
 ```mermaid
 sequenceDiagram
-  actor U as Vous
+  actor U as You
   participant T as TWO
-  participant S as Serveur ADÈS
+  participant S as ADÈS server
   participant V as Vault
   participant G as GitHub
   participant W as Vercel
   participant R as Render
-  U->>T: déploie
-  T-->>U: je mets en ligne ? Oui / Non
-  U->>S: Oui
-  S->>V: j'ai besoin de ces accès
-  S->>G: dépôt privé + push
-  S->>W: déploie le site
-  S->>R: déploie l'API
-  S-->>T: les trois résultats
-  T-->>U: ✓ adresses, rangées dans Liens
+  U->>T: deploy
+  T-->>U: shall I put it online? Yes / No
+  U->>S: Yes
+  S->>V: I need these accesses
+  S->>G: private repository + push
+  S->>W: deploys the site
+  S->>R: deploys the API
+  S-->>T: the three results
+  T-->>U: ✓ addresses, filed in Links
 ```
 
-## Les garanties
+## The guarantees
 
-- **La demande vient d'une personne.** Aucun agent ne possède d'outil de publication.
-- **Le dépôt créé est privé.**
-- **Les clés ne passent pas par le modèle.** Le serveur les prend dans le Vault au moment de l'appel.
-- **Chaque étape est rapportée**, succès ou échec, et la mission passe en « bloqué » si l'une échoue.
+- **The request comes from a person.** No agent has a publishing tool.
+- **Only approved files leave.** A single draft blocks publishing.
+- **The repository created is private.** History is added to, never force-pushed.
+- **Keys do not go through the model.** The server takes them from the Vault at call time.
+- **Every step is reported**, success or failure, and the mission becomes "blocked" if one fails.

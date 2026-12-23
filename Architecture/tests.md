@@ -1,87 +1,97 @@
 ---
 title: "Tests"
-group: "Qualité"
+group: "Quality"
 order: 20
 ---
 
 # Tests
 
-Comment on sait qu'ADÈS marche, et aussi ce qui n'est pas encore testé.
+How we know ADÈS works, and also what is not tested yet.
 
-## Les quatre niveaux
+## The engine
+
+The active backend, `apps/api`, has its own pytest suite: 301 passed and 8 skipped on 23 December 2026. It covers the mission contract and verdicts (Minos), protections (Cerberus), events (Styx), resuming after a stop, and monitoring (Lookout).
+
+```sh
+cd apps/api
+pip install -r requirements.txt pytest
+pytest
+```
+
+## The four levels
 
 ```mermaid
 flowchart TD
-  A["1. Les requêtes sont validées<br/>Zod : une donnée invalide est refusée par le serveur"] --> B["2. Les tests automatiques<br/>pytest, Vitest"]
-  B --> C["3. La CI<br/>GitHub Actions rejoue tout à chaque push, sur Linux<br/>+ lint, audit des dépendances, recherche de secrets"]
-  C --> D["4. La vérification à la main<br/>on ouvre ADÈS et on fait le parcours, avec un vrai modèle"]
+  A["1. Requests are validated<br/>invalid data is refused by the server"] --> B["2. Automated tests<br/>pytest, Vitest"]
+  B --> C["3. CI<br/>GitHub Actions replays everything on every push, on Linux<br/>+ lint, dependency audit, secret search"]
+  C --> D["4. Manual check<br/>open ADÈS and walk the journey, with a real model"]
 ```
 
-## Tester des agents sans modèle
+## Testing agents without a model
 
-Un test qui appelle une IA est lent, payant, et ne donne jamais deux fois la même réponse. ADÈS a donc un **harnais simulé** : mêmes agents, mêmes outils, mêmes contrôles, avec des réponses écrites d'avance. Ça permet de jouer le parcours le plus important à chaque push :
+A test that calls an AI is slow, costly, and never gives the same answer twice. So ADÈS has a **simulated harness**: same agents, same tools, same checks, with answers written in advance. It replays the most important journey on every push:
 
 ```mermaid
 sequenceDiagram
-  participant T as Le test
+  participant T as The test
   participant A as ADÈS
-  participant G as Dépôt Git jetable
-  T->>A: « il me faut des CGV »
+  participant G as Throwaway Git repository
+  T->>A: "I need terms of sale"
   A->>A: TWO → THREE-Légal → FOURTH-Rédacteur
-  A-->>T: un document « à valider »
-  T->>A: valider
+  A-->>T: a document "to approve"
+  T->>A: approve
   A->>G: TWO → THREE-Coding → FOURTH-Codeur
-  T->>G: la branche acrom/mission existe ?
-  G-->>T: oui ✓
-  T->>G: main a bougé ?
-  G-->>T: non ✓
+  T->>G: does branch acrom/mission exist?
+  G-->>T: yes ✓
+  T->>G: did main move?
+  G-->>T: no ✓
 ```
 
-## Ce qui est testé
+## What else is tested
 
-| Suite | Ce qu'elle vérifie |
+| Suite | What it checks |
 |---|---|
-| `demo/tests/core.test.ts` | le Vault ne rend jamais une valeur, ni en liste ni en sortie de commande |
-| | l'analyse d'un projet ne sort que les **noms** des clés |
-| | un agent ne lit pas `.env` et ne sort pas de son dossier |
-| | le parcours complet TWO → Légal → validation → Coding, avec `main` intact |
-| `demo/tests/canvas.test.ts` | un agent range des planches de maquette avec leur contenu, et garde une copie d'origine |
-| `demo/tests/xd.test.ts` | import Adobe XD : planches, formes, textes, images, tracés, refus d'un faux fichier |
-| `demo/tests/figma.test.ts` | import Figma : planches, formes, textes, tracés, images, refus d'un autre fichier |
-| `demo/tests/urls.test.ts` | les liens GitHub et GitLab sont compris, tout autre hôte est refusé |
-| `backend` (Jest) | créer un projet, y ajouter des Spaces, refuser un nom vide, un type inconnu, un projet inconnu |
-| `web` (Vitest) | lister, créer, ajouter un Space via l'API ; échec propre sur une 404 |
-| `agents` (pytest) | le service démarre et répond |
+| `demo/tests/core.test.ts` | the Vault never returns a value, neither in a list nor in command output |
+| | project analysis only extracts key **names** |
+| | an agent cannot read `.env` nor leave its folder |
+| | the full journey TWO → Legal → approval → Coding, with `main` intact |
+| `demo/tests/canvas.test.ts` | an agent lays out mock-up boards with their content, and keeps an original copy |
+| `demo/tests/xd.test.ts` | Adobe XD import: boards, shapes, texts, images, paths, refusal of a fake file |
+| `demo/tests/figma.test.ts` | Figma import: boards, shapes, texts, paths, images, refusal of another file |
+| `demo/tests/urls.test.ts` | GitHub and GitLab links are understood, any other host is refused |
+| `backend` (Jest) | create a project, add Spaces, refuse an empty name, unknown type, unknown project |
+| `web` (Vitest) | list, create, add a Space through the API; clean failure on a 404 |
+| `agents` (pytest) | the service starts and answers |
 
-## Les types de cas
+## Kinds of cases
 
-| Type de cas | Exemple |
+| Kind of case | Example |
 |---|---|
-| Le cas normal | un lien GitHub est reconnu |
-| Le cas interdit | un agent demande à lire `.env` |
-| Le cas tordu | une commande imprime le secret : la sortie doit le masquer |
-| La donnée invalide | un fichier renommé en `.xd` qui n'en est pas un |
-| La non-régression | après le travail d'un agent, `main` est identique |
+| The normal case | a GitHub link is recognised |
+| The forbidden case | an agent asks to read `.env` |
+| The twisted case | a command prints the secret: the output must mask it |
+| Invalid data | a file renamed to `.xd` that is not one |
+| Non-regression | after an agent's work, `main` is identical |
 
-## Lancer les tests
+## Running the interface tests
 
 ```sh
 cd apps/demo
 npm test
 ```
 
-Aucune clé, aucun compte, aucun réseau n'est nécessaire.
+No key, account or network is needed.
 
-## Voir les résultats
+## Seeing the results
 
-Chaque push lance la CI (`.github/workflows/ci.yml`), avec un job par application. Le résumé du run liste chaque test et son verdict. Rien ne se fusionne tant que ce n'est pas vert.
+Every push starts CI (`.github/workflows/ci.yml`), with one job per application. The run summary lists each test and its verdict. Nothing is merged unless it is green. On the current repository, GitHub Actions jobs do not start at the moment: the GitHub account has a billing issue to settle.
 
-## Ce qui n'est pas encore testé automatiquement
+## Not yet tested automatically
 
-| Manque | Conséquence | Ce qu'il faudrait |
+| Gap | Consequence | What it would take |
 |---|---|---|
-| L'interface | un bouton cassé ne se voit qu'en ouvrant ADÈS | des tests de bout en bout (Playwright) |
-| Les réponses des vrais modèles | un prompt dégradé passe la CI | un jeu d'évaluations, joué à la demande |
-| La publication GitHub / Vercel / Render | peut casser sans qu'on le sache | un test contre de faux fournisseurs |
-| Le Store | connexion d'un outil non vérifiée auprès du service | un appel de contrôle à la connexion |
-| La voix | dépend du navigateur | une vérification sur Chrome et Edge |
+| The interface | a broken button is only seen by opening ADÈS | end-to-end tests (Playwright) |
+| Real model answers | a degraded prompt passes CI | an evaluation set, run on demand |
+| GitHub / Vercel / Render publishing | may break unnoticed | a test against fake providers |
+| The Store | a tool connection is not verified with the service | a control call at connection time |
+| Voice | depends on the browser | a check on Chrome and Edge |

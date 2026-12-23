@@ -1,51 +1,51 @@
 ---
-title: "Derrière un Space"
-group: "Comment c'est pensé"
+title: "Behind a Space"
+group: "How it is designed"
 order: 4
 ---
 
-# Ce qu'il y a derrière un Space
+# What is behind a Space
 
-Un Space, ce n'est pas une application. C'est **un dossier + un éditeur + une équipe d'agents**.
+A Space is not an application. It is **a folder + an editor + a team of agents**.
 
 ```mermaid
 flowchart TB
-  S["Un Space"] --> D["Un dossier<br/>la matière : les vrais fichiers"]
-  S --> E["Un éditeur<br/>choisi selon le type de Space"]
-  S --> M["Un SPACE.md<br/>objectif, règles, journal, notes"]
-  S --> A["THREE<br/>le chef du Space, et ses FOURTH"]
-  E <-->|"la personne édite"| D
-  A <-->|"les agents éditent"| D
-  M -->|"lu avant de travailler"| A
+  S["A Space"] --> D["A folder<br/>the material: real files"]
+  S --> E["An editor<br/>chosen by Space type"]
+  S --> M["A SPACE.md<br/>goal, rules, log, notes"]
+  S --> A["THREE<br/>the Space lead, and its FOURTH agents"]
+  E <-->|"the person edits"| D
+  A <-->|"the agents edit"| D
+  M -->|"read before working"| A
 ```
 
-Le point important : **la personne et les agents modifient le même fichier**. Il n'y a ni export, ni synchronisation, ni deux versions.
+The key point: **the person and the agents change the same file**. No export, no synchronisation, no two versions.
 
-## Sur le disque
+## On disk
 
 ```text
 ~/Acrom/
-└── Orbite/                  le projet
-    ├── BRIEF.md             ce qu'on construit
-    ├── agents/              la fiche de chaque agent
-    ├── Site/                un Space Coding
+└── Orbite/                  the project
+    ├── BRIEF.md             what we are building
+    ├── agents/              one sheet per agent
+    ├── Site/                a Coding Space
     │   ├── SPACE.md
     │   ├── index.html
     │   └── styles.css
-    ├── Identité/            un Space Design
+    ├── Identité/            a Design Space
     │   ├── SPACE.md
     │   └── maquette.acrom
-    └── Contenu/             un Space Documents
+    └── Contenu/             a Documents Space
         ├── SPACE.md
         ├── lancement.docx
         └── budget.xlsx
 ```
 
-## Le Space Design
+## The Design Space
 
-Ce qu'on voit : un plan libre avec des planches, des formes, du texte, des images, comme dans Figma ou Penpot.
+What you see: a free plane with boards, shapes, text and images, as in Figma or Penpot.
 
-Ce qu'il y a derrière : **un fichier JSON**. Un bouton violet de 200 pixels, c'est ça :
+What is behind it: **a JSON file**. A 200-pixel purple button is this:
 
 ```json
 {
@@ -58,47 +58,47 @@ Ce qu'il y a derrière : **un fichier JSON**. Un bouton violet de 200 pixels, c'
 }
 ```
 
-La chaîne complète :
+The whole chain:
 
 ```mermaid
 flowchart LR
-  F["maquette.acrom<br/>du JSON"] -->|"lu"| K["Konva<br/>dessine sur un canvas HTML"]
-  K --> V["Ce qu'on voit"]
-  V -->|"on déplace le bouton"| F
-  A["Un agent"] -->|"change fill ou x"| F
-  X["Fichier Adobe XD<br/>ou export Figma"] -->|"converti en éléments"| F
+  F["maquette.acrom<br/>JSON"] -->|"read"| K["Konva<br/>draws on an HTML canvas"]
+  K --> V["What you see"]
+  V -->|"you move the button"| F
+  A["An agent"] -->|"changes fill or x"| F
+  X["Adobe XD file<br/>or Figma export"] -->|"converted into elements"| F
   F -->|"export"| O["PNG, SVG, PDF"]
 ```
 
-- Une **planche** est un élément de type `frame`. Les autres éléments sont `rect`, `ellipse`, `text`, `line`, `image` ou `path`.
-- Déplacer un bouton à la souris change `x` et `y` dans le fichier.
-- Demander « passe le bouton en noir » à un agent change `fill`. Même fichier, même résultat.
-- C'est pour ça qu'un agent peut travailler sur une maquette : pour lui, c'est du texte.
+- A **board** is an element of type `frame`. Other elements are `rect`, `ellipse`, `text`, `line`, `image` or `path`.
+- Moving a button with the mouse changes `x` and `y` in the file.
+- Asking an agent to "make the button black" changes `fill`. Same file, same result.
+- That is why an agent can work on a mock-up: to it, it is text.
 
-## Le Space Coding
+## The Coding Space
 
-| Ce qu'on voit | Ce qu'il y a derrière |
+| What you see | What is behind it |
 |---|---|
-| L'explorateur | le contenu réel du dossier, sans `node_modules`, `.git` ni `.env` |
-| L'éditeur | Monaco, le moteur de VS Code |
-| Le navigateur | une iframe servie par ADÈS, rechargée quand le code change, et isolée par le serveur |
-| Le terminal | un vrai shell, ouvert dans le dossier du Space, **réservé à la personne**. Aucun agent n'y a accès |
+| The explorer | the real content of the folder, without `node_modules`, `.git` or `.env` |
+| The editor | Monaco, the VS Code engine |
+| The browser | an iframe served by ADÈS, reloaded when the code changes, isolated by the server |
+| The terminal | a real shell, opened in the Space folder, **reserved for the person**. No agent has access to it |
 
-## Le Space Documents
+## The Documents Space
 
-| Type de fichier | Ouvert avec | Enregistré en |
+| File type | Opened with | Saved as |
 |---|---|---|
-| Texte `.md` | TipTap | Markdown |
-| Word `.docx` | converti en HTML, édité dans TipTap | `.docx`, l'original est gardé |
-| Excel `.xlsx` | une grille | `.xlsx`, l'original est gardé |
-| `.csv` | une grille | `.csv` |
-| PDF, images | une visionneuse | lecture seule |
+| Text `.md` | TipTap | Markdown |
+| Word `.docx` | converted to HTML, edited in TipTap | `.docx`, the original is kept |
+| Excel `.xlsx` | a grid | `.xlsx`, the original is kept |
+| `.csv` | a grid | `.csv` |
+| PDF, images | a viewer | read only |
 
-Quand un agent doit lire un PDF, un Word ou un Excel, le serveur en extrait le texte et lui donne le texte.
+When an agent must read a PDF, a Word or an Excel file, the server extracts the text and gives it the text.
 
-## Le SPACE.md
+## SPACE.md
 
-C'est la mémoire de poche du Space. ADÈS le tient à jour :
+It is the pocket memory of the Space. ADÈS keeps it up to date:
 
 ```md
 # Site
@@ -118,16 +118,16 @@ Un site vitrine d'une page. Pas de framework.
 Tout ce qui est écrit ici n'est jamais réécrit par ADÈS.
 ```
 
-Un agent qui arrive dans le Space lit ce fichier et sait où il est, ce qu'on attend de lui et ce qui a déjà été fait.
+The sections are: goal and rules, figures, log, notes. What you write under Notes is never rewritten by ADÈS. An agent entering the Space reads this file and knows where it is, what is expected and what has already been done.
 
-## Ajouter un nouveau type de Space
+## Adding a new Space type
 
-C'est la raison de cette découpe. Un type de Space = **un format de fichier + un éditeur qui sait l'ouvrir**. Le dossier, les agents, les missions et l'historique existent déjà.
+That is the reason for this split. A Space type = **a file format + an editor that can open it**. The folder, agents, missions and history already exist.
 
-| Type prévu | Format | Éditeur envisagé |
+| Planned type | Format | Editor considered |
 |---|---|---|
 | Audio | `.wav`, `.mp3` | WaveSurfer |
 | Data | `.csv`, `.parquet` | DuckDB WASM |
 | 3D | `.glb` | Three.js |
 
-Ces trois-là ne sont pas construits.
+These three are not built.

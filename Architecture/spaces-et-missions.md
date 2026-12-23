@@ -1,51 +1,51 @@
 ---
-title: "Projets, Spaces et missions"
-group: "Comment c'est pensé"
+title: "Projects, Spaces and missions"
+group: "How it is designed"
 order: 3
 ---
 
-# Projets, Spaces et missions
+# Projects, Spaces and missions
 
-## Comment c'est rangé
+## How things are filed
 
 ```mermaid
 flowchart TD
-    P["Projet = un dossier"] --> S1["Space Coding<br/>éditeur, terminal"]
-    P --> S2["Space Design<br/>canevas"]
-    P --> S3["Space Documentation<br/>documents"]
-    S1 --> A1["fichiers"]
-    S2 --> A2["planches, images"]
+    P["Project = a folder"] --> S1["Coding Space<br/>editor, terminal"]
+    P --> S2["Design Space<br/>canvas"]
+    P --> S3["Documentation Space<br/>documents"]
+    S1 --> A1["files"]
+    S2 --> A2["boards, images"]
     S3 --> A3["pages"]
 ```
 
-Un **projet** est un vrai dossier sur le disque. Un **Space** est un sous-dossier avec son outil, ses agents et ses specs. On peut tout ouvrir sans ADÈS.
+A **project** is a real folder on disk. A **Space** is a subfolder with its tool, its agents and its specs. Everything can be opened without ADÈS.
 
-## Une mission
+## A mission
 
-Toute action d'un agent est une mission. C'est ce qui permet de répondre à « qui a fait ça, et combien ça a coûté ? ».
+Every agent action is a mission. That is what answers "who did this, and what did it cost?".
 
 ```mermaid
 stateDiagram-v2
-    [*] --> EnCours: un agent ou une personne demande
-    EnCours --> Validee: produit puis vérifié par THREE, en stable tout seul
-    EnCours --> AValider: tu as demandé à voir avant, ou Space protégé
-    EnCours --> Question: il manque une information, ou ça bloque
-    Question --> EnCours: tu réponds, la mission reprend où elle s'était arrêtée
-    AValider --> Validee: l'humain accepte
-    AValider --> EnCours: l'humain refuse, à refaire
-    Validee --> [*]
+    [*] --> InProgress: an agent or a person asks
+    InProgress --> Approved: produced then checked by THREE, stable by itself
+    InProgress --> ToApprove: you asked to see first, or protected Space
+    InProgress --> Question: information missing, or stuck
+    Question --> InProgress: you answer, the mission resumes where it stopped
+    ToApprove --> Approved: the human accepts
+    ToApprove --> InProgress: the human refuses, redo
+    Approved --> [*]
 ```
 
-**ADÈS travaille seul.** Ce que THREE a vérifié passe en `stable` sans t'attendre : tu peux tout modifier ou revenir à une version d'avant. Tu n'interviens que dans trois cas :
+**ADÈS works on its own.** What THREE has checked becomes `stable` without waiting for you: you can edit everything or go back to an earlier version. You step in only in three cases:
 
-- **Tu l'as demandé** : « montre-moi avant », « je veux valider », ou une consigne dans les specs du Space. La mission s'arrête à « À valider ».
-- **Il manque une information** : THREE te pose une question précise dans sa discussion (FOURTH ne te parle jamais : il la remonte à THREE). Ta réponse relance la mission.
-- **Ça bloque** : après deux reprises refusées par la vérification, THREE te demande quoi changer au lieu d'abandonner.
+- **You asked for it**: "show me first", "I want to approve", or an instruction in the Space specs. The mission stops at "To approve".
+- **Information is missing**: THREE asks you a precise question in its discussion (FOURTH never talks to you: it passes it to THREE). Your answer restarts the mission.
+- **It is stuck**: after two redos refused by the check, THREE asks you what to change instead of giving up.
 
-Dans un Space (ou un fichier, ou un fact) protégé en écriture, rien ne passe en stable sans toi. `ACROM_VALIDATION=manual` remet la validation humaine partout.
+In a Space (or file, or fact) protected against writing, nothing becomes stable without you. `ACROM_VALIDATION=manual` restores human approval everywhere.
 
-Chaque mission garde : la demande, qui l'a faite, l'agent exécutant, le modèle, les outils appelés, les tokens lus et écrits, le coût et la durée. L'**Historique** les liste, les **Stats** les additionnent.
+Each mission keeps: the request, who made it, the agent that ran it, the model, the tools called, tokens read and written, cost and duration. The **History** lists them, **Stats** adds them up.
 
-## La boîte de verre
+## The glass box
 
-Tout ce qu'un agent produit est modifiable à la main, dans le même modèle de données. Il n'y a pas une version « agent » et une version « humain » d'un fichier.
+Everything an agent produces can be edited by hand, in the same data model. There is no "agent" version and "human" version of a file.

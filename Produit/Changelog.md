@@ -5,98 +5,102 @@ order: 3
 
 # Changelog
 
-Ce qui a changé, en mots d'utilisateur. Le plus récent en haut. Les raisons sont dans l'[Historique](/produit/historique).
+What changed, in user words. Newest first. The reasons are in the [decision history](/produit/historique).
 
-## Décembre 2026
+## December 2026
 
-### 23 décembre — Terminal en sandbox (prototype)
-- En option, le terminal d'un Space Coding lance chaque commande dans une **sandbox jetable** (Tartaros) : sans accès au réseau sauf les domaines que tu autorises, avec mémoire et durée limitées. Les fichiers modifiés reviennent dans le Space. Désactivé par défaut : voir la [nomenclature](/architecture/nomenclature).
+### 23 December — One-command install and documentation in English
+- ADÈS installs with one command: see [Self-hosting](/architecture/installer-chez-soi).
+- The documentation and the README are now in English. The application stays in French.
 
-### 20 décembre — Le Space Knowledge et les niveaux FIVE et SIX
-- Chaque nouveau projet a un **Space Knowledge**, un Notion du projet, à la place du Space « Documentation » de type Office. Le menu **Documentation** du projet l'ouvre.
-- **Il se remplit tout seul depuis les autres Spaces**, dès qu'un Space finit un travail ou qu'un fichier passe en stable. Il rassemble leurs harnais, l'historique, le changelog, la charte de marque, le contrat d'interface, et les liens de réseaux et stats des Spaces Communication, rangés par rubrique. Les Spaces protégés en lecture n'y sont jamais.
-- **Il se publie** : bouton « Publier la documentation », qui demande où : sur **l'adresse d'ADÈS** (ADÈS sert la documentation lui-même) ou sur **Vercel** (site VitePress). Une adresse à partager à des personnes extérieures. La porte d'entrée laisse passer cette seule adresse sans connexion.
-- Un éditeur Markdown avec des **liens `[[…]]`**, les liens entrants et sortants, les fichiers à créer et un **graphe**.
-- **SIX** existe : c'est l'agent sans modèle qui fait la collecte, avec THREE-Knowledge pour chef et vérificateur. **FIVE** apparaît dans les niveaux du Store et peut y recevoir un modèle, mais aucun agent ne l'utilise encore.
-- Ce changement ajoute une bande sous l'éditeur du Space Knowledge (le bouton Publier, les liens, le graphe), une ligne FIVE dans les niveaux du Store, et modifie le menu Documentation et la liste des Spaces d'un nouveau projet.
+### 23 December — Sandboxed terminal (prototype)
+- Optionally, the terminal of a Coding Space runs each command in a **throwaway sandbox** (Tartaros): no network access except the domains you allow, with limited memory and duration. Changed files come back into the Space. Off by default: see [component names](/architecture/nomenclature).
 
-### 19 décembre — Dix types de Space et protection au choix
-- **Dix types** au choix d'un nouveau Space : Office, Knowledge, Coding, Design, Image, 3D, Movie, Audio, Communication, Custom. Administratif devient Office, Graphic devient Design, Mail devient Communication ; les projets déjà créés continuent de s'ouvrir. Les types Image, 3D, Movie, Audio, Knowledge, Communication et Custom n'ont pas encore leur outil visuel : leurs agents travaillent sur les fichiers.
-- **Plus de type Légal ni Finance** : ce sont des Spaces de type Office. La protection ne dépend plus du type : **n'importe quel Space, fichier ou valeur** se protège en lecture, en écriture, ou les deux. Onglet Specs pour un Space, bouton Protection pour un fichier et ses valeurs. Un ancien Space Légal ou Finance reste protégé jusqu'à ce que tu décoches.
-- Ce changement ajoute dix choix au menu « Nouveau Space », deux cases à l'onglet Specs et un bouton Protection dans la barre du fichier.
+### 20 December — The Knowledge Space and the FIVE and SIX levels
+- Every new project has a **Knowledge Space**, a Notion for the project, replacing the Office-type "Documentation" Space. The project's **Documentation** menu opens it.
+- **It fills itself from the other Spaces**, as soon as a Space finishes some work or a file becomes stable. It gathers their harnesses, the history, the changelog, the brand charter, the interface contract, and the social links and stats of Communication Spaces, filed by section. Spaces protected against reading are never in it.
+- **It can be published**: the "Publier la documentation" (Publish the documentation) button asks where: at **the ADÈS address** (ADÈS serves the documentation itself) or on **Vercel** (VitePress site). An address to share with outside people. The gate lets only this address through without sign-in.
+- A Markdown editor with **`[[…]]` links**, incoming and outgoing links, files still to create and a **graph**.
+- **SIX** exists: the agent with no model that does the collecting, with THREE-Knowledge as lead and verifier. **FIVE** appears in the Store levels and can be given a model, but no agent uses it yet.
+- This change adds a band under the Knowledge Space editor (Publish button, links, graph), a FIVE line in the Store levels, and changes the Documentation menu and the Space list of a new project.
 
-### 19 décembre — OneBot, points de restauration et voix
-- **OneBot** : un bouton en bas à droite. Tu l'actives toi-même, en choisissant **Agir**, **Simuler** (il dit ce qu'il ferait) ou **Guider** (il montre, il ne touche à rien). Il écrit, lit, ouvre un fichier ou demande à TWO, dans la fenêtre d'ADÈS seulement. Supprimer, envoyer ou toucher à un Space protégé attend ton accord. Le bouton **Arrêt** coupe tout, à tout moment (Échap deux fois aussi). Ce changement ajoute un bouton à la maquette.
-- **Points de restauration** : le Projet entier, ou un seul Space. Un point est pris quand tu actives OneBot, avant chaque suppression, une fois par semaine, et quand tu le demandes. Restaurer prend d'abord un point « avant restauration » : on peut revenir sur sa restauration. Les clés et fichiers `.env` ne sont jamais copiés.
-- **Voix** : le micro envoie ta voix au modèle de reconnaissance que l'administrateur a choisi, par exemple Whisper installé sur son ordinateur ; sans ça, c'est la dictée du navigateur. Le panneau dit si le son reste sur l'ordinateur.
+### 19 December — Ten Space types and protection of your choice
+- **Ten types** to choose from for a new Space: Office, Knowledge, Coding, Design, Image, 3D, Movie, Audio, Communication, Custom. "Administratif" becomes Office, "Graphic" becomes Design, "Mail" becomes Communication; existing projects still open. Image, 3D, Movie, Audio, Knowledge, Communication and Custom do not have their visual tool yet: their agents work on files.
+- **No more Legal or Finance type**: they are Office-type Spaces. Protection no longer depends on the type: **any Space, file or value** can be protected against reading, writing, or both. Specs tab for a Space, Protection button for a file and its values. An old Legal or Finance Space stays protected until you untick it.
+- This change adds ten choices to the "New Space" menu, two checkboxes in the Specs tab and a Protection button in the file bar.
 
-### 19 décembre — Mémoire du projet et références
-- **TWO et THREE retrouvent ce qui est dans le projet** : fichiers, facts, décisions. Les valeurs repérées dans les fichiers que tu donnes à TWO deviennent des facts « à confirmer ».
-- **Un fact n'est un fact qu'une fois confirmé** : par toi, ou par un agent qui ne l'a pas écrit. Une valeur différente proposée pour un fact confirmé attend ta décision.
-- **Références vivantes** : <code v-pre>{{chemin#fact}}</code> dans un document affiche la valeur d'aujourd'hui. Si le logo ou un prix change, tout ce qui s'y réfère suit.
-- **« À revoir »** : quand une source change, ce qui en dépend est signalé, sans délai arbitraire. Un bouton liste ce qui t'attend dans le Space. Ce changement ajoute des états et un bouton à la barre d'artefact.
-- Des étapes indépendantes d'une même demande partent en parallèle ; une tâche semblable à une tâche déjà en cours n'est pas refaite.
+### 19 December — OneBot, restore points and voice
+- **OneBot**: a button at the bottom right. You turn it on yourself, choosing **Act**, **Simulate** (it says what it would do) or **Guide** (it shows, touches nothing). It writes, reads, opens a file or asks TWO, inside the ADÈS window only. Deleting, sending or touching a protected Space waits for your agreement. The **Stop** button cuts everything, at any time (Escape twice too). This change adds a button to the mock-up.
+- **Restore points**: the whole project, or a single Space. A point is taken when you turn OneBot on, before every deletion, once a week, and when you ask. Restoring first takes a "before restore" point: you can undo a restore. Keys and `.env` files are never copied.
+- **Voice**: the microphone sends your voice to the recognition model the administrator chose, for instance Whisper installed on their computer; otherwise it is the browser dictation. The panel says whether sound stays on the computer.
 
-### 18 décembre — Historique détaillé d'une tâche
-- La flèche d’une tâche de l’Historique ouvre sa **fiche** (le clic sur la ligne ouvre toujours l’output) : chronologie avec date et heure à la seconde, une ligne par tentative (durée, tokens, verdict), total de la tâche avec toutes ses reprises et ses sous-missions. Ce changement ajoute un bloc à la fiche de la maquette.
+### 19 December — Project memory and references
+- **TWO and THREE find what is in the project**: files, facts, decisions. Values spotted in files you give TWO become facts "to confirm".
+- **A fact is a fact only once confirmed**: by you, or by an agent that did not write it. A different value proposed for a confirmed fact waits for your decision.
+- **Live references**: <code v-pre>{{path#fact}}</code> in a document shows today's value. If the logo or a price changes, everything referring to it follows.
+- **"To review"**: when a source changes, what depends on it is flagged, with no arbitrary delay. A button lists what is waiting for you in the Space. This change adds states and a button to the artefact bar.
+- Independent steps of one request run in parallel; a task similar to one already running is not redone.
 
-### 18 décembre — Vault OpenBao et veille des espaces
-- **Un compte ADÈS créé = un compte, un espace et un jeton OpenBao créés tout seuls.** Même e-mail, même mot de passe (resynchronisé au changement). Une équipe a son espace ; ses membres y ont le droit de lire ou de modifier, retiré avec eux. Activer : `docker-compose.openbao.yml`.
-- **Les espaces inactifs s'arrêtent** (30 minutes par défaut, `ACROM_IDLE_MIN`) et redémarrent à la visite suivante, sans perdre de données. Un espace au repos pèse environ 72 Mo.
+### 18 December — Detailed history of a task
+- The arrow of a task in History opens its **sheet** (clicking the line still opens the output): timeline with date and time to the second, one line per attempt (duration, tokens, verdict), task total with all redos and sub-missions. This change adds a block to the mock-up sheet.
 
-### 17 décembre — Autonome par défaut, Vault par projet, ONE parle à TWO
-- **ADÈS travaille seul** : ce que THREE a vérifié passe en stable sans ton clic. Tu valides seulement si tu l'as demandé (« montre-moi avant »), dans les Spaces protégés, ou si tu mets `ACROM_VALIDATION=manual`.
-- **Les agents te posent une question** quand il manque une information ou quand ça bloque, au lieu de deviner ou d'abandonner. Ta réponse relance la mission là où elle s'était arrêtée.
-- **Un compte ADÈS créé = un coffre Infisical créé tout seul** dans le centralisateur d'ADÈS, sans aucune action. Brancher son propre compte Infisical reste possible. **Chaque projet est un dossier** dans le coffre ; une clé de projet passe avant celle du compte.
-- **ONE envoie le travail au TWO d'un projet existant** depuis le chat de l'accueil, et sait où en sont tes projets.
+### 18 December — OpenBao vault and idle spaces
+- **One ADÈS account created = one OpenBao account, space and token created automatically.** Same email, same password (resynchronised on change). A team has its space; its members have the right to read or edit it, removed with them. Enable: `docker-compose.openbao.yml`.
+- **Idle spaces stop** (30 minutes by default, `ACROM_IDLE_MIN`) and restart on the next visit, losing no data. A resting space weighs about 72 MB.
 
-### 17 décembre — ADÈS passe sur FastAPI
-- Le backend est entièrement en Python (FastAPI), les agents sont orchestrés par LangGraph. L'interface ne change pas.
-- Une mission survit à un redémarrage et attend ta validation aussi longtemps qu'il faut.
-- Installation plus légère : Infisical ne se lance plus par défaut. Infisical Cloud, Infisical chez soi ou coffre chiffré local, au choix.
-- Nouvelle page : [Comment ça marche](/architecture/comment-ca-marche).
-- En équipe : un membre est en lecture seule ou peut modifier. Terminal et clés restent au compte ONE. L'historique dit qui a fait quoi.
-- TWO ne lit plus les Spaces protégés (Finance, Legal).
+### 17 December — Autonomous by default, Vault per project, ONE talks to TWO
+- **ADÈS works on its own**: what THREE has checked becomes stable without your click. You approve only if you asked to ("show me first"), in protected Spaces, or with `ACROM_VALIDATION=manual`.
+- **Agents ask you a question** when information is missing or they are stuck, instead of guessing or giving up. Your answer restarts the mission where it stopped.
+- **One ADÈS account created = one Infisical vault created automatically** in the ADÈS central vault, with no action. Connecting your own Infisical account remains possible. **Each project is a folder** in the vault; a project key takes precedence over the account key.
+- **ONE sends work to the TWO of an existing project** from the home chat, and knows where your projects stand.
 
-### 16 décembre — ADÈS sur GitHub, documenté
-- Le code est sur GitHub, avec une CI qui joue les tests des quatre applications à chaque push.
-- Cette documentation est en ligne et se met à jour à chaque push.
+### 17 December — ADÈS moves to FastAPI
+- The backend is entirely in Python (FastAPI), agents are orchestrated by LangGraph. The interface does not change.
+- A mission survives a restart and waits for your approval as long as needed.
+- Lighter install: Infisical no longer starts by default. Infisical Cloud, self-hosted Infisical or local encrypted vault, as you choose.
+- New page: [How it works](/architecture/comment-ca-marche).
+- In teams: a member is read-only or can edit. Terminal and keys stay with the ONE account. History says who did what.
+- TWO no longer reads protected Spaces (Finance, Legal).
 
-### 14 décembre — Le total des tokens
-- L'Historique affiche le total des tokens consommés, avec le détail lus / écrits.
-- ADÈS a son icône dans l'onglet du navigateur.
+### 16 December — ADÈS on GitHub, documented
+- The code is on GitHub, with CI running the tests of the four applications on every push.
+- This documentation is online and updates on every push.
 
-### 13 décembre — Voir ce que coûte une tâche
-- Nouvelle colonne « Tokens » dans l'Historique : tokens lus, écrits et modèle utilisé, avec le détail par agent.
-- La page Stats compte les vraies missions : par jour, par Space, par agent, par modèle.
-- Un Space peut avoir plusieurs dossiers de travail. THREE travaille dans celui qui est ouvert.
+### 14 December — Token total
+- History shows the total of tokens consumed, split into read / written.
+- ADÈS has its icon in the browser tab.
 
-### 11 décembre — Voix, images, modèles
-- On peut dicter sa demande au micro, et écouter la réponse de l'agent.
-- Plusieurs images dans un message, collées ou ajoutées.
-- Choix du modèle directement dans la discussion.
-- Un modèle par poids d'agent : le plus gros pour ONE, plus léger à mesure qu'on descend.
-- Trois agents en Space Design : Producteur, Illustrateur, Observateur.
-- Déposer un zip à TWO : il range les fichiers dans les bons Spaces.
-- Export d'une maquette en PNG, JPG, SVG ou PDF.
-- Space Design en plein écran, barres d'outils simplifiées.
+### 13 December — See what a task costs
+- New "Tokens" column in History: tokens read, written and model used, detailed per agent.
+- The Stats page counts real missions: per day, per Space, per agent, per model.
+- A Space can have several working folders. THREE works in the one that is open.
 
-### 10 décembre — La première version qui marche de bout en bout
-- **Créer un projet en parlant à ONE** : Brief, documents, maquettes, site et API.
-- **Importer un projet** depuis un dossier ou un lien GitHub, avec un Brief pré-rempli.
-- **Spaces réels** : éditeur de code, terminal, navigateur, canevas de design, documents Word et Excel.
-- **TWO délègue, THREE relit, FOURTH produit**, et chaque mission est tracée.
-- **Vault** : les agents se servent des clés sans les voir.
-- **Historique** : un clic sur une tâche ouvre le fichier à la ligne modifiée.
-- **Mettre en ligne** depuis la conversation : GitHub, Vercel et Render.
-- **Import Adobe XD et Figma.**
-- **Store** : modèles, compétences et outils.
-- Page Réglages d'un projet : nom, description, logo.
+### 11 December — Voice, images, models
+- You can dictate your request and listen to the agent's answer.
+- Several images in one message, pasted or added.
+- Model choice directly in the discussion.
+- One model per agent weight: the largest for ONE, lighter as you go down.
+- Three agents in a Design Space: Producer, Illustrator, Observer.
+- Drop a zip on TWO: it files the content into the right Spaces.
+- Export a mock-up to PNG, JPG, SVG or PDF.
+- Full-screen Design Space, simplified toolbars.
 
-### 9 décembre — Le point de départ
-- Création du dépôt depuis un template maison : Nuxt, NestJS, FastAPI.
-- Intégration de la maquette interactive et des documents de conception.
+### 10 December — The first version working end to end
+- **Create a project by talking to ONE**: Brief, documents, mock-ups, site and API.
+- **Import a project** from a folder or a GitHub link, with a pre-filled Brief.
+- **Real Spaces**: code editor, terminal, browser, design canvas, Word and Excel documents.
+- **TWO delegates, THREE reviews, FOURTH produces**, and every mission is traced.
+- **Vault**: agents use keys without seeing them.
+- **History**: one click on a task opens the file at the changed line.
+- **Go live** from the conversation: GitHub, Vercel and Render.
+- **Adobe XD and Figma import.**
+- **Store**: models, skills and tools.
+- Project Settings page: name, description, logo.
 
-## Avant
+### 9 December — The starting point
+- Repository created from a home template: Nuxt, NestJS, FastAPI.
+- Interactive mock-up and design documents added.
 
-D'avril à novembre 2026 : conception du produit. Hiérarchie des agents, mémoire, Store, maquette de l'interface.
+## Before
+
+April to November 2026: product design. Agent hierarchy, memory, Store, interface mock-up.

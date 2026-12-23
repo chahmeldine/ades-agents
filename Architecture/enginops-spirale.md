@@ -1,76 +1,76 @@
 ---
-title: "EnginOps et S.P.I.R.A.L.E"
-group: "Comment c'est pensé"
+title: "EnginOps and S.P.I.R.A.L.E"
+group: "How it is designed"
 order: -1
 ---
 
-# EnginOps et S.P.I.R.A.L.E
+# EnginOps and S.P.I.R.A.L.E
 
-**Concevoir le processus, pas seulement le produit.** ADÈS n'est pas un assemblage d'agents : c'est la mise en œuvre d'une façon de travailler.
+**Engineer the process, not just the product.** ADÈS is not a bundle of agents: it is the implementation of a way of working.
 
-| Niveau | Ce que c'est | Où |
+| Level | What it is | Where |
 |---|---|---|
-| **EnginOps** | la philosophie | [dépôt EnginOps](https://github.com/chahmeldine/Enginops) |
-| **S.P.I.R.A.L.E** | son cycle opérationnel | [dépôt S.P.I.R.A.L.E](https://github.com/chahmeldine/Spirale-framework) |
-| **ADÈS** | le système agentique qui l'exécute ; ni la philosophie ni le cycle ne l'imposent | cette documentation |
-| **DreamOrb** | le terrain d'expérimentation | — |
+| **EnginOps** | the philosophy | [EnginOps repository](https://github.com/chahmeldine/Enginops) |
+| **S.P.I.R.A.L.E** | its operational cycle | [S.P.I.R.A.L.E repository](https://github.com/chahmeldine/Spirale-framework) |
+| **ADÈS** | the agentic system that runs it; neither the philosophy nor the cycle requires it | this documentation |
+| **DreamOrb** | the proving ground | — |
 
-EnginOps est une **proposition expérimentale**, pas une norme éprouvée : sa valeur se démontre par des cas documentés, échecs compris.
+EnginOps is an **experimental proposal**, not a proven standard: its value has to be shown through documented cases, failures included.
 
-## La philosophie
+## The philosophy
 
-EnginOps (*Engineering + Operations*) conçoit et exploite des systèmes de production capables de comprendre un besoin, d'orchestrer le changement, de valider le résultat, d'en observer les effets et de s'adapter. L'ingénieur répond du livrable, **et du processus qui le produit, le valide et le maintient**. Elle vaut pour le logiciel comme pour le branding, l'e-mail, la vidéo ou un service en boutique.
+EnginOps (*Engineering + Operations*) designs and operates production systems that can understand a need, orchestrate change, validate the result, observe its effects and adapt. The engineer answers for the deliverable, **and for the process that produces, validates and maintains it**. It applies to software as much as to branding, email, video or in-store service.
 
-| # | Principe | Ce que cela impose dans ADÈS |
+| # | Principle | What it requires in ADÈS |
 |---|---|---|
-| 1 | **Comprendre avant d'exécuter** | TWO et THREE posent la question qui manque au lieu de la deviner |
-| 2 | **Changement explicite** | Contrat de mission : état de départ, état visé, critères |
-| 3 | **Progresser sans régresser** | Invariants vérifiés avant et après la production |
-| 4 | **Répétable et récupérable** | Tentatives numérotées, versions restaurables, reprise après arrêt |
-| 5 | **Des preuves avant d'approuver** | Une preuve absente donne `INCONCLUSIVE`, jamais `PASS` |
-| 6 | **Automatiser en restant responsable** | Droits par Space, validation humaine, coût et auteur tracés |
-| 7 | **Observer et s'adapter** | Lookout surveille ce qui est en ligne et remonte les signaux |
+| 1 | **Clarity before execution** | TWO and THREE ask the missing question instead of guessing |
+| 2 | **Explicit change** | Mission contract: initial state, desired state, criteria |
+| 3 | **Progress without regression** | Invariants checked before and after production |
+| 4 | **Repeatable and recoverable** | Numbered attempts, restorable versions, resume after a stop |
+| 5 | **Evidence before approval** | Missing evidence gives `INCONCLUSIVE`, never `PASS` |
+| 6 | **Automation with accountability** | Permissions per Space, human approval, cost and author traced |
+| 7 | **Observe and adapt** | Lookout watches what is live and raises signals |
 
-## Le cycle S.P.I.R.A.L.E
+## The S.P.I.R.A.L.E cycle
 
 ```mermaid
 flowchart TD
-  H["Une personne"] --> T["Trigger<br/>demande, incident, idée, mesure"]
-  SY["Un système"] --> T
+  H["A person"] --> T["Trigger<br/>request, incident, idea, measure"]
+  SY["A system"] --> T
   T --> S["S · Specification"]
   S --> P["P · Prescription"]
   P --> I["I · Iteration"]
   I --> R["R · Review"]
   R --> A{"A · Application"}
-  A -->|FAIL : corriger| I
-  A -->|INCONCLUSIVE : chercher la preuve| R
-  A -->|PASS : appliquer et vérifier| L["L · Lookout"]
-  L -->|signal significatif| E["E · Evolution"]
-  E -->|nouveau Trigger qualifié| T
-  E -->|surveiller ou différer| L
+  A -->|FAIL: correct| I
+  A -->|INCONCLUSIVE: get the evidence| R
+  A -->|PASS: apply and verify| L["L · Lookout"]
+  L -->|significant signal| E["E · Evolution"]
+  E -->|new qualified Trigger| T
+  E -->|monitor or defer| L
 ```
 
-| Étape | Règle | Produit | Porté dans ADÈS par | État |
+| Stage | Rule | Produces | Carried in ADÈS by | State |
 |---|---|---|---|---|
-| **S**pecification | comprendre le besoin, séparer le su du supposé, sans choisir de solution | un besoin replacé dans son contexte | ONE, TWO, THREE en discussion | en conversation, sans formulaire imposé |
-| **P**rescription | état A, état B, delta, invariants, critères et méthode de preuve | un contrat versionné | THREE | construit : `contract.py` |
-| **I**teration | produire des candidats traçables, qu'on peut reprendre | un candidat | FOURTH, Charon, Tartaros | construit ; Tartaros en prototype |
-| **R**eview | juger la conformité à la prescription, sur preuves | `PASS`, `FAIL` ou `INCONCLUSIVE` | Minos : SIX, FIVE, THREE | construit |
-| **A**pplication | agir selon le verdict, appliquer le candidat exact | une décision et un effet vérifié | THREE, la personne, Cerberus | construit pour la promotion en stable et la publication |
-| **L**ookout | observer ce qui est en place | des observations et des triggers | Lookout | construit pour un logiciel publié depuis ADÈS |
-| **E**volution | qualifier le signal : surveiller, différer, réparer, ou rouvrir un cycle | un nouveau Trigger | TWO, avec Mnemosys | **pas construit** : la personne décide |
+| **S**pecification | understand the need, separate the known from the assumed, choose no solution | a need put in context | ONE, TWO, THREE in discussion | in conversation, no imposed form |
+| **P**rescription | state A, state B, delta, invariants, criteria and proof method | a versioned contract | THREE | built: `contract.py` |
+| **I**teration | produce traceable candidates that can be retried | a candidate | FOURTH, Charon, Tartaros | built; Tartaros as a prototype |
+| **R**eview | judge conformity to the prescription, on evidence | `PASS`, `FAIL` or `INCONCLUSIVE` | Minos: SIX, FIVE, THREE | built |
+| **A**pplication | act on the verdict, apply the exact candidate | a decision and a verified effect | THREE, the person, Cerberus | built for promotion to stable and for publishing |
+| **L**ookout | observe what is in place | observations and triggers | Lookout | built for software published from ADÈS |
+| **E**volution | qualify the signal: monitor, defer, repair, or open a new cycle | a new Trigger | TWO, with Mnemosys | **not built**: the person decides |
 
-### Deux boucles
+### Two loops
 
-- **Conformité** : Iteration → Review → Application → Iteration. Elle empêche d'accepter un changement qui n'est pas prouvé.
-- **Évolution** : Application → Lookout → Evolution → Trigger → Specification. Elle garde le système en prise avec le réel. Elle n'est pas encore fermée dans ADÈS.
+- **Conformity**: Iteration → Review → Application → Iteration. It prevents accepting an unproven change.
+- **Evolution**: Application → Lookout → Evolution → Trigger → Specification. It keeps the system in touch with reality. It is not yet closed in ADÈS.
 
-### Trois verdicts, trois suites
+### Three verdicts, three outcomes
 
-| Verdict | Sens | Ce que fait ADÈS |
+| Verdict | Meaning | What ADÈS does |
 |---|---|---|
-| `PASS` | tous les critères obligatoires ont une preuve suffisante | mise en stable, ou attente de votre validation |
-| `FAIL` | au moins un critère ou invariant n'est pas tenu | retour à FOURTH avec le motif, deux reprises au plus, puis une question |
-| `INCONCLUSIVE` | preuve absente, insuffisante ou ambiguë | le travail n'est pas refait : THREE vous demande ce qui manque |
+| `PASS` | every mandatory criterion has sufficient evidence | moves to stable, or waits for your approval |
+| `FAIL` | at least one criterion or invariant is not met | back to FOURTH with the reason, two redos at most, then a question |
+| `INCONCLUSIVE` | evidence missing, insufficient or ambiguous | the work is not redone: THREE asks you what is missing |
 
-Un critère observable seulement après la mise en service (`phase: lookout`) reste en attente : il ne bloque pas la mise en service et ne devient jamais un `PASS` tout seul.
+A criterion observable only after release (`phase: lookout`) stays pending: it does not block the release and never becomes a `PASS` by itself.

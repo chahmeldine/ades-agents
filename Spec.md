@@ -1,155 +1,155 @@
 ---
-title: "Présentation"
+title: "Overview"
 ---
 
-# ADÈS, c'est quoi ?
+# What is ADÈS?
 
-**ADÈS est un OS agentique.** Vous décrivez un projet, son moteur d’orchestration coordonne les agents IA dans leurs Spaces et vous validez les décisions importantes. Vous l’installez chez vous, avec vos modèles et vos clés.
+**ADÈS is an agentic OS.** You describe a project, its orchestration engine coordinates AI agents in their Spaces, and you approve the important decisions. You install it yourself, with your own models and keys.
 
-Derrière ADÈS, une philosophie : **[EnginOps](/architecture/enginops-spirale)**, concevoir le processus et pas seulement le produit, et son cycle **S.P.I.R.A.L.E** : Specification, Prescription, Iteration, Review, Application, Lookout, Evolution. Ses principes : comprendre avant d'exécuter, rendre le changement explicite, progresser sans régresser, pouvoir recommencer et revenir, prouver avant d'approuver, automatiser en restant responsable, observer pour s'adapter.
+Behind ADÈS is a philosophy: **[EnginOps](/architecture/enginops-spirale)**, engineer the process and not just the product, and its cycle **S.P.I.R.A.L.E**: Specification, Prescription, Iteration, Review, Application, Lookout, Evolution. Its principles: clarity before execution, explicit change, progress without regression, repeatability and recovery, evidence before approval, automation with accountability, continuous observation and adaptation.
 
-Cette documentation est écrite pour être lue par n'importe qui : quelqu'un qui découvre le projet, un recruteur, un développeur ou un agent IA.
+This documentation is written for anyone: a newcomer to the project, a recruiter, a developer or an AI agent. The application's interface and the agents' messages are in French.
 
-## Toute la logique en une image
+## The whole logic in one picture
 
-![La logique d'ADÈS : un agent ONE, un TWO par projet, un THREE par Space, des FOURTH, des FIVE et des SIX dans chaque Space](./architecture/assets/ades-logique.webp)
+![The ADÈS logic: one ONE agent, one TWO per project, one THREE per Space, FOURTH, FIVE and SIX agents in each Space](./architecture/assets/ades-logique.webp)
 
-Il suffit de compter les yeux :
+Just count the eyes:
 
-| Sur l'image | Agent | Il s'occupe de | Dans une entreprise, ce serait |
+| In the picture | Agent | Looks after | In a company, this would be |
 |---|---|---|---|
-| 1 œil, tout en haut | **ONE** | tous vos projets | le conseiller |
-| 2 yeux, une grande boîte | **TWO** | un projet | le directeur du projet |
-| 3 yeux, une boîte dans la boîte | **THREE** | un Space (code, design, documents…) | le chef de service |
-| 4 yeux | **FOURTH** | une tâche précise | la personne qui fait |
-| 5 yeux | **FIVE** | juger un résultat, preuve à l'appui | le contrôleur |
-| 6 yeux | **SIX** | collecter et vérifier, sans modèle d'IA | la machine qui contrôle |
+| 1 eye, at the top | **ONE** | all your projects | the advisor |
+| 2 eyes, a large box | **TWO** | one project | the project director |
+| 3 eyes, a box inside the box | **THREE** | one Space (code, design, documents…) | the head of department |
+| 4 eyes | **FOURTH** | one precise task | the person who does the work |
+| 5 eyes | **FIVE** | judging a result, with evidence | the inspector |
+| 6 eyes | **SIX** | collecting and checking, with no AI model | the testing machine |
 
-Une **grande boîte** est un projet. Une **petite boîte** est un Space, c'est-à-dire un espace de travail de ce projet. Un agent ne sort pas de sa boîte : c'est ce qui rend le système lisible, et c'est ce qui le rend sûr.
+A **large box** is a project. A **small box** is a Space, a work area of that project. An agent never leaves its box: that is what makes the system readable, and what makes it safe.
 
-## Le problème
+## The problem
 
-Un agent IA seul sait produire. Dès qu'il y en a dix sur un vrai projet, quatre questions n'ont plus de réponse.
+A single AI agent can produce. Once ten of them work on a real project, four questions have no answer.
 
-- **Qui a fait quoi ?** Les conversations se mélangent, personne ne garde la trace.
-- **Qui a le droit de toucher à quoi ?** Donner un terminal à un agent, c'est lui donner la machine et les mots de passe.
-- **Qui a relu ?** Un agent qui juge son propre travail se donne raison.
-- **Combien ça coûte ?** Le plus gros modèle finit par renommer des fichiers.
+- **Who did what?** Conversations get mixed up and nobody keeps the trace.
+- **Who may touch what?** Giving an agent a terminal means giving it the machine and the passwords.
+- **Who reviewed it?** An agent judging its own work agrees with itself.
+- **What does it cost?** The biggest model ends up renaming files.
 
-## Comment ADÈS fonctionne
+## How ADÈS works
 
-ADÈS Agents est le système agentique ; EnginOps en est la philosophie, S.P.I.R.A.L.E le cadre opérationnel, DreamOrb le terrain d'expérimentation.
+ADÈS Agents is the agentic system; EnginOps is its philosophy, S.P.I.R.A.L.E its operational framework, DreamOrb its proving ground.
 
-Le schéma ci-dessous est la **cible**. Ce qui est construit aujourd'hui est indiqué composant par composant, plus bas. Le rôle des six niveaux est détaillé dans [Les agents](/architecture/les-agents).
+The diagram below is the **target**. What is built today is stated component by component, further down. The six levels are detailed in [The agents](/architecture/les-agents).
 
 ```mermaid
 flowchart TD
-  U["Vous"] --> ONE["ONE<br/>interface et intention"]
-  ONE --> TWO["TWO<br/>plan du projet"]
-  TWO --> C["Charon<br/>distribution"]
-  C --> THREE["THREE<br/>supervise le Space"]
-  THREE --> FOUR["FOURTH<br/>production candidate"]
-  FOUR --> T["Tartaros<br/>exécution"]
+  U["You"] --> ONE["ONE<br/>interface and intent"]
+  ONE --> TWO["TWO<br/>project plan"]
+  TWO --> C["Charon<br/>dispatch"]
+  C --> THREE["THREE<br/>supervises the Space"]
+  THREE --> FOUR["FOURTH<br/>candidate production"]
+  FOUR --> T["Tartaros<br/>execution"]
   T --> M["Minos<br/>review"]
-  M --> EA["Éaque · SIX<br/>tests déterministes"]
-  M --> RH["Rhadamanthe · FIVE<br/>évaluation"]
+  M --> EA["Éaque · SIX<br/>deterministic tests"]
+  M --> RH["Rhadamanthe · FIVE<br/>assessment"]
   EA --> V{"Verdict"}
   RH --> V
   V -->|FAIL| FOUR
-  V -->|INCONCLUSIVE| Q["Preuve ou précision manquante"]
+  V -->|INCONCLUSIVE| Q["Missing evidence or detail"]
   Q --> THREE
-  V -->|PASS| H{"Approbation requise ?"}
-  H -->|oui| HUM["Vous validez"]
-  H -->|non| A["Application autorisée"]
+  V -->|PASS| H{"Approval required?"}
+  H -->|yes| HUM["You approve"]
+  H -->|no| A["Authorised application"]
   HUM --> A
-  A --> MEM["Mnemosys<br/>artefact et preuves"]
-  ST["Styx<br/>échanges et événements"] -.-> C
-  SEC["Cerberus<br/>identité, accès, règles"] -.-> T
+  A --> MEM["Mnemosys<br/>artefact and evidence"]
+  ST["Styx<br/>messages and events"] -.-> C
+  SEC["Cerberus<br/>identity, access, policy"] -.-> T
   SEC -.-> MEM
 ```
 
-### Les composants
+### The components
 
-| Composant | Rôle | Aujourd'hui |
+| Component | Role | Today |
 |---|---|---|
-| **Styx** | Les échanges et événements entre agents et Spaces | Construit, interne à la base |
-| **Charon** | La distribution des missions, leur suivi, leurs reprises | Construit dans l'orchestrateur, avec reprise après arrêt ; pas de service séparé |
-| **Cerberus** | Qui agit, sur quoi, selon quelles règles | Comptes et protections construits ; Identity, Access et Policy pas encore formalisés en trois SIX |
-| **Mnemosys** | Mémoire et connaissances : Projet → Space → Artefact → Fact | Construit ; recherche Qdrant et Meilisearch à vérifier de bout en bout |
-| **Tartaros** | L'isolation de l'exécution et la restauration | Conteneur par compte ou équipe, restauration ; sandbox en prototype sur le terminal Coding |
-| **Minos** | L'évaluation et l'arbitrage, preuves à l'appui | Construit : contrat, SIX, FIVE, trois verdicts, preuves par tentative |
+| **Styx** | Messages and events between agents and Spaces | Built, inside the database |
+| **Charon** | Dispatching missions, tracking and resuming them | Built into the orchestrator, resumes after a restart; no separate service |
+| **Cerberus** | Who acts, on what, under which rules | Accounts and protections built; Identity, Access and Policy not yet formalised as three SIX agents |
+| **Mnemosys** | Memory and knowledge: Project → Space → Artefact → Fact | Built; Qdrant and Meilisearch search still to be verified end to end |
+| **Tartaros** | Execution isolation and restore | One container per account or team, restore; sandbox prototype on the Coding terminal |
+| **Minos** | Evaluation and arbitration, backed by evidence | Built: contract, SIX, FIVE, three verdicts, evidence per attempt |
 
-Ce sont des responsabilités, pas six services séparés. Détail : [nomenclature](/architecture/nomenclature).
+These are responsibilities, not six separate services. Details: [component names](/architecture/nomenclature).
 
-### Une mission suit le cycle S.P.I.R.A.L.E
+### A mission follows the S.P.I.R.A.L.E cycle
 
-| Étape | Ce qui se passe | Qui |
+| Stage | What happens | Who |
 |---|---|---|
-| **Specification** | Formaliser le déclencheur, le contexte et le besoin | ONE, TWO, THREE |
-| **Prescription** | État de départ, état visé, invariants, méthode de preuve | THREE, Mnemosys |
-| **Iteration** | Produire une tentative, pouvoir la reprendre ou l'annuler | FOURTH, Charon, Tartaros |
-| **Review** | Comparer les preuves à la prescription | Minos |
-| **Application** | Corriger, ou appliquer ce qui est validé | THREE, Charon, Cerberus |
-| **Lookout** | Observer le résultat appliqué et les écarts | Lookout, qui remonte les triggers par Styx |
-| **Evolution** | Qualifier le signal et rouvrir un cycle si nécessaire | Vous, avec TWO ; la décision par un agent n'est pas construite |
+| **Specification** | State the trigger, the context and the need | ONE, TWO, THREE |
+| **Prescription** | Initial state, desired state, invariants, proof method | THREE, Mnemosys |
+| **Iteration** | Produce an attempt that can be retried or undone | FOURTH, Charon, Tartaros |
+| **Review** | Compare the evidence with the prescription | Minos |
+| **Application** | Correct, or apply what is approved | THREE, Charon, Cerberus |
+| **Lookout** | Observe the applied result and any drift | Lookout, which raises triggers through Styx |
+| **Evolution** | Qualify the signal and open a new cycle if needed | You, with TWO; an agent making this decision is not built |
 
-## L'objectif final
+## The goal
 
-Pas un chatbot de plus, et pas un framework pour développeurs : un outil « comme un Roblox ou un n8n, sans la complexité », utilisable à 14 ans comme à 65, que l'on héberge soi-même.
+Not one more chatbot, and not a framework for developers: a tool "like Roblox or n8n, without the complexity", usable at 14 as well as at 65, that you host yourself.
 
 ```mermaid
 flowchart LR
-  subgraph now["Aujourd'hui, en local"]
-    a["Créer ou importer<br/>un projet"] --> b["Le faire produire<br/>par les agents"] --> c["Relire, retoucher,<br/>valider"] --> d["Publier<br/>code, site, API"]
+  subgraph now["Today, locally"]
+    a["Create or import<br/>a project"] --> b["Have the agents<br/>produce it"] --> c["Review, edit,<br/>approve"] --> d["Publish<br/>code, site, API"]
   end
-  subgraph next["Ensuite"]
-    e["Comptes<br/>et équipes"] --> f["Mémoire<br/>du projet"] --> g["Installation<br/>en une commande"] --> h["Marketplace<br/>d'agents"]
+  subgraph next["Next"]
+    e["Accounts<br/>and teams"] --> f["Project<br/>memory"] --> g["One-command<br/>install"] --> h["Agent<br/>marketplace"]
   end
   now --> next
 ```
 
-## Pour qui
+## Who it is for
 
-| | Ce qu'il vient chercher | Ce qu'ADÈS lui donne |
+| | What they are looking for | What ADÈS gives them |
 |---|---|---|
-| **Une personne seule avec un projet** | ne pas tout faire elle-même | une équipe d'agents déjà organisée |
-| **Un indépendant ou une petite équipe** | tenir plusieurs projets de front | une boîte par projet, qui ne se mélangent pas |
-| **Quelqu'un de technique** | garder la main sur ses modèles, ses clés et ses données | de l'auto-hébergé, agnostique au modèle |
+| **Someone alone with a project** | not doing everything themselves | a team of agents already organised |
+| **A freelancer or small team** | running several projects at once | one box per project, never mixed |
+| **A technical person** | keeping control of their models, keys and data | self-hosted and model-agnostic |
 
-## Les fonctions de base, et pourquoi elles existent
+## The core features, and why they exist
 
-| Fonction | Dans quel but |
+| Feature | Purpose |
 |---|---|
-| Hiérarchie d'agents | que chacun ait un périmètre, et un modèle à la taille de sa tâche |
-| Spaces | que le code, le design et les documents aient chacun leur outil et leurs droits |
-| Missions | que toute action d'agent laisse une trace : qui, quoi, combien |
-| Relecture puis validation | que rien ne soit tenu pour vrai parce qu'un agent l'a dit |
-| Boîte de verre | que tout ce qu'un agent produit reste modifiable à la main |
-| Vault | qu'un agent puisse se servir d'un accès sans jamais voir le mot de passe |
-| Store | choisir ses modèles, ses compétences et ses outils sans toucher au code |
+| Agent hierarchy | everyone has a scope, and a model sized to the task |
+| Spaces | code, design and documents each get their own tool and permissions |
+| Missions | every agent action leaves a trace: who, what, how much |
+| Review, then approval | nothing is taken as true because an agent said so |
+| Glass box | everything an agent produces can still be edited by hand |
+| Vault | an agent can use an access without ever seeing the password |
+| Store | choose your models, skills and tools without touching code |
 
-Le détail de chacune, avec la manière de vérifier qu'elle marche, est dans [Fonctionnalités](/produit/).
+Each one, with how to check that it works, is described in [Features](/produit/).
 
-## Les règles qu'on ne casse pas
+## The rules that are never broken
 
-- **Aucune valeur de secret ne passe par un agent.** Il a un droit d'usage, jamais de lecture.
-- **Un agent de code travaille sur sa propre branche Git**, `acrom/<mission>`, jamais sur `main`.
-- **Celui qui produit n'est pas celui qui vérifie.**
-- **Mettre en ligne est une décision humaine.** Aucun agent ne déploie de lui-même.
+- **No secret value ever goes through an agent.** It has a right to use, never to read.
+- **A coding agent works on its own Git branch**, `acrom/<mission>`, never on `main`.
+- **Whoever produces is not whoever checks.**
+- **Going live is a human decision.** No agent deploys on its own.
 
-## Où en est le projet
+## Where the project stands
 
-ADÈS est en cours de construction, depuis le 9 décembre 2026. Une première version complète de bout en bout tourne en local : interface Nuxt, moteur FastAPI + LangGraph, SQLite. Tout ce qui n'est pas encore fait est écrit « prévu » dans cette documentation.
+ADÈS has been under construction since 9 December 2026. A first complete end-to-end version runs locally: Nuxt interface, FastAPI + LangGraph engine, SQLite. Anything not done yet is marked "planned" in this documentation.
 
-## Comment lire cette documentation
+## How to read this documentation
 
-| Je me demande… | Je vais voir |
+| I wonder… | I go to |
 |---|---|
-| Que fait ADÈS, précisément ? | [Produit](/produit/) |
-| Qu'est-ce qui a changé récemment ? | [Changelog](/produit/changelog) |
-| Pourquoi c'est fait comme ça ? | [Historique](/produit/historique) |
-| À quoi ça ressemble ? | [Design](/design/) |
-| Comment c'est construit ? | [Architecture](/architecture/) |
-| Comment l'interface parle au serveur ? | [API](/api/) |
-| Comment on sait que ça marche ? | [Tests](/architecture/tests) |
-| Comment je l'installe ? | [Installer chez soi](/architecture/installer-chez-soi) |
+| What exactly does ADÈS do? | [Product](/produit/) |
+| What changed recently? | [Changelog](/produit/changelog) |
+| Why is it built this way? | [Decision history](/produit/historique) |
+| What does it look like? | [Design](/design/) |
+| How is it built? | [Architecture](/architecture/) |
+| How does the interface talk to the server? | [API](/api/) |
+| How do we know it works? | [Tests](/architecture/tests) |
+| How do I install it? | [Self-hosting](/architecture/installer-chez-soi) |

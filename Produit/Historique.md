@@ -1,161 +1,163 @@
 ---
-title: "Historique et choix"
+title: "Decision history"
 order: 2
 ---
 
-# Historique et choix
+# Decision history
 
-Le [Changelog](/produit/changelog) dit ce qui a changé. Cette page dit pourquoi, et ce qu'on a écarté. Elle sert à ne pas refaire deux fois le même débat.
+The [Changelog](/produit/changelog) says what changed. This page says why, and what was ruled out. It is there so the same debate is not held twice.
 
-## Le nom ADÈS
+## The name ADÈS
 
-ADÈS est un OS agentique. Les six noms de la [nomenclature](/architecture/nomenclature) servent à identifier des responsabilités et à décrire leur articulation. Les options techniques se décident selon les besoins de l’architecture.
+ADÈS is an agentic OS. The six names of the [component list](/architecture/nomenclature) identify responsibilities and describe how they fit together. Technical options are decided by what the architecture needs.
 
-## Les grandes étapes
+## The main stages
 
 ```mermaid
 timeline
-  title ADÈS, de l'idée à aujourd'hui
-  section Avril - novembre 2026
-    Conception : Concept : Architecture des agents : Mémoire et Store : Maquette interactive
-  section 9 - 10 décembre
-    La boucle complète : Harnais d'agents : Spaces réels : Vault : Import de projets : Première mise en ligne
-  section 11 décembre
-    Le confort : Voix : Images dans la discussion : Un modèle par poids : Export des maquettes
-  section 13 - 14 décembre
-    La transparence : Tokens par mission : Stats sur les vraies missions
-  section 16 décembre
-    L'ouverture : GitHub et CI : Documentation en ligne
+  title ADÈS, from idea to today
+  section April - November 2026
+    Design : Concept : Agent architecture : Memory and Store : Interactive mock-up
+  section 9 - 10 December
+    The full loop : Agent harness : Real Spaces : Vault : Project import : First release online
+  section 11 December
+    Comfort : Voice : Images in the discussion : One model per weight : Mock-up export
+  section 13 - 14 December
+    Transparency : Tokens per mission : Stats on real missions
+  section 16 December
+    Opening up : GitHub and CI : Documentation online
 ```
 
-## Les choix de produit
+## Product decisions
 
-### Local d'abord, Cloudflare pour le site et le stockage
+### Local first, Cloudflare for the site and storage
 
-*18 décembre 2026.* **La situation.** On voulait pouvoir ouvrir ADÈS à d'autres sans payer de serveur. Cloudflare a une offre gratuite (Pages, DNS, HTTPS, R2 avec un quota), mais ses Workers gratuits limitent à 10 ms de processeur par appel, et Cloudflare Containers n'a pas d'offre gratuite (forfait Workers Paid, 5 $ par mois, plus l'usage). Un conteneur Docker par personne a besoin d'une machine avec Docker.
+*18 December 2026.* **The situation.** We wanted to open ADÈS to others without paying for a server. Cloudflare has a free offer (Pages, DNS, HTTPS, R2 with a quota), but its free Workers limit processor time to 10 ms per call, and Cloudflare Containers has no free tier (Workers Paid plan, $5 a month, plus usage). One Docker container per person needs a machine with Docker.
 
-**Le choix.** ADÈS se lance en local avec `docker compose`, sans serveur à payer. Cloudflare héberge le site, la documentation, la démo, le nom de domaine, et le stockage R2. Le SaaS hébergé attend d'avoir des utilisateurs ou du budget.
+**The decision.** ADÈS runs locally with `docker compose`, with no server to pay for. Cloudflare hosts the site, documentation, demo, domain name and R2 storage. The hosted SaaS waits for users or budget.
 
-**Pourquoi.** Seule voie à zéro euro qui marche déjà. R2 est un stockage de fichiers : il porte les fichiers, les médias et les sauvegardes, mais les bases en direct (SQLite, OpenBao, Qdrant, Meilisearch) restent sur un vrai disque.
+**Why.** The only zero-cost path that already works. R2 is file storage: it holds files, media and backups, but live databases (SQLite, OpenBao, Qdrant, Meilisearch) stay on a real disk.
 
-**Écarté.** Un VPS dès maintenant (pas de budget voulu). Refaire le backend « sans serveur » dans des Workers : refonte lourde, gratuité non garantie à l'usage.
+**Ruled out.** A VPS right away (no budget wanted). Rebuilding the backend "serverless" in Workers: a heavy rewrite, with no guarantee of staying free in use.
 
-**Stockage et Vault cachés.** Chaque compte ADÈS reçoit sans rien faire un espace OpenBao pour ses secrets et un espace R2 isolé (dossier et clé limités à lui) pour ses fichiers. Cloudflare ne crée un compte pour quelqu'un qu'avec un contrat de partenaire : l'isolation vient donc des clés limitées, dans un seul compte Cloudflare, celui de l'opérateur. Sans Cloudflare configuré (usage local), les fichiers restent sur le disque. La personne peut, à la main, brancher son propre gestionnaire de secrets (Infisical, fait) ou sa propre source de stockage (Google Drive, dossier local, autre S3).
+**Hidden storage and Vault.** Each ADÈS account gets, with nothing to do, an OpenBao space for its secrets and an isolated R2 space (folder and key limited to it) for its files. Cloudflare only creates accounts for others under a partner contract: isolation therefore comes from limited keys inside a single Cloudflare account, the operator's. With no Cloudflare configured (local use), files stay on disk. A person can connect their own secret manager by hand (Infisical, done) or their own storage source (Google Drive, local folder, another S3).
 
-**Pas encore construit.** Le stockage R2 caché, le choix manuel de la source, le dossier local synchronisé façon Google Drive (application desktop, règle de conflit à fixer), et pour le SaaS : ouverture d'OpenBao par un KMS cloud, sauvegardes, serveur.
+**Not built yet.** Hidden R2 storage, manual choice of source, a synchronised local folder in the Google Drive way (desktop app, conflict rule to be set), and for the SaaS: OpenBao unsealing by cloud KMS, backups, server.
 
-### Chaque tâche a une durée, des tentatives et un total
+### Every task has a duration, attempts and a total
 
-*18 décembre 2026.* **Le choix.** Une tâche garde sa date et son heure de création, chaque changement d'état à la seconde, et ses tokens **par tentative** puis au total, de sa création jusqu'à sa validation. Une tâche reprise trois fois à 2 000 tokens affiche 6 000 tokens, avec le détail de chaque tentative. Les durées se lisent en heures, pas en jours.
+*18 December 2026.* **The decision.** A task keeps its creation date and time, every state change to the second, and its tokens **per attempt** then in total, from creation to approval. A task redone three times at 2,000 tokens shows 6,000 tokens, with the detail of each attempt. Durations read in hours, not days.
 
-**Pourquoi.** Voir ce qui a coûté cher et combien de temps ça prend.
+**Why.** To see what was expensive and how long it takes.
 
-**Pour plus tard : le Lab.** Rejouer une tâche déjà faite avec un modèle moins cher, et comparer le coût et le nombre de tentatives, pour savoir si le modèle plus léger suffit. Non construit : il faut restaurer l'état d'avant la tâche (possible pour les artefacts versionnés, pas pour tout) et un jugement de qualité fiable (la vérification de THREE peut en servir de base).
+**For later: the Lab.** Replay a finished task with a cheaper model and compare cost and number of attempts, to know whether the lighter model is enough. Not built: it needs restoring the state before the task (possible for versioned artefacts, not for everything) and a reliable quality judgement (THREE's check can be the base).
 
-### Une hiérarchie, plutôt qu'un essaim d'agents
+### A hierarchy rather than a swarm of agents
 
-**La situation.** La plupart des systèmes multi-agents laissent les agents se parler librement.
+**The situation.** Most multi-agent systems let agents talk to each other freely.
 
-**Le choix.** Quatre niveaux, et on ne communique que d'un niveau au suivant.
+**The decision.** Four levels, and communication only from one level to the next.
 
-**Pourquoi.** On peut alors répondre à « qui a décidé ça ? », donner à chaque niveau un modèle à sa taille, et arrêter une branche sans arrêter le reste.
+**Why.** You can then answer "who decided this?", give each level a model of its size, and stop one branch without stopping the rest.
 
-**Écarté.** L'essaim où tout le monde parle à tout le monde : impossible à expliquer à quelqu'un de non technique, et coûteux.
+**Ruled out.** The swarm where everyone talks to everyone: impossible to explain to a non-technical person, and costly.
 
-### ONE conseille, il n'exécute pas
+*Since 20 December, two more levels exist, FIVE (judge) and SIX (no model): see [The agents](/architecture/les-agents).*
 
-**Le choix.** L'agent le plus puissant est aussi celui qui n'a aucun outil d'action sur les projets. C'est TWO qui dirige chaque projet.
+### ONE advises, it does not execute
 
-**Pourquoi.** ONE voit tous les projets. Lui donner en plus le droit d'agir en ferait le point de défaillance de tout le compte.
+**The decision.** The most powerful agent is also the one with no tool to act on projects. TWO runs each project.
 
-### Celui qui produit ne se relit pas
+**Why.** ONE sees every project. Also giving it the right to act would make it the single point of failure of the whole account.
 
-**Le choix.** Toute mission de Space a un exécutant (FOURTH) et un vérificateur (THREE), puis une validation humaine.
+### Whoever produces does not review itself
 
-**Écarté.** L'auto-évaluation par le même agent : elle ne coûte rien et ne prouve rien.
+**The decision.** Every Space mission has a worker (FOURTH) and a verifier (THREE), then human approval.
 
-### « Token », pas « jeton »
+**Ruled out.** Self-assessment by the same agent: it costs nothing and proves nothing.
 
-*14 décembre 2026.* **Le choix.** L'interface et la doc disent « token » pour les tokens des modèles. « Jeton » reste pour les jetons d'accès (GitHub, Hugging Face).
+### "Token", not "jeton"
 
-**Pourquoi.** C'est le mot que les gens voient sur leurs factures et chez leurs fournisseurs.
+*14 December 2026.* **The decision.** The French interface says "token" for model tokens. "Jeton" remains for access tokens (GitHub, Hugging Face).
 
-### Compter les tokens de chaque tâche
+**Why.** It is the word people see on their invoices and at their providers.
 
-*13 décembre 2026.* **La situation.** Avec un abonnement, le coût en euros est de 0. L'euro ne disait donc plus rien sur ce que consomme un agent.
+### Count the tokens of every task
 
-**Le choix.** Chaque agent enregistre ses tokens lus, ses tokens écrits, son modèle et ses outils, par mission.
+*13 December 2026.* **The situation.** With a subscription, the cost in euros is 0. The euro no longer said anything about what an agent consumes.
 
-**Ce que ça ouvre.** Rejouer plus tard une tâche avec un modèle plus léger, pour voir s'il y arrive.
+**The decision.** Each agent records tokens read, tokens written, model and tools, per mission.
 
-**Écarté.** Un graphique « coût par jour » en euros : il serait plat.
+**What it opens.** Replaying a task later with a lighter model, to see if it manages.
 
-## Les choix de sécurité
+**Ruled out.** A "cost per day" chart in euros: it would be flat.
 
-### Les agents n'ont pas de terminal
+## Security decisions
 
-*10 décembre 2026.* **La situation.** Le plus simple était de donner un shell aux agents et de filtrer ce qu'il affiche.
+### Agents have no terminal
 
-**Le choix.** Aucun shell. Ils ont des outils de fichiers enfermés dans le dossier de leur Space. Le terminal de l'interface est réservé à l'humain.
+*10 December 2026.* **The situation.** The simplest way was to give agents a shell and filter what it prints.
 
-**Pourquoi.** Une commande libre peut afficher un secret encodé, en base64 par exemple, et passer à travers n'importe quel masquage.
+**The decision.** No shell. They have file tools locked inside their Space folder. The interface terminal is reserved for the human.
 
-**Ce qu'on a perdu.** Un agent de code ne lance pas lui-même les tests du projet. THREE relit sur le diff.
+**Why.** A free command can print a secret encoded, in base64 for instance, and pass through any masking.
 
-### Une branche par mission
+**What we lost.** A coding agent does not run the project tests itself. THREE reviews the diff.
 
-**Le choix.** L'agent de code travaille dans un `git worktree`, une deuxième copie de travail du dépôt, sur la branche `acrom/<mission>`.
+### One branch per mission
 
-**Pourquoi.** Le dossier de l'utilisateur n'est jamais touché, et refuser un travail revient à ne pas fusionner une branche.
+**The decision.** The coding agent works in a `git worktree`, a second working copy of the repository, on branch `acrom/<mission>`.
 
-### Déployer est un bouton humain
+**Why.** The user's folder is never touched, and refusing work amounts to not merging a branch.
 
-**Le choix.** Aucun agent ne possède d'outil de déploiement. « Déploie » est traité par le serveur, après un Oui de la personne.
+### Deploying is a human button
 
-**Écarté.** Exposer aux agents un outil « exécute avec ces secrets ».
+**The decision.** No agent has a deployment tool. "Deploy" is handled by the server, after a Yes from the person.
 
-### Un seul Space de savoir par projet
-D'abord, un projet pouvait avoir plusieurs Spaces Knowledge. Écarté : Cherif veut un seul endroit pour l'ensemble des infos du projet. Il ne remplace pas les Spaces qui produisent : le logo reste dans Design, le contrat dans Office. Knowledge les cite.
+**Ruled out.** Exposing to agents a "run with these secrets" tool.
 
-### La protection suit le Space, pas son type
-D'abord, Légal et Finance étaient des types de Space protégés d'office. Écarté : une règle liée au nom d'un type ne couvre pas un contrat rangé dans un Space de documents, ni un tarif d'un Space de code. Maintenant la protection est un réglage de la personne, sur un Space, un fichier ou un fact, en lecture, en écriture ou les deux. Les dix types décrivent un environnement de travail, pas des droits.
+### A single knowledge Space per project
+At first a project could have several Knowledge Spaces. Ruled out: Cherif wants one single place for all the project information. It does not replace the Spaces that produce: the logo stays in Design, the contract in Office. Knowledge cites them.
 
-### OneBot n'agit que si tu l'as demandé
-OneBot est ONE, affiché comme un assistant qui agit. Il ne s'active jamais seul, ne voit que la fenêtre d'ADÈS, et ses garde-fous sont dans le code et pas dans la consigne donnée au modèle : une commande dont la cible a changé n'est pas exécutée, tout ce qui sort d'ADÈS ou ne se rattrape pas attend ton accord, la restauration reste un geste humain. Écartés : voir l'écran de l'ordinateur, piloter souris et clavier, une voix au niveau du système (autre périmètre, autres risques). Wispr Flow n'est pas utilisé : payant et fermé. La voix passe par un modèle de reconnaissance au choix, ce qui laisse Whisper en local comme option.
+### Protection follows the Space, not its type
+At first Legal and Finance were Space types protected by default. Ruled out: a rule tied to a type name covers neither a contract filed in a documents Space nor a price in a code Space. Protection is now a setting the person chooses, on a Space, a file or a fact, against reading, writing or both. The ten types describe a work environment, not rights.
 
-### Des points de restauration avant l'irréversible
-Une suppression par un agent ne devrait pas être définitive. Chaque point est pris avant le geste, par Projet ou par Space, et une restauration se défait elle-même. Les secrets n'y entrent pas.
+### OneBot acts only if you asked
+OneBot is ONE, shown as an assistant that acts. It never turns on by itself, sees only the ADÈS window, and its guard rails are in code rather than in the instruction given to the model: a command whose target changed is not executed, anything leaving ADÈS or not reversible waits for your agreement, restoring stays a human gesture. Ruled out: seeing the computer screen, driving mouse and keyboard, a system-level voice (other scope, other risks). Wispr Flow is not used: paid and closed. Voice goes through a recognition model of choice, which leaves local Whisper as an option.
 
-## Les choix techniques
+### Restore points before the irreversible
+A deletion by an agent should not be final. Each point is taken before the action, per Project or per Space, and a restore can itself be undone. Secrets are not included.
 
-### Une démo verticale en SQLite avant l'architecture cible
+## Technical decisions
 
-*10 décembre 2026.* **La situation.** L'architecture décidée est NestJS + FastAPI + Postgres. Il fallait savoir vite si le produit tient debout.
+### A vertical demo on SQLite before the target architecture
 
-**Le choix.** Une tranche complète en Nuxt + Nitro + SQLite, avec le modèle, le Vault et la base derrière des interfaces remplaçables.
+*10 December 2026.* **The situation.** The decided architecture was NestJS + FastAPI + Postgres. We needed to know quickly whether the product stands up.
 
-**Pourquoi.** On apprend plus d'un parcours entier qui marche que de trois services à moitié branchés.
+**The decision.** A full slice in Nuxt + Nitro + SQLite, with the model, Vault and database behind replaceable interfaces.
 
-**Le prix.** Il faudra migrer. C'est assumé, et c'est pour ça que les interfaces existent.
+**Why.** You learn more from a whole journey that works than from three half-connected services.
 
-### Les Spaces sont de vrais dossiers
+**The price.** Migration will be needed. It is accepted, and that is why the interfaces exist.
 
-*10 décembre 2026.* **Le choix.** `~/Acrom/<Projet>/<Space>/`, avec un `SPACE.md`.
+### Spaces are real folders
 
-**Pourquoi.** Si ADÈS disparaît, les fichiers restent, lisibles avec n'importe quel logiciel.
+*10 December 2026.* **The decision.** `~/Acrom/<Project>/<Space>/`, with a `SPACE.md`.
 
-**Écarté.** Ranger les fichiers dans la base de données.
+**Why.** If ADÈS disappears, the files remain, readable with any software.
 
-### Un module pour Figma
+**Ruled out.** Storing files in the database.
 
-*10 décembre 2026.* **La situation.** Le format `.fig` est fermé.
+### A plug-in for Figma
 
-**Le choix.** Un petit module qui tourne dans Figma, sans réseau, et écrit un fichier qu'ADÈS sait lire.
+*10 December 2026.* **The situation.** The `.fig` format is closed.
 
-### La doc et la CI plutôt que Grafana
+**The decision.** A small plug-in running inside Figma, with no network, writing a file ADÈS can read.
 
-*16 décembre 2026.* **La situation.** Il fallait rendre les tests visibles.
+### Docs and CI rather than Grafana
 
-**Le choix.** Chaque test s'affiche dans le résumé de GitHub Actions, et la [page Tests](/architecture/tests) explique ce qui est couvert.
+*16 December 2026.* **The situation.** Tests had to be made visible.
 
-**Écarté.** Grafana Cloud : c'est un outil de supervision de production, avec un compte en plus, pour montrer une information que la CI a déjà.
+**The decision.** Each test shows in the GitHub Actions summary, and the [Tests page](/architecture/tests) explains what is covered.
+
+**Ruled out.** Grafana Cloud: a production monitoring tool, with one more account, to show information CI already has.

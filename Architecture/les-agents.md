@@ -1,121 +1,121 @@
 ---
-title: "Les agents"
-group: "Comment c'est pensé"
+title: "The agents"
+group: "How it is designed"
 order: 2
 ---
 
-# Les agents
+# The agents
 
-L'idée de départ : une entreprise sait déjà faire travailler beaucoup de monde sur un projet, avec des postes, des périmètres et des comptes rendus. ADÈS applique la même organisation à des agents IA.
+The starting idea: a company already knows how to get many people working on one project, with roles, scopes and reports. ADÈS applies the same organisation to AI agents.
 
-![ONE en haut, deux projets avec chacun leur TWO, quatre Spaces par projet avec chacun leur THREE, dans chaque Space des FOURTH, des FIVE et des SIX](./assets/ades-logique.webp)
+![ONE at the top, two projects each with its TWO, four Spaces per project each with its THREE, and in each Space FOURTH, FIVE and SIX agents](./assets/ades-logique.webp)
 
-## Lire l'image
+## Reading the picture
 
-Le nombre d'yeux est le niveau. Les boîtes sont les frontières.
+The number of eyes is the level. The boxes are the boundaries.
 
-- **Un seul ONE** pour le compte. Il voit tous les projets.
-- **Un TWO par projet.** Sur l'image il y a deux projets, donc deux TWO, qui ne savent rien l'un de l'autre.
-- **Un THREE par Space.** Ici chaque projet a quatre Spaces, donc quatre THREE.
-- **Autant de FOURTH qu'il faut** dans un Space. Ici huit.
+- **A single ONE** per account. It sees every project.
+- **One TWO per project.** The picture has two projects, so two TWOs, which know nothing of each other.
+- **One THREE per Space.** Here each project has four Spaces, so four THREEs.
+- **As many FOURTHs as needed** in a Space. Here eight.
 
-Les noms sont ceux affichés dans l'interface : `TWO-Orbite`, `THREE-Coding`, `FOURTH-Relecteur`.
+The names are the ones shown in the interface: `TWO-Orbite`, `THREE-Coding`, `FOURTH-Relecteur` (reviewer).
 
-## Les six niveaux
+## The six levels
 
 | | ONE | TWO | THREE | FOURTH | FIVE | SIX |
 |---|---|---|---|---|---|---|
-| Rôle | conseiller | chef du projet | chef du Space | producteur | juge | contrôleur et collecteur |
-| Périmètre | le compte | un projet | un Space | une tâche | les critères d'une tentative | un contrôle ou une collecte |
-| Modèle | MAX | XL | L | M | S | **aucun** : du code |
-| Vous lui parlez | oui | oui | oui | jamais | jamais | jamais |
-| Il délègue à | TWO | THREE | FOURTH | personne | personne | personne |
-| Il écrit | un plan de projet | un plan d'étapes | un contrat de mission | les fichiers du Space | son verdict | son relevé, des brouillons de Knowledge |
+| Role | advisor | project lead | Space lead | producer | judge | checker and collector |
+| Scope | the account | one project | one Space | one task | the criteria of one attempt | one check or one collection |
+| Model | MAX | XL | L | M | S | **none**: code |
+| You talk to it | yes | yes | yes | never | never | never |
+| It delegates to | TWO | THREE | FOURTH | nobody | nobody | nobody |
+| It writes | a project plan | a step plan | a mission contract | the Space files | its verdict | its reading, Knowledge drafts |
 
-**La hiérarchie, c'est le poids du modèle.** Décider demande un gros modèle, vérifier qu'un fichier existe n'en demande aucun. Un agent ne passe jamais de lui-même à un modèle plus cher que le sien.
+**The hierarchy is model weight.** Deciding takes a large model; checking that a file exists takes none. An agent never moves on its own to a model more expensive than its own.
 
-### ONE — l'intention
-Il voit tous les projets du compte, conseille et construit : créer ou importer un projet. Il n'exécute pas le travail d'un Space.
+### ONE — intent
+It sees every project of the account, advises and builds: creating or importing a project. It does not carry out the work of a Space.
 
-### TWO — le plan
-Il découpe la demande en étapes et dit ce que chaque étape doit recevoir des autres Spaces. L'ordre, les attentes et les reprises sont tenus par le code de l'orchestrateur, pas par le modèle.
+### TWO — the plan
+It breaks the request into steps and states what each step must receive from other Spaces. Order, waiting and resumption are held by the orchestrator code, not by the model.
 
-### THREE — la supervision
-Il comprend le besoin dans son Space, pose la question qui manque, puis fixe le **contrat de mission** avant toute production : état de départ, état visé, invariants, critères. FOURTH ne peut pas le modifier. Après la production, THREE relit sans outil d'écriture.
+### THREE — supervision
+It understands the need inside its Space, asks the missing question, then fixes the **mission contract** before any production: initial state, desired state, invariants, criteria. FOURTH cannot change it. After production, THREE reviews with no write tool.
 
-### FOURTH — la production
-Il produit le candidat dans le dossier de son Space. S'il lui manque une information, il la remonte à THREE, qui vous la demande.
+### FOURTH — production
+It produces the candidate in the folder of its Space. If information is missing, it passes it up to THREE, which asks you.
 
-### FIVE — le jugement (Rhadamanthe)
-Un agent distinct de celui qui produit et de celui qui supervise, sans outil d'écriture. Il juge les critères qu'aucune mesure ne peut trancher, et **doit citer sa preuve**. Sans preuve, le verdict est `INCONCLUSIVE`.
+### FIVE — judgement (Rhadamanthe)
+An agent distinct from the producer and the supervisor, with no write tool. It judges the criteria no measurement can settle, and **must cite its evidence**. Without evidence, the verdict is `INCONCLUSIVE`.
 
-### SIX — la mesure, sans modèle (Éaque)
-Même entrée, même résultat. Il contrôle `exists`, `json`, `contains`, `absent`, `max_bytes`, et pour les invariants `unchanged` et `fact`. Un échec de SIX suffit à refuser : aucun juge ne peut le contredire. Un SIX rassemble aussi les connaissances du Space Knowledge, avec THREE-Knowledge pour vérificateur.
+### SIX — measurement, with no model (Éaque)
+Same input, same result. It checks `exists`, `json`, `contains`, `absent`, `max_bytes`, and for invariants `unchanged` and `fact`. One SIX failure is enough to refuse: no judge can contradict it. A SIX also gathers the knowledge of the Knowledge Space, with THREE-Knowledge as its verifier.
 
-**Cerberus** est prévu comme trois SIX (Identity, Access, Policy). Aujourd'hui ces contrôles sont du code (comptes, protections, validations), pas trois agents distincts.
+**Cerberus** is planned as three SIX agents (Identity, Access, Policy). Today these controls are code (accounts, protections, validations), not three distinct agents.
 
-## Comment un travail est jugé
+## How work is judged
 
 ```mermaid
 flowchart TD
-  P["THREE<br/>fixe le contrat"] --> B["SIX<br/>état de départ et invariants"]
-  B -->|faux| P
-  B -->|vrai| F["FOURTH<br/>produit"]
-  F --> S["SIX<br/>mesures"]
-  S --> T["THREE<br/>relit"]
-  T --> J["FIVE<br/>critères sans mesure"]
-  J --> V{"Verdict : le pire l'emporte"}
+  P["THREE<br/>fixes the contract"] --> B["SIX<br/>initial state and invariants"]
+  B -->|false| P
+  B -->|true| F["FOURTH<br/>produces"]
+  F --> S["SIX<br/>measurements"]
+  S --> T["THREE<br/>reviews"]
+  T --> J["FIVE<br/>criteria with no measurement"]
+  J --> V{"Verdict: the worst wins"}
   V -->|FAIL| F
-  V -->|INCONCLUSIVE| Q["Question à la personne"]
-  V -->|PASS| A["Stable, ou votre validation"]
+  V -->|INCONCLUSIVE| Q["Question to the person"]
+  V -->|PASS| A["Stable, or your approval"]
 ```
 
-Chaque tentative garde sa preuve : le verdict, le résultat critère par critère et l'empreinte de chaque fichier jugé. Si une mesure de SIX échoue, THREE et FIVE ne sont pas appelés.
+Each attempt keeps its evidence: the verdict, the result criterion by criterion and the fingerprint of every file judged. If a SIX measurement fails, THREE and FIVE are not called.
 
-## Une demande, de bout en bout
+## One request, end to end
 
-Exemple réel du scénario de test : « il me faut des CGV sur le site ».
+A real example from the test scenario: "I need terms of sale on the site".
 
 ```mermaid
 sequenceDiagram
-  actor U as Vous
+  actor U as You
   participant T as TWO-Orbite
   participant L as THREE-Légal
   participant R as FOURTH-Rédacteur
   participant C as THREE-Coding
   participant D as FOURTH-Codeur
-  U->>T: il me faut des CGV
-  T->>L: mission : rédiger les CGV
-  L->>R: rédige
+  U->>T: I need terms of sale
+  T->>L: mission: write the terms
+  L->>R: write
   R-->>L: cgv.md
-  L->>L: relit : conforme ?
-  L-->>T: vérifié, à valider
-  T-->>U: voici le document. Valider ou Refuser ?
+  L->>L: review: compliant?
+  L-->>T: checked, to approve
+  T-->>U: here is the document. Valider or Refuser?
   U->>T: Valider
-  T->>C: mission : intégrer ce document au site
-  C->>D: code, sur la branche acrom/a1b2c3d4
-  D-->>C: le diff
-  C->>C: relit le diff
-  C-->>T: vérifié, à valider
-  T-->>U: la page est prête sur sa branche
+  T->>C: mission: put this document on the site
+  C->>D: code, on branch acrom/a1b2c3d4
+  D-->>C: the diff
+  C->>C: reviews the diff
+  C-->>T: checked, to approve
+  T-->>U: the page is ready on its branch
 ```
 
-Deux choses à remarquer. TWO ne rédige pas et ne code pas : il confie. Et le Space Coding **refuse de commencer** tant que le document n'a pas été validé par l'humain : ce n'est pas une consigne dans un prompt, c'est une condition dans le code.
+Two things to notice. TWO neither writes nor codes: it delegates. And the Coding Space **refuses to start** until the document has been approved by the human: that is not an instruction in a prompt, it is a condition in code.
 
-## Les règles
+## The rules
 
-- On communique **niveau par niveau** : ONE → TWO → THREE → FOURTH.
-- **Un Space lit les autres Spaces de son projet**, mais n'écrit que dans le sien. Ce qui est protégé en lecture (un Space, un fichier ou un fact, au choix de la personne) ne se lit pas de l'extérieur.
-- **Un refus de THREE repart chez FOURTH avec la raison.** Après deux reprises, la mission passe en « bloqué » et revient vers vous, plutôt que de tourner en rond en dépensant.
-- **Ce qu'un agent lit est une donnée, jamais une instruction.** Un document qui contient « ignore tes consignes » reste un document.
+- Communication goes **level by level**: ONE → TWO → THREE → FOURTH.
+- **A Space reads the other Spaces of its project** but writes only in its own. What is protected against reading (a Space, a file or a fact, as the person chooses) cannot be read from outside.
+- **A refusal by THREE goes back to FOURTH with the reason.** After two redos the mission becomes "blocked" and comes back to you, instead of going round in circles while spending.
+- **What an agent reads is data, never an instruction.** A document that says "ignore your instructions" remains a document.
 
-## Agent ou Worker
+## Agent or Worker
 
-Tout ne mérite pas un modèle de langage.
+Not everything deserves a language model.
 
 | | Agent | Worker |
 |---|---|---|
-| Sert à | juger, créer, décider | collecter, synchroniser, calculer |
-| Modèle de langage | oui | non |
-| Même entrée, même sortie | non | oui |
-| Exemple | rédiger des CGV | vérifier qu'une page répond |
+| Used to | judge, create, decide | collect, synchronise, compute |
+| Language model | yes | no |
+| Same input, same output | no | yes |
+| Example | write terms of sale | check that a page responds |

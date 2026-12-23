@@ -1,329 +1,331 @@
 ---
-title: "Fonctionnalités"
+title: "Features"
 order: -1
 ---
 
-# Fonctionnalités
+# Features
 
-Chaque fonctionnalité d'ADÈS, avec toujours les quatre mêmes questions :
+Every ADÈS feature, always with the same four questions:
 
-- **À quoi ça sert** : ce que la personne peut faire.
-- **Pourquoi** : le problème que ça règle.
-- **Comment on vérifie** : ce qu'on doit constater pour dire « c'est bon ».
-- **Test automatique** : s'il en existe un (détail dans [Tests](/architecture/tests)).
+- **What it is for**: what the person can do.
+- **Why**: the problem it solves.
+- **How to check**: what you must observe to say "it works".
+- **Automated test**: whether there is one (details in [Tests](/architecture/tests)).
 
-## Vue d'ensemble
+The interface is in French; button names are given as they appear, with their meaning.
+
+## Overview
 
 ```mermaid
 flowchart LR
-  subgraph P["Démarrer"]
-    a["Décrire un projet à ONE"]
-    b["Importer un dossier"]
-    c["Coller un dépôt GitHub"]
+  subgraph P["Start"]
+    a["Describe a project to ONE"]
+    b["Import a folder"]
+    c["Paste a GitHub repository"]
   end
-  subgraph W["Travailler"]
-    d["Parler à TWO"]
-    e["Spaces : code, design, documents"]
-    f["Retoucher à la main"]
+  subgraph W["Work"]
+    d["Talk to TWO"]
+    e["Spaces: code, design, documents"]
+    f["Edit by hand"]
   end
-  subgraph C["Contrôler"]
-    g["Historique"]
-    h["Stats et tokens"]
+  subgraph C["Control"]
+    g["History"]
+    h["Stats and tokens"]
     i["Vault"]
   end
-  subgraph S["Sortir"]
+  subgraph S["Ship"]
     j["GitHub"]
-    k["Site en ligne"]
+    k["Site online"]
   end
   P --> W --> C --> S
 ```
 
-## Démarrer un projet
+## Starting a project
 
-### Créer en parlant
+### Create by talking
 
-**À quoi ça sert.** Décrire une idée à ONE. Il pose ses questions, puis prépare le projet : Brief, documents de départ, design system, maquettes ordinateur et mobile, un premier site et une petite API.
+**What it is for.** Describe an idea to ONE. It asks its questions, then prepares the project: Brief, starting documents, design system, desktop and mobile mock-ups, a first site and a small API.
 
-**Pourquoi.** La page blanche est le moment où l'on abandonne. Il est plus facile de corriger une première version que d'en inventer une.
+**Why.** The blank page is where people give up. Correcting a first version is easier than inventing one.
 
-**Comment on vérifie.**
-- Après « Créer le projet », il apparaît dans Projets avec ses Spaces.
-- Le dossier `~/Acrom/<Projet>/` existe sur le disque, avec son `BRIEF.md`.
-- Le Space Design s'ouvre sur les maquettes.
+**How to check.**
+- After "Créer le projet" (Create the project), it appears in Projects with its Spaces.
+- The folder `~/Acrom/<Project>/` exists on disk, with its `BRIEF.md`.
+- The Design Space opens on the mock-ups.
 
-**Test automatique.** Non, vérifié à la main avec un vrai modèle.
+**Automated test.** No, checked by hand with a real model.
 
-### Importer un projet qui existe
+### Import an existing project
 
-**À quoi ça sert.** Donner un chemin de dossier, un zip ou un lien GitHub. ADÈS lit le projet, range les fichiers dans les bons Spaces et remplit le Brief.
+**What it is for.** Give a folder path, a zip or a GitHub link. ADÈS reads the project, files the content into the right Spaces and fills the Brief.
 
-**Pourquoi.** Personne ne part de zéro. Un outil qui ne sait travailler que sur des projets créés chez lui ne sert à rien le premier jour.
+**Why.** Nobody starts from zero. A tool that only works on projects created inside it is useless on day one.
 
-**Comment on vérifie.**
-- Le dossier d'origine n'est pas modifié : ADÈS travaille sur une copie.
-- Aucun `.env`, aucune clé, aucun `node_modules` n'a été copié.
-- Un champ du Brief sans source dans les fichiers reste vide, au lieu d'être inventé.
+**How to check.**
+- The original folder is not modified: ADÈS works on a copy.
+- No `.env`, key or `node_modules` was copied.
+- A Brief field with no source in the files stays empty instead of being made up.
 
-**Test automatique.** En partie : la lecture des adresses GitHub et GitLab (et le refus des autres hôtes), et le fait que l'analyse ne sorte que les noms des clés.
+**Automated test.** Partly: reading GitHub and GitLab addresses (and refusing other hosts), and the analysis only extracting key names.
 
-## Travailler
+## Working
 
-### Parler à TWO
+### Talk to TWO
 
-**À quoi ça sert.** Une conversation par projet. On demande, TWO confie au bon Space et rend compte. On peut joindre des fichiers, coller des images ou dicter à la voix.
+**What it is for.** One conversation per project. You ask, TWO hands to the right Space and reports back. You can attach files, paste images or dictate.
 
-**Pourquoi.** On ne devrait pas avoir à savoir quel agent appeler. On parle au responsable du projet.
+**Why.** You should not need to know which agent to call. You talk to the project lead.
 
-**Comment on vérifie.**
-- Une demande de texte part au Space de documents, une demande de code au Space Coding.
-- La mission apparaît dans l'Historique avec le nom de l'agent.
+**How to check.**
+- A text request goes to the documents Space, a code request to the Coding Space.
+- The mission appears in History with the agent's name.
 
-**Test automatique.** Oui, avec un modèle simulé : le parcours TWO → Légal → validation → Coding est joué en entier.
+**Automated test.** Yes, with a simulated model: the journey TWO → Legal → approval → Coding is played in full.
 
-### OneBot : parler, et qu'il fasse
+### OneBot: speak, and it does
 
-**À quoi ça sert.** Donner un ordre à voix haute ou au clavier et le voir exécuté dans ADÈS : écrire une note, ouvrir un fichier, corriger une valeur, demander quelque chose à TWO.
+**What it is for.** Give an order aloud or by keyboard and see it executed in ADÈS: write a note, open a file, correct a value, ask TWO something.
 
-**Pourquoi.** Un projet se pilote plus vite en le disant qu'en cliquant. Mais un assistant qui agit doit rester sous contrôle : c'est toi qui l'actives, qui le coupes, et qui valides tout ce qui ne se rattrape pas.
+**Why.** A project is driven faster by saying it than by clicking. But an assistant that acts must stay under control: you turn it on, you cut it, and you approve anything that cannot be undone.
 
-| Mode | Ce qu'il fait |
+| Mode | What it does |
 |---|---|
-| Agir | exécute ce qui est réversible, prépare le reste |
-| Simuler | dit ce qu'il ferait, ne touche à rien |
-| Guider | montre où cliquer, ne touche à rien |
+| Act | executes what is reversible, prepares the rest |
+| Simulate | says what it would do, touches nothing |
+| Guide | shows where to click, touches nothing |
 
-**Comment on vérifie.**
-- Demande « supprime la note » : OneBot ne supprime pas, il propose, et le fichier part à la corbeille seulement après ton **Valider**.
-- Le bouton **Arrêt** est visible tant qu'il est actif. Après l'arrêt, plus aucune commande ne passe.
-- OneBot ne voit que la liste des Spaces, fichiers et facts d'ADÈS, jamais l'écran de l'ordinateur ni un secret.
-- Chaque commande est une mission dans l'Historique.
+**How to check.**
+- Ask "delete the note": OneBot does not delete, it proposes, and the file goes to the bin only after your **Valider** (Approve).
+- The **Arrêt** (Stop) button is visible while it is on. After stopping, no command goes through.
+- OneBot sees only the ADÈS list of Spaces, files and facts, never the computer screen or a secret.
+- Every command is a mission in History.
 
-**Test automatique.** Oui, avec un modèle simulé : cible absente de la carte ou modifiée entre-temps, commande répétée, validation, arrêt d'urgence, modes simulation et guide. Pas encore essayé avec un vrai modèle de langage.
+**Automated test.** Yes, with a simulated model: target missing from the map or changed in between, repeated command, approval, emergency stop, simulation and guide modes. Not yet tried with a real language model.
 
-### Les points de restauration
+### Restore points
 
-**À quoi ça sert.** Revenir à un état précédent du Projet entier ou d'un seul Space.
+**What it is for.** Go back to an earlier state of the whole project or of a single Space.
 
-**Quand un point est pris.** À l'activation de OneBot, avant une suppression, chaque semaine (réglable), et quand tu cliques **Sauvegarder maintenant**.
+**When a point is taken.** When OneBot is turned on, before a deletion, every week (adjustable), and when you click **Sauvegarder maintenant** (Save now).
 
-**Comment on vérifie.**
-- Restaurer prend d'abord un point « avant restauration » : la restauration se défait.
-- Un mail déjà parti ou une mise en ligne ne se défont pas : le panneau le dit.
-- Les fichiers `.env` et les clés ne sont ni copiés, ni écrasés.
+**How to check.**
+- Restoring first takes a "before restore" point: a restore can be undone.
+- A sent email or a release cannot be undone: the panel says so.
+- `.env` files and keys are neither copied nor overwritten.
 
-**Test automatique.** Oui. Durée de conservation des anciens points : pas encore décidée, rien n'est supprimé.
+**Automated test.** Yes. How long old points are kept: not decided yet, nothing is deleted.
 
-### La mémoire du projet
+### Project memory
 
-**À quoi ça sert.** TWO et THREE connaissent tout le projet : ce qu'il y a dans les fichiers, les facts confirmés, les décisions. Les Spaces se passent des données par références, sans copie.
+**What it is for.** TWO and THREE know the whole project: what is in the files, confirmed facts, decisions. Spaces pass data to each other by reference, without copies.
 
-**Pourquoi.** Si un logo ou un prix change à un endroit, les factures, le site et les signatures qui s'y réfèrent suivent. Et un fait n'est tenu pour vrai que s'il a été confirmé.
+**Why.** If a logo or a price changes in one place, the invoices, site and signatures referring to it follow. And a fact is held true only once confirmed.
 
-**Comment on vérifie.**
-- Un fact écrit par un agent reste « à confirmer » jusqu'à ta confirmation, ou celle d'un autre agent.
-- Change la valeur d'un fact : le document qui l'affiche montre la nouvelle valeur, et ce qui en dépend passe « à revoir ».
-- Retire un fact : ses références apparaissent comme cassées.
+**How to check.**
+- A fact written by an agent stays "to confirm" until you, or another agent, confirm it.
+- Change the value of a fact: the document showing it shows the new value, and what depends on it becomes "to review".
+- Remove a fact: its references appear broken.
 
-**Test automatique.** Oui, avec un modèle simulé. La recherche par le sens ne porte que sur les fichiers.
+**Automated test.** Yes, with a simulated model. Search by meaning covers files only.
 
-### Les Spaces
+### Spaces
 
-**À quoi ça sert.** Découper un projet en espaces de travail, chacun avec son outil.
+**What it is for.** Split a project into work areas, each with its tool.
 
-![Les Spaces d'un projet d'exemple, avec la conversation de TWO à droite](./assets/spaces.jpg)
+![The Spaces of a sample project, with the TWO conversation on the right](./assets/spaces.jpg)
 
-| Type de Space | On y voit | Les agents y font | État |
+| Space type | What you see | What agents do there | State |
 |---|---|---|---|
-| Office | documents Word, Excel, PDF, Markdown | rédaction, juridique, budget | construit |
-| Knowledge | notes Markdown, liens entre idées | tiennent le savoir du projet, citent les autres Spaces | construit : créé avec le projet, éditeur Markdown avec liens |
-| Coding | éditeur de code, terminal, navigateur | code sur une branche dédiée | construit |
-| Design | canevas façon Figma : planches, calques, export | maquettes, illustrations, relecture visuelle | construit |
-| Image | images | SVG, pistes d'illustration | agents seulement |
-| 3D | fichiers de scène | scènes et scripts | agents seulement |
-| Movie | plans de montage | plans, durées, scripts de rendu | agents seulement |
-| Audio | plans de pistes | textes à dire, plans de pistes | agents seulement |
-| Communication | boîte mail de la maquette | brouillons de mails et de campagnes, rien ne part sans toi | agents seulement |
-| Custom | widgets sur mesure | outils métier | agents seulement |
+| Office | Word, Excel, PDF, Markdown documents | writing, legal, budget | built |
+| Knowledge | Markdown notes, links between ideas | keep the project knowledge, cite other Spaces | built: created with the project, Markdown editor with links |
+| Coding | code editor, terminal, browser | code on a dedicated branch | built |
+| Design | Figma-like canvas: boards, layers, export | mock-ups, illustrations, visual review | built |
+| Image | images | SVG, illustration drafts | agents only |
+| 3D | scene files | scenes and scripts | agents only |
+| Movie | editing plans | shots, durations, render scripts | agents only |
+| Audio | track plans | texts to speak, track plans | agents only |
+| Communication | mailbox of the mock-up | drafts of emails and campaigns, nothing leaves without you | agents only |
+| Custom | tailor-made widgets | business tools | agents only |
 
-« Agents seulement » : le Space se crée, ses agents savent ce qu'on attend de lui et travaillent sur ses fichiers ; l'outil visuel du type (retouche d'images, timeline, scène 3D…) n'est pas construit.
+"Agents only": the Space is created, its agents know what is expected and work on its files; the visual tool of the type (image editing, timeline, 3D scene…) is not built.
 
-### Le Space Knowledge
+### The Knowledge Space
 
-**À quoi ça sert.** C'est un Notion du projet, consultable depuis ADÈS. Il structure et intègre toute l'information du projet : le design, l'architecture logicielle, les infos légales, le lore (avec plusieurs rubriques s'il y en a plusieurs), les réseaux et les stats, le changelog et l'historique. Il y en a un seul par projet, créé avec lui. Le menu « Documentation » du projet l'ouvre.
+**What it is for.** It is a Notion for the project, readable from ADÈS. It structures and gathers all the project information: design, software architecture, legal information, lore (with several sections if there are several), social networks and stats, changelog and history. There is only one per project, created with it. The project's "Documentation" menu opens it.
 
-**Comment il se remplit.** Il reprend ce que les autres Spaces savent : leur harnais (objectif, règles, fichiers, valeurs validées), leur historique et leurs fichiers stables. Il se met à jour **tout seul** : dès qu'un Space finit un travail, et dès qu'un fichier passe en stable. Rien à cliquer. Il reprend aussi les liens de réseaux et les stats, que lui donnent les Spaces de type Communication. La collecte :
-- THREE-Knowledge en est le chef, et c'est lui qui écrit dans le Space.
-- Le travail est fait par un agent **SIX**, sans modèle : il lit et recopie, il ne juge jamais.
-- Chaque collecte est une mission tracée. Les pages créées sont des brouillons : rien ne devient stable sans toi.
+**How it fills.** It takes what the other Spaces know: their harness (goal, rules, files, approved values), their history and their stable files. It updates **by itself**: as soon as a Space finishes some work, and as soon as a file becomes stable. Nothing to click. It also takes the social links and stats given by Communication-type Spaces. Collection:
+- THREE-Knowledge leads it, and it is the one writing in the Space.
+- The work is done by a **SIX** agent, with no model: it reads and copies, it never judges.
+- Each collection is a traced mission. The pages created are drafts: nothing becomes stable without you.
 
-Pages créées, rangées par rubrique (un dossier) :
-| Page | Contenu |
+Pages created, filed by section (a folder):
+| Page | Content |
 |---|---|
-| `Spaces/<nom>.md` | Le harnais de chaque Space |
-| `Réseaux et stats/<nom>.md` | Le harnais des Spaces Communication : liens de réseaux, stats |
-| `Historique.md` | Les missions de TWO et des chefs de Space |
-| `Changelog.md` | Ce qui est passé en stable, jour par jour |
-| `Design/Charte-de-marque.md` | La charte de marque, si un Space en tient une (elle cite le fichier : elle reste à jour) |
-| `Interfaces/Contrat-d-interface.md` | Les routes de la description OpenAPI du projet, s'il y en a une |
+| `Spaces/<name>.md` | The harness of each Space |
+| `Réseaux et stats/<name>.md` | The harness of Communication Spaces: social links, stats |
+| `Historique.md` | The missions of TWO and the Space leads |
+| `Changelog.md` | What became stable, day by day |
+| `Design/Charte-de-marque.md` | The brand charter, if a Space keeps one (it cites the file, so it stays up to date) |
+| `Interfaces/Contrat-d-interface.md` | The routes of the project's OpenAPI description, if there is one |
 
-Ce que tu écris sous le bloc automatique d'une page n'est jamais effacé. Si tu reprends une page à la main en retirant le bloc, la collecte n'y touche plus. Tu crées tes propres rubriques en créant des dossiers (par exemple `Lore/`).
+What you write below the automatic block of a page is never erased. If you take a page over by removing the block, collection no longer touches it. You create your own sections by creating folders (for instance `Lore/`).
 
-**L'éditeur.** Un éditeur Markdown. Pour lier deux fichiers, on écrit `[[nom du fichier]]` (ou `[[nom|texte affiché]]`). Ctrl+clic sur un lien ouvre le fichier visé. Sous l'éditeur : ce que le fichier cite, ce qui le cite, ce qui reste à créer (un clic le crée), et le graphe des liens. Un fichier peut aussi citer une valeur d'un autre Space avec <code v-pre>{{space:fichier#fact}}</code> : il montre toujours la valeur d'aujourd'hui.
+**The editor.** A Markdown editor. To link two files, write `[[file name]]` (or `[[name|shown text]]`). Ctrl+click a link to open the target. Under the editor: what the file cites, what cites it, what is still to create (one click creates it), and the link graph. A file can also cite a value of another Space with <code v-pre>{{space:file#fact}}</code>: it always shows today's value.
 
-**Publier.** Le bouton **Publier la documentation** te demande où la mettre en ligne, puis te donne l'adresse à partager à des personnes extérieures à ADÈS. ADÈS collecte d'abord, pour que la documentation soit à jour. Les liens `[[…]]` deviennent des liens de pages, les rubriques deviennent des groupes du menu. Ton geste vaut validation : rien ne part seul.
-- **Adresse d'ADÈS** : ADÈS sert lui-même la documentation, en lecture seule, à une adresse secrète de ton instance. Il n'y a rien à configurer, mais l'adresse n'est joignable de l'extérieur que si ton instance l'est. Republier garde la même adresse. Cette adresse est la seule que la porte d'entrée laisse passer sans connexion.
-- **Vercel** : ADÈS envoie les sources d'un site VitePress à Vercel avec la clé du Vault, et Vercel le construit.
+**Publishing.** The **Publier la documentation** (Publish the documentation) button asks where to put it online, then gives you the address to share with people outside ADÈS. ADÈS collects first, so the documentation is up to date. `[[…]]` links become page links, sections become menu groups. Your action is the approval: nothing leaves by itself.
+- **ADÈS address**: ADÈS serves the documentation itself, read-only, at a secret address of your instance. Nothing to configure, but the address is reachable from outside only if your instance is. Republishing keeps the same address. It is the only address the gate lets through without sign-in.
+- **Vercel**: ADÈS sends the sources of a VitePress site to Vercel with the Vault key, and Vercel builds it.
 
-**Ce qui n'est pas publié.** Un Space, un fichier ou une valeur protégé en lecture n'est ni collecté ni publié. Une valeur qui ne se résout pas devient « [non publié] ». Un secret collé dans un fichier est masqué.
+**What is not published.** A Space, file or value protected against reading is neither collected nor published. A value that cannot be resolved becomes "[non publié]" (not published). A secret pasted in a file is masked.
 
-**Comment on vérifie.** Fais terminer un travail à un autre Space : les pages apparaissent dans les rubriques, et la mission SIX et sa mission THREE apparaissent dans l'Historique. S'il n'y a rien de nouveau, aucune mission n'est créée. Protège un Space en lecture : sa page, sa charte et ses lignes d'historique et de changelog quittent le Knowledge tout de suite, et ne sont pas publiées. Ce que tu avais écrit à la main dans ces pages reste, mais ne sort pas. Écris `[[autre]]` dans un fichier : « Cite » le montre, et dans l'autre fichier « Cité par » aussi.
+**How to check.** Have another Space finish some work: the pages appear in the sections, and the SIX mission and its THREE mission appear in History. If there is nothing new, no mission is created. Protect a Space against reading: its page, charter and history and changelog lines leave Knowledge immediately, and are not published. What you had written by hand in those pages stays, but does not go out. Write `[[other]]` in a file: "Cite" (Cites) shows it, and in the other file "Cité par" (Cited by) does too.
 
-**Pas encore.** Vercel n'a pas été essayé avec un vrai compte (testé avec une réponse simulée). L'adresse d'ADÈS est testée côté serveur, mais pas de bout en bout derrière la porte d'entrée Docker. Pas de moyen de retirer une documentation publiée. Une documentation déjà publiée avant la protection reste en ligne tant que tu ne republies pas. À la création d'un projet, ONE écrit encore les premiers documents (spécifications, technologies, déploiement) dans le Space Knowledge : pas tranché. Pas de suggestion de fichiers quand on tape `[[`.
+**Not yet.** Vercel has not been tried with a real account (tested with a simulated response). The ADÈS address is tested server side, but not end to end behind the Docker gate. No way to withdraw a published documentation. Documentation already published before a protection stays online until you republish. When a project is created, ONE still writes the first documents (specifications, technologies, deployment) in the Knowledge Space: not settled. No file suggestions when typing `[[`.
 
-Il n'y a pas de type « Légal » ou « Finance » : ce sont des Spaces de type Office, que tu règles comme tu veux (voir Protéger).
+There is no "Legal" or "Finance" type: they are Office-type Spaces that you set as you wish (see Protecting).
 
-### Protéger un Space, un fichier ou une valeur
+### Protecting a Space, a file or a value
 
-**À quoi ça sert.** Cacher ou verrouiller ce qui ne doit pas bouger. N'importe quel Space, fichier ou fact peut être protégé **en lecture**, **en écriture**, ou les deux.
+**What it is for.** Hide or lock what must not move. Any Space, file or fact can be protected **against reading**, **against writing**, or both.
 
-| Protection | Effet |
+| Protection | Effect |
 |---|---|
-| Lecture | les autres Spaces ne le voient pas : ni recherche, ni référence, ni plan de TWO |
-| Écriture | rien ne devient stable sans toi ; un agent qui veut changer un fact protégé le propose, la valeur ne bouge pas avant ta décision ; OneBot demande ta validation |
+| Read | other Spaces do not see it: no search, no reference, no TWO plan |
+| Write | nothing becomes stable without you; an agent wanting to change a protected fact proposes it, the value does not move before your decision; OneBot asks for your approval |
 
-**Où on règle.** Pour tout un Space : onglet Specs, deux cases. Pour un fichier ou ses valeurs : bouton **Protection** de la barre du fichier. Seule la personne règle la protection, depuis l'interface : un agent ne peut pas lever la sienne. Le plus restrictif gagne : une valeur protégée dans un Space libre reste protégée.
+**Where to set it.** For a whole Space: Specs tab, two checkboxes. For a file or its values: the **Protection** button in the file bar. Only the person sets protection, from the interface: an agent cannot lift its own. The most restrictive wins: a protected value in an open Space stays protected.
 
-**Comment on vérifie.**
-- Protège un fichier en lecture : depuis un autre Space, la recherche ne le trouve plus.
-- Protège un fact en écriture : un agent qui propose une autre valeur la voit mise en attente.
-- Un ancien Space Légal ou Finance reste protégé tant que tu n'as pas décoché les cases.
+**How to check.**
+- Protect a file against reading: from another Space, search no longer finds it.
+- Protect a fact against writing: an agent proposing another value sees it put on hold.
+- An old Legal or Finance Space stays protected until you untick the boxes.
 
-**Test automatique.** Oui, avec un modèle simulé. Ce changement ajoute deux cases à l'onglet Specs, un bouton à la barre du fichier et dix types au choix d'un nouveau Space.
+**Automated test.** Yes, with a simulated model. This change adds two checkboxes to the Specs tab, a button to the file bar and ten types to choose for a new Space.
 
-**Pourquoi.** Un avocat et un développeur n'ont ni les mêmes outils ni les mêmes droits. Leurs agents non plus.
+**Why.** A lawyer and a developer have neither the same tools nor the same rights. Neither do their agents.
 
-**Comment on vérifie.**
-- Chaque Space est un vrai dossier : ce qu'on voit dans ADÈS est ce qu'il y a sur le disque.
-- Un agent de Design ne peut pas modifier un fichier du Space Coding.
+**How to check.**
+- Each Space is a real folder: what you see in ADÈS is what is on disk.
+- A Design agent cannot modify a file of the Coding Space.
 
-**Test automatique.** En partie : le confinement des outils de fichiers, et les outils de canevas.
+**Automated test.** Partly: confinement of file tools, and canvas tools.
 
-### Retoucher à la main (la boîte de verre)
+### Editing by hand (the glass box)
 
-**À quoi ça sert.** Ouvrir ce qu'un agent a produit et le modifier soi-même : le texte, le code, une cellule de tableur, un calque de maquette.
+**What it is for.** Open what an agent produced and change it yourself: text, code, a spreadsheet cell, a mock-up layer.
 
-**Pourquoi.** Si la seule façon de corriger une virgule est de la redemander à une IA, l'outil devient une prison.
+**Why.** If the only way to fix a comma is to ask an AI again, the tool becomes a prison.
 
-**Comment on vérifie.** Modifier un fichier produit par un agent, recharger la page : la modification est là, et c'est la même que sur le disque.
+**How to check.** Change a file produced by an agent, reload the page: the change is there, and it is the same as on disk.
 
-**Test automatique.** Non, vérifié à la main.
+**Automated test.** No, checked by hand.
 
-### Reprendre une maquette Figma ou Adobe XD
+### Taking over a Figma or Adobe XD mock-up
 
-**À quoi ça sert.** Importer un `.xd`, ou un projet Figma via un petit module fourni. Planches, formes, textes et images arrivent sur le canevas d'ADÈS.
+**What it is for.** Import an `.xd`, or a Figma project through a small provided plug-in. Boards, shapes, texts and images arrive on the ADÈS canvas.
 
-**Pourquoi.** Les maquettes existent déjà ailleurs, parfois depuis des années.
+**Why.** Mock-ups already exist elsewhere, sometimes for years.
 
-**Comment on vérifie.** Les planches ont le même nombre et les mêmes dimensions que dans le fichier d'origine. Essayé sur une maquette réelle de 74 planches.
+**How to check.** The boards have the same number and dimensions as in the original file. Tried on a real mock-up of 74 boards.
 
-**Test automatique.** Oui : import XD et export Figma, y compris le refus d'un fichier qui n'en est pas un.
+**Automated test.** Yes: XD import and Figma export, including refusing a file that is not one.
 
-### Les agents qui dessinent
+### Agents that draw
 
-**À quoi ça sert.** Dans un Space Design, trois agents se partagent le travail : un Producteur (textes, maquettes), un Illustrateur (images) et un Observateur (qui regarde le résultat).
+**What it is for.** In a Design Space, three agents share the work: a Producer (texts, mock-ups), an Illustrator (images) and an Observer (who looks at the result).
 
-**Pourquoi.** Générer une image et juger une image ne sont pas le même métier, ni le même modèle.
+**Why.** Generating an image and judging an image are neither the same job nor the same model.
 
-**Comment on vérifie.** Demander « range les planches » : elles sont alignées avec leur contenu, et une copie d'origine est gardée.
+**How to check.** Ask "tidy up the boards": they are aligned with their content, and an original copy is kept.
 
-**Test automatique.** Oui pour les outils de canevas. Non pour la génération d'images.
+**Automated test.** Yes for the canvas tools. No for image generation.
 
-## Contrôler
+## Controlling
 
-### Valider ou refuser
+### Approve or refuse
 
-**À quoi ça sert.** Quand un travail demande votre accord, il s'affiche dans la conversation avec deux boutons.
+**What it is for.** When work needs your agreement, it shows in the conversation with two buttons.
 
-**Pourquoi.** L'agent prépare, la personne décide. C'est la différence entre déléguer et subir.
+**Why.** The agent prepares, the person decides. That is the difference between delegating and submitting.
 
-**Comment on vérifie.**
-- Tant que le document n'est pas validé, le Space Coding refuse de l'intégrer.
-- Après le travail d'un agent de code, la branche `main` n'a pas bougé.
+**How to check.**
+- While the document is not approved, the Coding Space refuses to integrate it.
+- After a coding agent's work, the `main` branch has not moved.
 
-**Test automatique.** Oui.
+**Automated test.** Yes.
 
-### L'Historique
+### History
 
-**À quoi ça sert.** Retrouver chaque mission : la demande, l'agent, le modèle, les tokens lus et écrits, les outils appelés, le résultat. Un clic ouvre le fichier à la ligne modifiée, ou la maquette sur l'élément modifié.
+**What it is for.** Find every mission again: request, agent, model, tokens read and written, tools called, result. One click opens the file at the changed line, or the mock-up on the changed element.
 
-![L'Historique d'un projet : missions, tokens, coût, puis la liste des tâches](./assets/historique.jpg)
+![The History of a project: missions, tokens, cost, then the task list](./assets/historique.jpg)
 
-**Pourquoi.** « Qu'est-ce qu'il a fait pendant que je n'étais pas là, et combien ça m'a coûté ? »
+**Why.** "What did it do while I was away, and what did it cost me?"
 
-**La fiche d'une tâche.** Un clic sur une ligne ouvre ce que la tâche a produit (artefact ou fact), dans son Space. La flèche à droite de la ligne ouvre sa fiche (le bouton « Ouvrir dans le Space » y mène aussi à l’output). Elle montre :
-- la **chronologie** : chaque étape avec sa date et son heure à la seconde (créée, soumise à la vérification, refusée, reprise, vérifiée, validée) et le temps écoulé depuis le début, en heures, minutes et secondes ;
-- une ligne par **tentative** : début, fin, durée, tokens lus et écrits, verdict (refusée avec son motif, ou validée) ;
-- le **total de la tâche** : durée, tokens et coût, toutes tentatives et toutes sous-missions (ONE, TWO, THREE, FOURTH) additionnées ; le nombre de fois où la personne a répondu à une question.
+**The task sheet.** Clicking a line opens what the task produced (artefact or fact), in its Space. The arrow at the right of the line opens its sheet (the "Ouvrir dans le Space" (Open in the Space) button also leads to the output). It shows:
+- the **timeline**: each step with date and time to the second (created, submitted for check, refused, redone, checked, approved) and elapsed time since the start, in hours, minutes and seconds;
+- one line per **attempt**: start, end, duration, tokens read and written, verdict (refused with its reason, or approved);
+- the **task total**: duration, tokens and cost, all attempts and sub-missions (ONE, TWO, THREE, FOURTH) added up; the number of times the person answered a question.
 
-Les heures sont enregistrées en UTC à la milliseconde et affichées à l'heure locale.
+Times are recorded in UTC to the millisecond and shown in local time.
 
-**Comment on vérifie.** Faire une demande, ouvrir l'Historique : la ligne est là avec ses tokens. Cliquer : on arrive sur le bon fichier.
+**How to check.** Make a request, open History: the line is there with its tokens. Click: you arrive on the right file.
 
-**Test automatique.** Non, vérifié à la main.
+**Automated test.** No, checked by hand.
 
-### Les Stats
+### Stats
 
-**À quoi ça sert.** Voir par projet les tokens consommés, les modèles réellement appelés, les tâches par jour, par Space et par agent, la durée moyenne.
+**What it is for.** See per project the tokens consumed, models actually called, tasks per day, per Space and per agent, average duration.
 
-**Pourquoi.** Pour savoir quelle tâche pourrait passer sur un modèle plus léger.
+**Why.** To know which task could go to a lighter model.
 
-**Comment on vérifie.** Les totaux correspondent à la somme des missions de l'Historique. Les projets d'exemple sans mission réelle affichent encore les chiffres de la maquette.
+**How to check.** The totals match the sum of the History missions. Sample projects with no real mission still show the mock-up figures.
 
-**Test automatique.** Non, vérifié à la main.
+**Automated test.** No, checked by hand.
 
-### Le Vault
+### The Vault
 
-**À quoi ça sert.** Ranger les clés et les mots de passe, au niveau du compte ou d'un projet. ADÈS s'en sert pour vous ; les agents ne les voient jamais.
+**What it is for.** Store keys and passwords, at account or project level. ADÈS uses them for you; agents never see them.
 
-**Pourquoi.** Tout ce qu'un modèle lit peut ressortir dans sa réponse. La seule manière sûre de ne pas faire fuiter une clé est de ne pas la lui donner.
+**Why.** Anything a model reads can come out in its answer. The only sure way not to leak a key is not to give it.
 
-**Comment on vérifie.**
-- La liste du Vault affiche des noms, jamais de valeurs.
-- Une commande qui imprimerait le secret le montre masqué : `***NOM***`.
+**How to check.**
+- The Vault list shows names, never values.
+- A command that would print the secret shows it masked: `***NAME***`.
 
-**Test automatique.** Oui, sur Linux et Windows.
+**Automated test.** Yes, on Linux and Windows.
 
-## Choisir ses outils
+## Choosing your tools
 
-### Le Store
+### The Store
 
-**À quoi ça sert.** Ajouter des modèles (abonnement, clé API, agrégateur), des compétences (fichiers `SKILL.md`, depuis un catalogue ou une adresse GitHub) et des outils (serveur MCP, clé API).
+**What it is for.** Add models (subscription, API key, aggregator), skills (`SKILL.md` files, from a catalogue or a GitHub address) and tools (MCP server, API key).
 
-**Pourquoi.** Le meilleur modèle change tous les trois mois. ADÈS ne doit dépendre d'aucun.
+**Why.** The best model changes every three months. ADÈS must depend on none.
 
-**Comment on vérifie.** Assigner un autre modèle à un niveau d'agent, faire une demande : l'Historique affiche le nouveau modèle.
+**How to check.** Assign another model to an agent level, make a request: History shows the new model.
 
-**Test automatique.** Non. La connexion d'un outil n'est pas encore testée auprès du service.
+**Automated test.** No. A tool connection is not yet tested with the service.
 
-## Sortir
+## Shipping
 
-### Mettre en ligne
+### Going live
 
-**À quoi ça sert.** Écrire « déploie ». ADÈS demande confirmation, puis pousse le code sur GitHub (dépôt privé), met le site sur Vercel et l'API sur Render, et range les adresses dans Liens.
+**What it is for.** Write "déploie" (deploy). ADÈS asks for confirmation, then pushes the code to GitHub (private repository), puts the site on Vercel and the API on Render, and files the addresses in Links.
 
-**Pourquoi.** Un projet qui reste sur un ordinateur n'est pas fini. Mais mettre en ligne est irréversible : c'est donc toujours une personne qui le décide.
+**Why.** A project that stays on a computer is not finished. But going live is irreversible: so it is always a person who decides.
 
-**Comment on vérifie.** Les trois adresses répondent. Chaque usage d'une clé est journalisé.
+**How to check.** The three addresses respond. Every use of a key is logged.
 
-**Test automatique.** Non. Essayé en réel le 10 décembre sur un projet de boulangerie.
+**Automated test.** No. Tried for real on 10 December on a bakery project.
 
-## Prévu
+## Planned
 
-| Fonctionnalité | État |
+| Feature | State |
 |---|---|
-| Rôles fins (TWO sur un projet, THREE sur des Spaces) | prévu : en auto-hébergé il y a déjà les comptes, le niveau ONE et les équipes partagées |
-| Recherche par le sens sur tout le projet (Qdrant, Meilisearch) | spécifiée ; la mémoire du projet existe, sans ces services |
-| OneBot : créer ou supprimer un Space, utiliser un secret, mode mains libres | pas construit |
-| Modèle de décision pour juger le risque d'une commande OneBot | pas branché : une règle hors ligne décide |
-| Space Mail, Spaces sur mesure | dans la maquette, pas branchés |
-| Marketplace d'agents | plus tard |
+| Fine-grained roles (TWO on a project, THREE on Spaces) | planned: self-hosting already has accounts, the ONE level and shared teams |
+| Search by meaning over the whole project (Qdrant, Meilisearch) | specified; project memory exists without these services |
+| OneBot: create or delete a Space, use a secret, hands-free mode | not built |
+| Decision model to judge the risk of a OneBot command | not wired: an offline rule decides |
+| Mail Space, custom Spaces | in the mock-up, not wired |
+| Agent marketplace | later |

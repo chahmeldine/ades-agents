@@ -42,14 +42,14 @@ const body = fonts.find((f) => /body|text|sans/i.test(f.name))?.family || headin
     <template v-if="brand.logo || brand.icon">
       <h2 id="logo">Logo</h2>
       <div class="logos">
-        <figure v-if="brand.logo" class="on-dark"><img :src="withBase(brand.logo)" :alt="'Logo ' + name" /><figcaption>Logo, sur fond sombre</figcaption></figure>
-        <figure v-if="brand.logo" class="on-light"><img :src="withBase(brand.logo)" :alt="'Logo ' + name" /><figcaption>Logo, sur fond clair</figcaption></figure>
-        <figure v-if="brand.icon" class="on-dark"><img :src="withBase(brand.icon)" :alt="'Icône ' + name" class="mark" /><figcaption>Icône</figcaption></figure>
+        <figure v-if="brand.logo" class="on-dark"><img :src="withBase(brand.logo)" :alt="'Logo ' + name" /><figcaption>Logo, on dark background</figcaption></figure>
+        <figure v-if="brand.logo" class="on-light"><img :src="withBase(brand.logo)" :alt="'Logo ' + name" /><figcaption>Logo, on light background</figcaption></figure>
+        <figure v-if="brand.icon" class="on-dark"><img :src="withBase(brand.icon)" :alt="'Icon ' + name" class="mark" /><figcaption>Icon</figcaption></figure>
       </div>
     </template>
 
     <template v-if="colors.length">
-      <h2 id="couleurs">Couleurs</h2>
+      <h2 id="colours">Colours</h2>
       <div class="swatches">
         <div v-for="x in colors" :key="x.name" class="swatch">
           <div class="chip" :style="{ background: x.value }"></div>
@@ -59,16 +59,16 @@ const body = fonts.find((f) => /body|text|sans/i.test(f.name))?.family || headin
     </template>
 
     <template v-if="fonts.length">
-      <h2 id="typographie">Typographie</h2>
+      <h2 id="typography">Typography</h2>
       <div v-for="f in fonts" :key="f.name" class="font">
         <div class="label">{{ f.name }} · {{ f.family.split(',')[0] }}</div>
-        <div class="sample" :style="{ fontFamily: f.family }">{{ name }} : voici à quoi ressemble cette police</div>
+        <div class="sample" :style="{ fontFamily: f.family }">{{ name }} : this is what this font looks like</div>
         <div class="glyphs" :style="{ fontFamily: f.family }">Aa Bb Cc Dd Ee Ff Gg Hh · 0123456789 · éèàçù</div>
       </div>
     </template>
 
     <template v-if="sizes.length">
-      <h3 id="tailles">Tailles</h3>
+      <h3 id="sizes">Sizes</h3>
       <div class="scale">
         <div v-for="s in sizes" :key="s.name" class="row">
           <code>{{ s.name }} · {{ s.value }}</code>
@@ -78,34 +78,34 @@ const body = fonts.find((f) => /body|text|sans/i.test(f.name))?.family || headin
     </template>
 
     <template v-if="c.primary">
-      <h2 id="composants">Composants</h2>
+      <h2 id="components">Components</h2>
       <div class="stage" :style="{ background: c.background, color: c.textPrimary, fontFamily: body }">
         <div class="line">
-          <span class="btn" :style="{ background: c.primary, color: c.onPrimary }">Bouton principal</span>
-          <span v-if="c.primaryHover" class="btn" :style="{ background: c.primaryHover, color: c.onPrimary }">Au survol</span>
-          <span class="btn" :style="{ border: '1px solid ' + (c.textPrimary || 'currentColor') }">Bouton secondaire</span>
+          <span class="btn" :style="{ background: c.primary, color: c.onPrimary }">Primary button</span>
+          <span v-if="c.primaryHover" class="btn" :style="{ background: c.primaryHover, color: c.onPrimary }">On hover</span>
+          <span class="btn" :style="{ border: '1px solid ' + (c.textPrimary || 'currentColor') }">Secondary button</span>
         </div>
         <div class="line">
           <span class="badge" :style="{ background: c.surfaceRaised || c.surface, color: c.textSecondary }"><i :style="{ background: c.primary }"></i>BADGE</span>
-          <span v-if="c.success" class="badge" :style="{ background: c.surfaceRaised || c.surface, color: c.success }">Succès</span>
-          <span v-if="c.danger" class="badge" :style="{ background: c.surfaceRaised || c.surface, color: c.danger }">Erreur</span>
+          <span v-if="c.success" class="badge" :style="{ background: c.surfaceRaised || c.surface, color: c.success }">Success</span>
+          <span v-if="c.danger" class="badge" :style="{ background: c.surfaceRaised || c.surface, color: c.danger }">Error</span>
         </div>
-        <div class="input" :style="{ background: c.surfaceRaised || c.surface, border: '1px solid ' + (c.border || 'currentColor'), color: c.textMuted }">Champ de saisie</div>
+        <div class="input" :style="{ background: c.surfaceRaised || c.surface, border: '1px solid ' + (c.border || 'currentColor'), color: c.textMuted }">Input field</div>
         <div v-if="c.surface" class="card" :style="{ background: c.surface, border: '1px solid ' + (c.border || 'transparent') }">
-          <div class="title" :style="{ fontFamily: heading }">Une carte</div>
-          <div :style="{ color: c.textMuted, fontSize: '13px' }">Avec son texte secondaire</div>
+          <div class="title" :style="{ fontFamily: heading }">A card</div>
+          <div :style="{ color: c.textMuted, fontSize: '13px' }">With its secondary text</div>
           <div class="track" :style="{ background: c.surfaceRaised || c.border }"><div :style="{ background: c.primary }"></div></div>
         </div>
       </div>
     </template>
 
     <template v-if="radii.length || shadows.length || spaces.length">
-      <h2 id="forme">Arrondis, ombres, espacements</h2>
+      <h2 id="shape">Radii, shadows, spacing</h2>
       <div v-if="radii.length" class="shapes">
         <div v-for="r in radii" :key="r.name" class="shape"><div class="box" :style="{ borderRadius: r.value, background: c.primary || 'var(--vp-c-brand-1)' }"></div><code>{{ r.name }} · {{ r.value }}</code></div>
       </div>
       <div v-if="shadows.length" class="shapes">
-        <div v-for="s in shadows" :key="s.name" class="shape"><div class="box light" :style="{ boxShadow: s.value }"></div><code>ombre {{ s.name }}</code></div>
+        <div v-for="s in shadows" :key="s.name" class="shape"><div class="box light" :style="{ boxShadow: s.value }"></div><code>shadow {{ s.name }}</code></div>
       </div>
       <div v-if="spaces.length" class="spaces">
         <div v-for="s in spaces" :key="s.name" class="row"><code>{{ s.name }} · {{ s.value }}</code><i :style="{ width: s.value, background: c.primary || 'var(--vp-c-brand-1)' }"></i></div>

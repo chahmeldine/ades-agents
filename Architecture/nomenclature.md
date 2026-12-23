@@ -1,182 +1,182 @@
 ---
-title: "Nomenclature des composants"
-group: "Commencer ici"
+title: "Component names"
+group: "Start here"
 order: 0
 ---
 
-# Nomenclature des composants
+# Component names
 
-**ADÈS est un OS agentique pour faire travailler des agents IA sur des projets, dans des Spaces et sous validation humaine.**
+**ADÈS is an agentic OS for putting AI agents to work on projects, in Spaces and under human approval.**
 
-| Projet | Responsabilité |
+| Project | Responsibility |
 |---|---|
-| EnginOps | Philosophie d’ingénierie et d’opérations |
-| SPIRALE | Cadre opérationnel en sept étapes |
-| ADÈS | OS agentique dont le moteur d’orchestration met en œuvre ces principes |
-| DreamOrb | Laboratoire d’expérimentation et d’études de cas |
+| EnginOps | Philosophy of engineering and operations |
+| SPIRALE | Operational framework in seven stages |
+| ADÈS | Agentic OS whose orchestration engine applies these principles |
+| DreamOrb | Lab for experiments and case studies |
 
-Le nom de marque est **ADÈS**. Le nom du dépôt est `ades-agents`.
+The brand name is **ADÈS**. The repository name is `ades-agents`.
 
-## Carte fonctionnelle
+## Functional map
 
 ```mermaid
 flowchart TD
     ADES["ADÈS"]
     ADES --> STYX["Styx — Communication"]
-    ADES --> CHARON["Charon — Distribution des missions"]
-    ADES --> CERBERUS["Cerberus — Sécurité"]
-    ADES --> MNEMOSYS["Mnemosys — Mémoire et connaissances"]
-    ADES --> TARTAROS["Tartaros — Exécution isolée"]
-    ADES --> MINOS["Minos — Évaluation et arbitrage"]
+    ADES --> CHARON["Charon — Mission dispatch"]
+    ADES --> CERBERUS["Cerberus — Security"]
+    ADES --> MNEMOSYS["Mnemosys — Memory and knowledge"]
+    ADES --> TARTAROS["Tartaros — Isolated execution"]
+    ADES --> MINOS["Minos — Evaluation and arbitration"]
     CERBERUS --> ID["Agent Six · Identity"]
     CERBERUS --> ACCESS["Agent Six · Access"]
     CERBERUS --> POLICY["Agent Six · Policy"]
 ```
 
-Cette carte attribue des noms à des responsabilités existantes ou envisagées. Un composant peut prendre la forme d’un module, d’un adaptateur ou d’un service. Les rôles d’[One, Two, Three, Four, Five et Six](/architecture/les-agents) suivent l’architecture existante.
+This map gives names to existing or planned responsibilities. A component may take the form of a module, an adapter or a service. The roles of [One, Two, Three, Four, Five and Six](/architecture/les-agents) follow the existing architecture.
 
 ## Styx — Communication Layer
 
-Styx, du nom du fleuve qui marque la frontière des Enfers, transporte les messages, événements, notifications et références aux artefacts entre agents et Spaces autorisés. Il corrèle les échanges par identifiant de mission et respecte les permissions de projet et de Space appliquées par Cerberus.
+Styx, named after the river marking the border of the Underworld, carries messages, events, notifications and references to artefacts between authorised agents and Spaces. It correlates exchanges by mission identifier and respects the project and Space permissions applied by Cerberus.
 
-### Événements typés (construit)
+### Typed events (built)
 
-Transport interne, dans la base (`styx_events`). Un événement porte son type, le Space émetteur, les Spaces destinataires, la mission et des références à des artefacts, jamais leur contenu.
+Internal transport, in the database (`styx_events`). An event carries its type, the sending Space, the recipient Spaces, the mission and references to artefacts, never their content.
 
-| Type | Émis quand |
+| Type | Emitted when |
 |---|---|
-| `handoff` | une étape d’un plan reçoit la sortie d’un autre Space |
-| `handoff.blocked` | un besoin ne peut pas être fourni |
-| `handoff.waiting` | une étape attend qu’un Space se libère |
-| `review.verdict` | THREE, SIX et FIVE ont rendu un verdict |
-| `artefact.stable` | une version est validée ; les Spaces qui la lient sont prévenus |
+| `handoff` | a plan step receives the output of another Space |
+| `handoff.blocked` | a need cannot be supplied |
+| `handoff.waiting` | a step waits for a Space to be free |
+| `review.verdict` | THREE, SIX and FIVE have given a verdict |
+| `artefact.stable` | a version is approved; the Spaces linking it are told |
 
-Les événements ne se modifient pas et sont numérotés. Cerberus est consulté à l’envoi et à la lecture. La livraison est « au moins une fois » : un consommateur marque ce qu’il a traité, un échec est relivré. THREE les lit avec `space_events`.
+Events are not modified and are numbered. Cerberus is consulted on send and on read. Delivery is "at least once": a consumer marks what it has processed, a failure is redelivered. THREE reads them with `space_events`.
 
-Pistes techniques possibles pour un transport externe : NATS ou RabbitMQ.
+Possible technologies for an external transport: NATS or RabbitMQ.
 
 ## Charon — Mission Dispatcher
 
-Charon, nommé d’après le passeur des âmes, distribue les missions aux agents désignés. L’orchestrateur compétent décide du contenu et de l’attribution de la mission. Charon gère sa mise en file, le suivi, les reprises, les délais et les erreurs, puis achemine les résultats à leurs destinataires. Styx assure le transport des communications tout au long de ce cycle.
+Charon, named after the ferryman of souls, dispatches missions to the designated agents. The relevant orchestrator decides the content and assignment of the mission. Charon handles queuing, tracking, retries, timeouts and errors, then routes results to their recipients. Styx carries the communications throughout this cycle.
 
-Pistes techniques possibles pour la distribution : Temporal ou BullMQ.
+Possible technologies for dispatch: Temporal or BullMQ.
 
 ## Cerberus — Security Layer
 
-Les trois têtes du gardien des Enfers représentent trois Agents Six dédiés à la sécurité. Chacun correspond à un service ou à une capacité spécialisée qui applique un contrôle.
+The three heads of the guardian of the Underworld stand for three Six agents dedicated to security. Each corresponds to a service or specialised capability applying one control.
 
-| Capacité | Question évaluée | Exemple d’outil |
+| Capability | Question evaluated | Example tool |
 |---|---|---|
-| Identity | Qui effectue cette opération ? | Keycloak |
-| Access | Cette identité peut-elle accéder à la ressource ou utiliser l’outil ? | OpenFGA |
-| Policy | Les règles autorisent-elles cette opération dans ces conditions ? | Open Policy Agent |
+| Identity | Who is performing this operation? | Keycloak |
+| Access | May this identity access the resource or use the tool? | OpenFGA |
+| Policy | Do the rules allow this operation under these conditions? | Open Policy Agent |
 
-Les contrôles critiques s’appliquent aux points d’exécution concernés. Une opération soumise à un contrôle requiert une décision affirmative.
+Critical controls apply at the relevant execution points. An operation subject to a control requires an affirmative decision.
 
 ## Mnemosys — Knowledge & Memory Engine {#mnemosys-knowledge-memory-engine}
 
-Mnemosys, de Mnémosyne et *System*, nomme la [couche de mémoire existante](/architecture/memoire). Son modèle suit la hiérarchie **Project → Space → Artefact → Fact**.
+Mnemosys, from Mnemosyne and *System*, names the [existing memory layer](/architecture/memoire). Its model follows the hierarchy **Project → Space → Artefact → Fact**.
 
-| Type de mémoire | Contenu |
+| Type of memory | Content |
 |---|---|
-| Structured Memory | Facts, entités, relations, règles métier et références |
-| Semantic Memory | Documents, connaissances indexées et recherche sémantique |
-| Episodic Memory | Missions passées, résultats, erreurs et expériences |
-| Procedural Memory | Skills, procédures, workflows et bonnes pratiques validées |
+| Structured Memory | Facts, entities, relations, business rules and references |
+| Semantic Memory | Documents, indexed knowledge and semantic search |
+| Episodic Memory | Past missions, results, errors and experiences |
+| Procedural Memory | Skills, procedures, workflows and validated good practices |
 
-L’écriture se fait dans le Space autorisé. La lecture et la réutilisation se font par référence, avec la source, le propriétaire et la version de la connaissance. Une référence peut suivre la version actuelle ou pointer vers une version figée pour rendre une preuve reproductible. Les expériences validées enrichissent la mémoire. Une hypothèse générée par l’IA reste à confirmer avant de devenir un Fact établi. Cerberus applique les permissions, y compris celles héritées.
+Writing happens in the authorised Space. Reading and reuse happen by reference, with the source, owner and version of the knowledge. A reference may follow the current version or point to a pinned version to keep a proof reproducible. Validated experiences enrich the memory. A hypothesis generated by AI remains to be confirmed before becoming an established Fact. Cerberus applies permissions, inherited ones included.
 
-| Technologie envisagée | Fonction |
+| Technology considered | Function |
 |---|---|
-| PostgreSQL | Facts, métadonnées, relations et versions |
-| pgvector | Recherche sémantique |
-| S3 ou MinIO | Stockage d’artefacts volumineux si nécessaire |
-| Neo4j, en option | Graphe lorsque la complexité des relations le justifie |
+| PostgreSQL | Facts, metadata, relations and versions |
+| pgvector | Semantic search |
+| S3 or MinIO | Storage of large artefacts if needed |
+| Neo4j, optional | Graph when the complexity of relations justifies it |
 
 ## Tartaros — Execution Sandbox
 
-Tartaros, nommé d’après la région profonde des Enfers, désigne l’environnement d’exécution isolée. Il sépare les contextes, borne les ressources, permissions, délais et accès réseau, exécute les outils autorisés, recueille résultats et journaux, et encadre le nettoyage et la reprise.
+Tartaros, named after the deepest region of the Underworld, is the isolated execution environment. It separates contexts, bounds resources, permissions, timeouts and network access, runs authorised tools, collects results and logs, and frames clean-up and resumption.
 
-Docker, gVisor et Firecracker illustrent différents niveaux d’isolation possibles. L’exécution de code non fiable demande une isolation adaptée au risque de la charge exécutée.
+Docker, gVisor and Firecracker illustrate different possible isolation levels. Running untrusted code calls for isolation matched to the risk of the workload.
 
-### Terminal du Space Coding (prototype)
+### Coding Space terminal (prototype)
 
-Si `ADES_SANDBOX_KEY` est renseignée, chaque commande du terminal tourne dans une sandbox [OpenSandbox](https://github.com/opensandbox-group/OpenSandbox) jetable au lieu de la machine qui fait tourner ADÈS. Sans cette clé, rien ne change. Les agents ne passent pas encore par Tartaros.
+If `ADES_SANDBOX_KEY` is set, every terminal command runs in a throwaway [OpenSandbox](https://github.com/opensandbox-group/OpenSandbox) sandbox instead of on the machine running ADÈS. Without the key, nothing changes. Agents do not go through Tartaros yet.
 
-| Réglage | Rôle | Défaut |
+| Setting | Role | Default |
 |---|---|---|
-| `ADES_SANDBOX_KEY` | clé du serveur de sandbox ; active Tartaros | vide |
-| `ADES_SANDBOX_URL` | adresse du serveur | `127.0.0.1:8080` |
-| `ADES_SANDBOX_IMAGE` | image des commandes | `python:3.12-slim-bookworm` |
-| `ADES_SANDBOX_ALLOW` | domaines joignables, séparés par des virgules | aucun |
-| `ADES_SANDBOX_TIMEOUT` | durée maximale d’une commande, en secondes | `300` |
+| `ADES_SANDBOX_KEY` | sandbox server key; turns Tartaros on | empty |
+| `ADES_SANDBOX_URL` | server address | `127.0.0.1:8080` |
+| `ADES_SANDBOX_IMAGE` | command image | `python:3.12-slim-bookworm` |
+| `ADES_SANDBOX_ALLOW` | reachable domains, comma separated | none |
+| `ADES_SANDBOX_TIMEOUT` | maximum duration of a command, in seconds | `300` |
 
-Serveur : voir `docker/tartaros/sandbox.example.toml`, puis `pip install opensandbox==1.3.1` côté API.
+Server: see `docker/tartaros/sandbox.example.toml`, then `pip install opensandbox==1.3.1` on the API side.
 
-Limites : isolation `runc` (noyau partagé) ; `.git`, `node_modules`, `.venv`, les fichiers `.env` et les clés ne sont ni envoyés ni rapportés ; rien ne persiste hors du Space d’une commande à l’autre ; pas de serveur de développement durable ni d’aperçu ; 50 Mo au plus. Dans l’installation Docker multi-personnes, la clé n’est pas transmise aux conteneurs : le terminal y reste local.
+Limits: `runc` isolation (shared kernel); `.git`, `node_modules`, `.venv`, `.env` files and keys are neither sent nor brought back; nothing outside the Space persists between commands; no long-running development server or preview; 50 MB at most. In the multi-person Docker installation the key is not passed to containers: the terminal stays local there.
 
 ## Minos — Review & Arbitration
 
-Minos, nommé d’après le juge des morts, consolide les preuves et verdicts de **Review** dans SPIRALE. Il compare les observations aux critères de **Prescription**, conserve les rapports et transmet le résultat à l’autorité de validation prévue dans la boucle.
+Minos, named after the judge of the dead, consolidates the evidence and verdicts of **Review** in SPIRALE. It compares observations with the **Prescription** criteria, keeps the reports and passes the result to the approval authority set in the loop.
 
-| Verdict | Sens |
+| Verdict | Meaning |
 |---|---|
-| `PASS` | Critère satisfait |
-| `FAIL` | Critère échoué |
-| `INCONCLUSIVE` | Preuve insuffisante |
+| `PASS` | Criterion met |
+| `FAIL` | Criterion failed |
+| `INCONCLUSIVE` | Insufficient evidence |
 
-Lorsque les responsabilités existantes s’y prêtent, **Éaque** peut nommer l’évaluation déterministe par les tests et **Rhadamanthe** l’évaluation agentique par critères et rubriques. **Minos** garde la consolidation et l’arbitrage. Cette subdivision est optionnelle.
+Where existing responsibilities lend themselves to it, **Éaque** (Aeacus) can name the deterministic evaluation by tests and **Rhadamanthe** (Rhadamanthus) the agentic evaluation by criteria and rubrics. **Minos** keeps consolidation and arbitration. This subdivision is optional.
 
-### Contrat de mission (construit)
+### Mission contract (built)
 
-Quand THREE confie un travail, il peut joindre des critères : `{id, requirement, check?, phase?}`.
+When THREE hands out work, it can attach criteria: `{id, requirement, check?, phase?}`.
 
-| Critère | Qui vérifie | Effet |
+| Criterion | Who checks | Effect |
 |---|---|---|
-| avec `check` (`exists`, `json`, `contains`, `absent`, `max_bytes`) | SIX, sans modèle | un échec suffit à refuser |
-| sans `check` | FIVE, avec preuve citée | sans preuve : `INCONCLUSIVE` |
-| `phase: lookout` | personne avant la mise en service | reste `PENDING` |
+| with `check` (`exists`, `json`, `contains`, `absent`, `max_bytes`) | SIX, with no model | one failure is enough to refuse |
+| without `check` | FIVE, with cited evidence | without evidence: `INCONCLUSIVE` |
+| `phase: lookout` | nobody before release | stays `PENDING` |
 
-Le verdict consolidé et les preuves de chaque tentative sont conservés dans la table `reviews`. La Prescription porte aussi les états et les invariants :
+The consolidated verdict and the evidence of each attempt are kept in the `reviews` table. The Prescription also carries states and invariants:
 
-| Champ | Forme | Contrôle |
+| Field | Shape | Check |
 |---|---|---|
-| `state_a` | `{description?, checks?}` | vérifié avant toute production ; faux, le contrat revient à THREE |
-| `state_b` | `{description?, checks?}` | vérifié par SIX après production |
-| `invariants` | `[{id, requirement, check?}]` | doivent tenir avant et après ; sans `check`, FIVE juge |
+| `state_a` | `{description?, checks?}` | verified before any production; if false, the contract goes back to THREE |
+| `state_b` | `{description?, checks?}` | verified by SIX after production |
+| `invariants` | `[{id, requirement, check?}]` | must hold before and after; without `check`, FIVE judges |
 
-Les contrôles d'état et d'invariant sont obligatoirement typés. Les invariants en ont deux de plus : `unchanged` (le fichier ne change pas) et `fact` (`path`, `name` : la valeur, et toute proposition, ne change pas). Pas encore construit : observation des critères `lookout`.
+State and invariant checks must be typed. Invariants have two more: `unchanged` (the file does not change) and `fact` (`path`, `name`: the value, and any proposal, does not change). Not built yet: observing the `lookout` criteria.
 
-## Lookout — surveillance de la mise en œuvre
+## Lookout — monitoring what was applied
 
-Lookout, le L de S.P.I.R.A.L.E, surveille le résultat d’Application, la mise en œuvre, et fait remonter les triggers. Evolution décide de la suite.
+Lookout, the L of S.P.I.R.A.L.E, watches the result of Application and raises triggers. Evolution decides what comes next.
 
-Construit : un logiciel publié depuis ADÈS. Les lectures ont lieu tant que le serveur tourne. Chaque fiche fixe une fréquence (cinq minutes par défaut), réglable cible par cible, avec mise en pause : demander à TWO. Un fournisseur qui répond 429 est rappelé après le délai qu’il demande.
+Built: software published from ADÈS. Readings happen as long as the server runs. Each provider sheet sets a frequency (five minutes by default), adjustable target by target, with pause: ask TWO. A provider answering 429 is called again after the delay it asks for.
 
 | Trigger | Condition |
 |---|---|
-| panne | deux échecs de suite, hors les dix minutes qui suivent la mise en ligne |
-| lenteur | trois réponses de suite au-delà de 3 secondes |
+| outage | two failures in a row, outside the ten minutes after release |
+| slowness | three responses in a row over 3 seconds |
 
-### Référentiel des fournisseurs
+### Provider registry
 
-`apps/api/acrom/providers.py` : une fiche par fournisseur (ressource, clé du Vault, lecteur). La ressource décide du traitement.
+`apps/api/acrom/providers.py`: one sheet per provider (resource, Vault key, reader). The resource decides the processing.
 
-| Fournisseur | Ressource | Triggers |
+| Provider | Resource | Triggers |
 |---|---|---|
-| Contrôle intégré | disponibilité | panne, lenteur |
-| Sentry | erreurs | nouvelle erreur, erreur revenue, erreur en hausse, lecture impossible |
+| Built-in check | availability | outage, slowness |
+| Sentry | errors | new error, error back, error rising, unable to read |
 
-**Brancher Sentry** : ranger `SENTRY_AUTH_TOKEN` (droit `event:read`) dans le Vault, puis demander à TWO de surveiller l’organisation et le projet. La première lecture note les erreurs déjà ouvertes sans créer de trigger. Ajouter un fournisseur : une fiche et son lecteur.
+**Connecting Sentry**: store `SENTRY_AUTH_TOKEN` (`event:read` right) in the Vault, then ask TWO to watch the organisation and project. The first reading notes errors already open without creating a trigger. Adding a provider: a sheet and its reader.
 
-### Journal
+### Log
 
-Chaque relevé est inscrit tel qu’il a eu lieu : date, adresse, code, durée, taille, en-têtes et début de la réponse (16 Ko). Les en-têtes porteurs de secrets sont masqués. Le journal ne se réécrit pas ; il est conservé 30 jours (`ACROM_LOOKOUT_DAYS`).
+Each reading is written as it happened: date, address, code, duration, size, headers and start of the response (16 KB). Headers carrying secrets are masked. The log is never rewritten; it is kept 30 days (`ACROM_LOOKOUT_DAYS`).
 
-`GET /api/ui/lookout/log` le filtre par `target`, `source`, `ok`, `status`, `q` (texte), lit la suite avec `after`, et l’exporte avec `format=jsonl`.
+`GET /api/ui/lookout/log` filters it by `target`, `source`, `ok`, `status`, `q` (text), reads on with `after`, and exports it with `format=jsonl`.
 
-Le trigger est publié dans Styx (`lookout.trigger`), annoncé dans la discussion du projet, lisible par TWO, et fermé au retour à la normale. Pas encore construit : erreurs internes du logiciel, campagnes de mailing, vidéos, décision d’Evolution.
+The trigger is published in Styx (`lookout.trigger`), announced in the project discussion, readable by TWO, and closed when things return to normal. Not built yet: internal software errors, mailing campaigns, videos, the Evolution decision.
 
-## Options techniques
+## Technical options
 
-Les technologies citées illustrent des options à valider avec les limites de responsabilité avant toute modification architecturale.
+The technologies named illustrate options to validate against the responsibility boundaries before any architectural change.

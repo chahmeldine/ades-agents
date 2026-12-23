@@ -4,34 +4,34 @@ title: "Design system"
 
 # Design system
 
-L'identité d'ADÈS : **une nuit violette, une seule couleur d'accent, peu de mots.** Ce qui est affiché ci-dessous est dessiné à partir des tokens du projet (`app-manifest/design-tokens.json`, relevés dans la maquette) : si un token change, cette page change.
+The identity of ADÈS: **a violet night, a single accent colour, few words.** What is shown below is drawn from the project tokens (`app-manifest/design-tokens.json`, taken from the mock-up): if a token changes, this page changes.
 
 <DesignSystem />
 
-## Le logo
+## The logo
 
-Trois hexagones reliés, qui forment un **A**. C'est aussi le résumé du produit : des unités autonomes, tenues par une structure.
+Three linked hexagons forming an **A**. It also sums up the product: autonomous units, held together by a structure.
 
-## Les personnages
+## The characters
 
-Les agents ont un visage : une tête, et **autant d'yeux que leur niveau**. On sait à qui on parle avant d'avoir lu son nom.
+The agents have a face: a head, and **as many eyes as their level**. You know who you are talking to before reading its name.
 
-![Les six niveaux d'agents, reconnaissables à leur nombre d'yeux](../architecture/assets/ades-logique.webp)
+![The six levels of agents, recognisable by their number of eyes](../architecture/assets/ades-logique.webp)
 
-Quand un agent travaille, sa tête s'anime. L'animation s'arrête si le système demande de réduire les mouvements.
+When an agent works, its head animates. The animation stops if the system asks to reduce motion.
 
-## Les règles d'interface
+## Interface rules
 
-| Règle | Pourquoi |
+| Rule | Why |
 |---|---|
-| Utilisable à 14 ans comme à 65 | si une personne non technique hésite, c'est l'écran qui a tort |
-| Peu de mots, des icônes claires, pas de jargon | on doit comprendre sans lire un mode d'emploi |
-| **Le violet est la seule couleur de statut** | pas de code rouge / orange / vert à apprendre |
-| Le reste en gris | le contenu du projet doit ressortir, pas l'outil |
-| Une action n'apparaît que quand elle a un sens | « Exporter » ne s'affiche que si quelque chose est sélectionné |
+| Usable at 14 as at 65 | if a non-technical person hesitates, the screen is wrong |
+| Few words, clear icons, no jargon | it must be understood without a manual |
+| **Violet is the only status colour** | no red / orange / green code to learn |
+| Everything else in grey | the project content must stand out, not the tool |
+| An action appears only when it makes sense | "Export" shows only if something is selected |
 
-## Pour un agent ou un développeur
+## For an agent or a developer
 
-- La référence de rendu est `design/Acrom.dc.html`, une maquette interactive. L'application la rend telle quelle et ne branche que les données.
-- Raisonner en sémantique (`primary`, `surface`), jamais en valeur brute.
-- Ne jamais remplacer un bloc de la maquette par une interface maison. Tout ajout est noté dans le journal des décisions.
+- The visual reference is `design/Acrom.dc.html`, an interactive mock-up. The application renders it as it is and only plugs in the data.
+- Think in semantic terms (`primary`, `surface`), never raw values.
+- Never replace a block of the mock-up with a home-made interface. Every addition is noted in the decision log.
