@@ -99,6 +99,22 @@ Tartaros, nommé d’après la région profonde des Enfers, désigne l’environ
 
 Docker, gVisor et Firecracker illustrent différents niveaux d’isolation possibles. L’exécution de code non fiable demande une isolation adaptée au risque de la charge exécutée.
 
+### Terminal du Space Coding (prototype)
+
+Si `ADES_SANDBOX_KEY` est renseignée, chaque commande du terminal tourne dans une sandbox [OpenSandbox](https://github.com/opensandbox-group/OpenSandbox) jetable au lieu de la machine qui fait tourner ADÈS. Sans cette clé, rien ne change. Les agents ne passent pas encore par Tartaros.
+
+| Réglage | Rôle | Défaut |
+|---|---|---|
+| `ADES_SANDBOX_KEY` | clé du serveur de sandbox ; active Tartaros | vide |
+| `ADES_SANDBOX_URL` | adresse du serveur | `127.0.0.1:8080` |
+| `ADES_SANDBOX_IMAGE` | image des commandes | `python:3.12-slim-bookworm` |
+| `ADES_SANDBOX_ALLOW` | domaines joignables, séparés par des virgules | aucun |
+| `ADES_SANDBOX_TIMEOUT` | durée maximale d’une commande, en secondes | `300` |
+
+Serveur : voir `docker/tartaros/sandbox.example.toml`, puis `pip install opensandbox==1.3.1` côté API.
+
+Limites : isolation `runc` (noyau partagé) ; `.git`, `node_modules`, `.venv`, les fichiers `.env` et les clés ne sont ni envoyés ni rapportés ; rien ne persiste hors du Space d’une commande à l’autre ; pas de serveur de développement durable ni d’aperçu ; 50 Mo au plus. Dans l’installation Docker multi-personnes, la clé n’est pas transmise aux conteneurs : le terminal y reste local.
+
 ## Minos — Review & Arbitration
 
 Minos, nommé d’après le juge des morts, consolide les preuves et verdicts de **Review** dans SPIRALE. Il compare les observations aux critères de **Prescription**, conserve les rapports et transmet le résultat à l’autorité de validation prévue dans la boucle.

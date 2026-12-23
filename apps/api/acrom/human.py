@@ -21,6 +21,7 @@ import httpx
 from . import artefacts as A
 from . import db
 from . import files as F
+from . import tartaros
 from .llm import codex_cmd, codex_connected, safe_env
 from .projects import slug
 from .vault import mask, scoped, server_secret
@@ -71,6 +72,9 @@ def term_exec(key: str, root: Path, command: str) -> None:
         else:
             t["cwd"] = target
         return
+    if tartaros.enabled():
+        _sandbox_exec(t, root.resolve(), command)
+        return
     args = ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", f"[Console]::OutputEncoding=[Text.Encoding]::UTF8; {command}"] if sys.platform == "win32" else ["/bin/sh", "-c", command]
     env = {k: os.environ[k] for k in _TERM_ENV if os.environ.get(k)}
     p = subprocess.Popen(args, cwd=t["cwd"], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -88,9 +92,40 @@ def term_exec(key: str, root: Path, command: str) -> None:
     threading.Thread(target=pump, daemon=True).start()
 
 
+def _sandbox_exec(t: dict, root: Path, command: str) -> None:
+    """La même commande, dans une sandbox Tartaros. Jamais de repli sur la machine si la sandbox échoue."""
+    cancel = t["proc"] = threading.Event()
+    rel = t["cwd"].relative_to(root).as_posix()
+    allow = tuple(d.strip() for d in os.environ.get("ADES_SANDBOX_ALLOW", "").split(",") if d.strip())
+
+    def work() -> None:
+        try:
+            result = tartaros.run(
+                root, command, cwd="" if rel == "." else rel, allow=allow, cancel=cancel,
+                timeout=int(os.environ.get("ADES_SANDBOX_TIMEOUT") or 300), on_output=lambda text: _add(t, text),
+            )
+            refused = tartaros.apply(root, result)
+            if refused:
+                _add(t, "Non reporté dans le Space (changé entre-temps ou lien) : " + ", ".join(refused[:20]) + "\n")
+            if result.code:
+                _add(t, f"(code {result.code})\n")
+        except tartaros.Stopped:
+            _add(t, "Arrêté : rien n'a été reporté dans le Space\n")
+        except Exception as error:  # le terminal doit toujours se libérer et dire pourquoi
+            _add(t, f"Sandbox Tartaros : {str(error)[:500]}\n")
+        finally:
+            t["proc"] = None
+
+    _add(t, "[sandbox Tartaros]\n")
+    threading.Thread(target=work, daemon=True).start()
+
+
 def term_stop(key: str) -> None:
     p = (_terms.get(key) or {}).get("proc")
     if not p:
+        return
+    if isinstance(p, threading.Event):
+        p.set()
         return
     if sys.platform == "win32":
         subprocess.run(["taskkill", "/pid", str(p.pid), "/T", "/F"], capture_output=True)

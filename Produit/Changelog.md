@@ -9,6 +9,9 @@ Ce qui a changé, en mots d'utilisateur. Le plus récent en haut. Les raisons so
 
 ## Décembre 2026
 
+### 23 décembre — Terminal en sandbox (prototype)
+- En option, le terminal d'un Space Coding lance chaque commande dans une **sandbox jetable** (Tartaros) : sans accès au réseau sauf les domaines que tu autorises, avec mémoire et durée limitées. Les fichiers modifiés reviennent dans le Space. Désactivé par défaut : voir la [nomenclature](/architecture/nomenclature).
+
 ### 22 décembre — ACROM devient ADÈS
 
 La documentation et les libellés de l’interface adoptent le nouveau nom de l’OS agentique. La [nomenclature](/architecture/nomenclature) présente Styx, Charon, Cerberus, Mnemosys, Tartaros et Minos.
