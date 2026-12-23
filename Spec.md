@@ -14,7 +14,7 @@ Cette documentation est écrite pour être lue par n'importe qui : quelqu'un qui
 
 ## Toute la logique en une image
 
-![La logique d'ADÈS : un agent ONE, un TWO par projet, un THREE par Space, des FOURTH dans chaque Space](./architecture/assets/ades-logique.webp)
+![La logique d'ADÈS : un agent ONE, un TWO par projet, un THREE par Space, des FOURTH, des FIVE et des SIX dans chaque Space](./architecture/assets/ades-logique.webp)
 
 Il suffit de compter les yeux :
 

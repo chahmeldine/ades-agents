@@ -8,7 +8,7 @@ order: 2
 
 L'idée de départ : une entreprise sait déjà faire travailler beaucoup de monde sur un projet, avec des postes, des périmètres et des comptes rendus. ADÈS applique la même organisation à des agents IA.
 
-![ONE en haut, deux projets avec chacun leur TWO, quatre Spaces par projet avec chacun leur THREE, huit FOURTH par Space](./assets/ades-logique.webp)
+![ONE en haut, deux projets avec chacun leur TWO, quatre Spaces par projet avec chacun leur THREE, dans chaque Space des FOURTH, des FIVE et des SIX](./assets/ades-logique.webp)
 
 ## Lire l'image
 

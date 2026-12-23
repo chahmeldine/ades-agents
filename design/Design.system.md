@@ -16,7 +16,7 @@ Trois hexagones reliés, qui forment un **A**. C'est aussi le résumé du produi
 
 Les agents ont un visage : une tête, et **autant d'yeux que leur niveau**. On sait à qui on parle avant d'avoir lu son nom.
 
-![Les quatre niveaux d'agents, reconnaissables à leur nombre d'yeux](../architecture/assets/ades-logique.webp)
+![Les six niveaux d'agents, reconnaissables à leur nombre d'yeux](../architecture/assets/ades-logique.webp)
 
 Quand un agent travaille, sa tête s'anime. L'animation s'arrête si le système demande de réduire les mouvements.
 
