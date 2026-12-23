@@ -1,0 +1,19 @@
+meta {
+  name: GET /api/ui/protection : sans la porte
+  type: http
+  seq: 110
+}
+
+get {
+  url: {{base}}/api/ui/protection
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

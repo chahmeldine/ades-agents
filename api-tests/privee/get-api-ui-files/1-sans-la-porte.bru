@@ -1,0 +1,19 @@
+meta {
+  name: GET /api/ui/files : sans la porte
+  type: http
+  seq: 55
+}
+
+get {
+  url: {{base}}/api/ui/files
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

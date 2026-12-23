@@ -1,0 +1,24 @@
+meta {
+  name: POST /api/ui/onebot/mode : hors de l'interface
+  type: http
+  seq: 98
+}
+
+post {
+  url: {{base}}/api/ui/onebot/mode
+  body: text
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  content-type: application/json
+}
+
+body:text {
+  {"project": "x"}
+}
+
+assert {
+  res.status: eq 403
+}

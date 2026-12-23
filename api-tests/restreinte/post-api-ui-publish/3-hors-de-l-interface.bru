@@ -1,0 +1,24 @@
+meta {
+  name: POST /api/ui/publish : hors de l'interface
+  type: http
+  seq: 117
+}
+
+post {
+  url: {{base}}/api/ui/publish
+  body: text
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  content-type: application/json
+}
+
+body:text {
+  {"project": "x", "projectName": "x", "text": "x"}
+}
+
+assert {
+  res.status: eq 403
+}

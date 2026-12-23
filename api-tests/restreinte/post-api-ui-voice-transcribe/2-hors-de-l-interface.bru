@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/ui/voice/transcribe : hors de l'interface
+  type: http
+  seq: 160
+}
+
+post {
+  url: {{base}}/api/ui/voice/transcribe
+  body: none
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+}
+
+assert {
+  res.status: eq 403
+}

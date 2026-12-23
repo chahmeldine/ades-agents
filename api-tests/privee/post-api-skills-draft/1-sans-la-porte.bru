@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/skills/draft : sans la porte
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{base}}/api/skills/draft
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

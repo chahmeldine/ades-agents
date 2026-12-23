@@ -1,0 +1,23 @@
+# Vault OpenBao : un espace isolé et un compte par personne et par équipe, créés à l'inscription, sans rien saisir.
+#   docker compose -f docker-compose.yml -f docker-compose.openbao.yml up -d
+# OpenBao n'est publié nulle part : les personnes passent par l'écran Vault d'Acrom.
+services:
+  lanceur:
+    depends_on:
+      openbao: { condition: service_started }
+    environment:
+      ACROM_OPENBAO: "1"
+
+  openbao:
+    image: openbao/openbao:2
+    restart: unless-stopped
+    command: ["server"]
+    cap_add: [IPC_LOCK]
+    environment:
+      BAO_LOCAL_CONFIG: '{"storage":{"raft":{"path":"/openbao/file","node_id":"acrom"}},"listener":{"tcp":{"address":"0.0.0.0:8200","tls_disable":true}},"ui":true,"api_addr":"http://openbao:8200","cluster_addr":"http://openbao:8201","disable_mlock":true}'
+    volumes:
+      - openbao:/openbao/file
+    networks: [interne, agents]
+
+volumes:
+  openbao:

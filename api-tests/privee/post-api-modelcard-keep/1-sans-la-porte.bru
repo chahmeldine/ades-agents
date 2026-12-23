@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/modelcard/keep : sans la porte
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{base}}/api/modelcard/keep
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

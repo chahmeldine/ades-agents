@@ -1,0 +1,35 @@
+{
+  "name": "web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "check:arch": "depcruise src --config .dependency-cruiser.cjs"
+  },
+  "dependencies": {
+    "@fontsource/dm-mono": "^5.3.1",
+    "@fontsource/dm-sans": "^5.3.1",
+    "@fontsource/syne": "^5.3.1",
+    "nuxt": "^3.13.0",
+    "nuxt-security": "^2.5.1",
+    "vue": "^3.5.0",
+    "vue-router": "^4.4.0"
+  },
+  "devDependencies": {
+    "@nuxt/eslint-config": "^1.17.0",
+    "@types/node": "^22.0.0",
+    "dependency-cruiser": "^18.5.0",
+    "eslint": "^10.17.0",
+    "typescript": "^5.6.0",
+    "vitest": "^5.0.3"
+  },
+  "overrides": {
+    "tar": "^8.1.9"
+  }
+}

@@ -1,0 +1,8 @@
+.VPNavBarTitle .logo { height: 26px; }
+
+/* Jusqu'à huit rubriques en haut : on resserre un peu */
+.VPNavBarMenuLink { padding: 0 8px !important; }
+
+/* Page API : le Swagger a besoin de toute la largeur */
+.api-page .VPDoc .container, .api-page .VPDoc .content, .api-page .VPDoc .content-container { max-width: 1400px !important; }
+.api-frame { width: 100%; height: 78vh; min-height: 560px; border: 1px solid var(--vp-c-divider); border-radius: 12px; margin-top: 16px; }

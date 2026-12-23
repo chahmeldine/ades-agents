@@ -1,0 +1,15 @@
+# .gitleaks.toml — étend les règles par défaut de gitleaks (détection de
+# secrets), en excluant les fichiers de ce repo qui contiennent des valeurs
+# volontairement factices à but documentaire (ressemblent à de vrais tokens,
+# ce qui déclencherait sinon un faux positif à chaque commit).
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Templates documentaires — valeurs factices, jamais réelles"
+paths = [
+  '''secrets/secrets\.enc\.yaml\.example$''',
+  '''\.mcp\.json\.example$''',
+  '''apps/backend/\.env\.example$''',
+]

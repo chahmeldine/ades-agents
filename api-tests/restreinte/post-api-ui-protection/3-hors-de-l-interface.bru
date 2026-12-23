@@ -1,0 +1,24 @@
+meta {
+  name: POST /api/ui/protection : hors de l'interface
+  type: http
+  seq: 114
+}
+
+post {
+  url: {{base}}/api/ui/protection
+  body: text
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  content-type: application/json
+}
+
+body:text {
+  {"project": "x", "space": "x"}
+}
+
+assert {
+  res.status: eq 403
+}

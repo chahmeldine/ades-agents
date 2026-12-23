@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/ui/docx : sans la porte
+  type: http
+  seq: 50
+}
+
+post {
+  url: {{base}}/api/ui/docx
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

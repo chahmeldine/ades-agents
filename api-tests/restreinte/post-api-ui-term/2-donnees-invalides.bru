@@ -1,0 +1,25 @@
+meta {
+  name: POST /api/ui/term : données invalides
+  type: http
+  seq: 149
+}
+
+post {
+  url: {{base}}/api/ui/term
+  body: text
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  origin: {{base}}
+  content-type: application/json
+}
+
+body:text {
+  pas du json
+}
+
+assert {
+  res.status: eq 400
+}

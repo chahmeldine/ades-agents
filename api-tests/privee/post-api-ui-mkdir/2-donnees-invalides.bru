@@ -1,0 +1,25 @@
+meta {
+  name: POST /api/ui/mkdir : données invalides
+  type: http
+  seq: 89
+}
+
+post {
+  url: {{base}}/api/ui/mkdir
+  body: text
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  origin: {{base}}
+  content-type: application/json
+}
+
+body:text {
+  pas du json
+}
+
+assert {
+  res.status: eq 400
+}

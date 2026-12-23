@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/ui/brief : sans la porte
+  type: http
+  seq: 39
+}
+
+post {
+  url: {{base}}/api/ui/brief
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

@@ -1,0 +1,74 @@
+{
+  "version": "2.3.0",
+  "summary": {
+    "title": "Acrom",
+    "owner": "",
+    "description": "Modèle de menaces STRIDE d'Acrom : la porte d'entrée, l'API par personne, le terminal du Space et le coffre. À ouvrir avec OWASP Threat Dragon (fichier > ouvrir un modèle local). Une menace « Open » de gravité High ou Critical bloque la CI.",
+    "id": 0
+  },
+  "detail": {
+    "contributors": [],
+    "diagrams": [
+      {
+        "id": 0,
+        "title": "Acrom — vue d'ensemble",
+        "diagramType": "STRIDE",
+        "placeholder": "",
+        "thumbnail": "./public/content/images/thumbnail.stride.jpg",
+        "version": "2.3.0",
+        "cells": [
+          {
+            "id": "porte", "shape": "process", "position": { "x": 260, "y": 120 }, "size": { "width": 160, "height": 80 }, "zIndex": 1,
+            "data": {
+              "type": "tm.Process", "name": "Porte d'entrée (comptes, mots de passe)", "description": "Authentifie et relaie vers le conteneur de la personne.",
+              "outOfScope": false, "reasonOutOfScope": "", "privilege": "", "isWebApplication": true, "handlesCardPayment": false, "handlesGoodsOrServices": false, "storesCredentials": true,
+              "threats": [
+                { "id": "t-porte-1", "status": "Mitigated", "severity": "High", "type": "Spoofing", "title": "Devinette de mot de passe", "description": "Un attaquant essaie des mots de passe en série.", "mitigation": "Better Auth limite les essais ; test 401/403 par le 4×4 RSC.", "modelType": "STRIDE", "new": false, "number": 1, "score": "" },
+                { "id": "t-porte-2", "status": "Mitigated", "severity": "High", "type": "Elevation of privilege", "title": "Appel direct de l'API sans passer par la porte", "description": "Contourner l'authentification en parlant à l'API.", "mitigation": "L'API exige le secret de la porte (x-acrom-gate) : api-tests, sans la porte, 403.", "modelType": "STRIDE", "new": false, "number": 2, "score": "" }
+              ],
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "id": "api", "shape": "process", "position": { "x": 520, "y": 120 }, "size": { "width": 160, "height": 80 }, "zIndex": 1,
+            "data": {
+              "type": "tm.Process", "name": "API par personne (FastAPI)", "description": "Projets, Spaces, artefacts, agents.",
+              "outOfScope": false, "reasonOutOfScope": "", "privilege": "", "isWebApplication": true, "handlesCardPayment": false, "handlesGoodsOrServices": false, "storesCredentials": false,
+              "threats": [
+                { "id": "t-api-1", "status": "Mitigated", "severity": "High", "type": "Tampering", "title": "Chemin hors du Space", "description": "Lire ou écrire un fichier hors du dossier du Space.", "mitigation": "files.inside() refuse tout chemin hors du Space ; test_chemins_hors_du_space_refuses.", "modelType": "STRIDE", "new": false, "number": 3, "score": "" },
+                { "id": "t-api-2", "status": "Mitigated", "severity": "Medium", "type": "Information disclosure", "title": "Fichier importé exécuté dans l'application", "description": "Un fichier importé contient du script.", "mitigation": "Réponse avec type sûr et bac à sable ; test_apercu_en_bac_a_sable.", "modelType": "STRIDE", "new": false, "number": 4, "score": "" },
+                { "id": "t-api-3", "status": "Mitigated", "severity": "Medium", "type": "Denial of service", "title": "Coupure ou lenteur du réseau", "description": "Le réseau se dégrade pendant une requête.", "mitigation": "scripts/ci/resilience.sh (Toxiproxy) : l'API survit et répond de nouveau.", "modelType": "STRIDE", "new": false, "number": 5, "score": "" }
+              ],
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "id": "terminal", "shape": "process", "position": { "x": 520, "y": 280 }, "size": { "width": 160, "height": 80 }, "zIndex": 1,
+            "data": {
+              "type": "tm.Process", "name": "Terminal du Space", "description": "Commandes lancées par la personne dans le dossier du Space.",
+              "outOfScope": false, "reasonOutOfScope": "", "privilege": "", "isWebApplication": false, "handlesCardPayment": false, "handlesGoodsOrServices": false, "storesCredentials": false,
+              "threats": [
+                { "id": "t-term-1", "status": "Mitigated", "severity": "High", "type": "Elevation of privilege", "title": "Commande lancée depuis un autre site", "description": "Une page tierce déclenche une commande par la session de la personne.", "mitigation": "Geste réservé à l'origine de la page + en-tête x-acrom ; test_terminal_reserve_a_la_page.", "modelType": "STRIDE", "new": false, "number": 6, "score": "" }
+              ],
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "id": "coffre", "shape": "store", "position": { "x": 780, "y": 120 }, "size": { "width": 160, "height": 80 }, "zIndex": 1,
+            "data": {
+              "type": "tm.Store", "name": "Coffre (secrets)", "description": "Valeurs des secrets, hors de portée des agents et du front.",
+              "outOfScope": false, "reasonOutOfScope": "", "isALog": false, "isEncrypted": true, "isSigned": false, "storesCredentials": true, "storesInventory": false,
+              "threats": [
+                { "id": "t-coffre-1", "status": "Mitigated", "severity": "Critical", "type": "Information disclosure", "title": "Valeur d'un secret rendue à l'interface ou à un agent", "description": "Une route renvoie la valeur d'un secret.", "mitigation": "Le coffre ne rend que les noms ; test_vault_ne_rend_que_les_noms.", "modelType": "STRIDE", "new": false, "number": 7, "score": "" }
+              ],
+              "hasOpenThreats": false
+            }
+          }
+        ]
+      }
+    ],
+    "diagramTop": 1,
+    "reviewer": "",
+    "threatTop": 7
+  }
+}

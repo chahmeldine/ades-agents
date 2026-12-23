@@ -1,0 +1,89 @@
+{
+  "$description": "Source de vérité du design system (format W3C DTCG). Source d'inspiration libre (HTML, URL, logo, image, texte, champ libre), consommé par Nuxt et Flutter. 3 niveaux : primitifs -> sémantiques -> composants.",
+
+  "$meta": {
+    "source": "ex: page-ref.html + logo.svg",
+    "iconSet": {
+      "name": "lucide",
+      "$comment": "Set d'icônes détecté ou choisi. Valable web ET mobile. Ex : lucide, material-symbols, heroicons, phosphor.",
+      "style": "outline",
+      "strokeWidth": "1.5px"
+    }
+  },
+
+  "primitive": {
+    "$description": "Niveau 1 : valeurs brutes. Ne JAMAIS les utiliser directement dans un composant.",
+    "color": {
+      "blue":    { "500": { "value": "#4F46E5" }, "600": { "value": "#4338CA" } },
+      "sky":     { "500": { "value": "#0EA5E9" } },
+      "red":     { "600": { "value": "#DC2626" } },
+      "green":   { "600": { "value": "#16A34A" } },
+      "neutral": {
+        "0":   { "value": "#FFFFFF" },
+        "100": { "value": "#F5F5F5" },
+        "500": { "value": "#737373" },
+        "900": { "value": "#171717" }
+      }
+    },
+    "fontSize": {
+      "xs":   { "value": "12px" },
+      "sm":   { "value": "14px" },
+      "base": { "value": "16px" },
+      "lg":   { "value": "20px" },
+      "xl":   { "value": "28px" },
+      "2xl":  { "value": "40px" }
+    },
+    "space": {
+      "1": { "value": "4px" }, "2": { "value": "8px" }, "3": { "value": "12px" },
+      "4": { "value": "16px" }, "6": { "value": "24px" }, "8": { "value": "32px" }
+    },
+    "radius": {
+      "sm": { "value": "4px" }, "md": { "value": "8px" },
+      "lg": { "value": "16px" }, "full": { "value": "9999px" }
+    }
+  },
+
+  "semantic": {
+    "$description": "Niveau 2 : rôles. C'est ce qu'on utilise partout. Pointe vers les primitifs via {référence}.",
+    "color": {
+      "primary":   { "value": "{primitive.color.blue.500}" },
+      "primaryHover": { "value": "{primitive.color.blue.600}" },
+      "secondary": { "value": "{primitive.color.sky.500}" },
+      "success":   { "value": "{primitive.color.green.600}" },
+      "danger":    { "value": "{primitive.color.red.600}" },
+      "surface":   { "value": "{primitive.color.neutral.0}" },
+      "background": { "value": "{primitive.color.neutral.100}" },
+      "textPrimary":  { "value": "{primitive.color.neutral.900}" },
+      "textMuted":    { "value": "{primitive.color.neutral.500}" }
+    },
+    "font": {
+      "family": { "value": "Inter, system-ui, sans-serif" },
+      "body":   { "value": "{primitive.fontSize.base}" },
+      "heading": { "value": "{primitive.fontSize.xl}" }
+    }
+  },
+
+  "component": {
+    "$description": "Niveau 3 : tokens spécifiques aux composants. Pointent vers les sémantiques.",
+    "button": {
+      "primary": {
+        "bg":      { "value": "{semantic.color.primary}" },
+        "bgHover": { "value": "{semantic.color.primaryHover}" },
+        "text":    { "value": "{primitive.color.neutral.0}" },
+        "radius":  { "value": "{primitive.radius.md}" },
+        "paddingX": { "value": "{primitive.space.4}" },
+        "paddingY": { "value": "{primitive.space.3}" }
+      }
+    },
+    "card": {
+      "bg":     { "value": "{semantic.color.surface}" },
+      "radius": { "value": "{primitive.radius.lg}" },
+      "padding": { "value": "{primitive.space.6}" }
+    },
+    "input": {
+      "bg":     { "value": "{semantic.color.surface}" },
+      "border": { "value": "{primitive.color.neutral.500}" },
+      "radius": { "value": "{primitive.radius.md}" }
+    }
+  }
+}

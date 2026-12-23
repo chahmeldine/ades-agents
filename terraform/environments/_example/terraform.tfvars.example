@@ -1,0 +1,36 @@
+# Copier vers terraform.tfvars dans ton dossier d'environnement (gitignored)
+# et adapter. AUCUNE valeur secrète ici — uniquement de la config.
+
+project_name          = "mon-app"
+domain                = "mon-app.com"
+github_owner          = "ton-user-ou-org"
+repo_visibility       = "private"
+cloudflare_account_id = "023e105f4ecef8ad9ca31a8372d0c353"
+neon_region_id        = "aws-eu-central-1"
+
+# Stack — cf. app-manifest/stack.json (source de vérité, tenue par le skill
+# stack-init). Garder ces deux valeurs synchronisées avec ce fichier.
+db_provider        = "neon"    # ou "supabase" (projet créé à la main d'abord)
+frontend_framework = "nuxtjs"  # ou "nextjs"
+
+dns_records = {
+  "@" = {
+    type    = "CNAME"
+    content = "cname.vercel-dns.com"
+  }
+}
+
+# Projet Infisical PARTAGÉ entre toutes tes apps (même prj_id pour chaque
+# environnement que tu crées) — ce projet obtient juste un dossier dédié
+# (/mon-app) créé automatiquement par ce Terraform (infisical_secret_folder).
+infisical_project_id  = "prj_xxxxxxxxxxxx"
+infisical_environment = "prod"
+
+# Backend : "render" (défaut, tier gratuit, repo créé + connecté automatiquement)
+# ou "railway" (géré hors Terraform, via le MCP railway).
+backend_provider = "render"
+backend_domains  = ["api.mon-app.com"]
+
+# vercel_env_vars, backend_env_vars et toute valeur sensible : NE PAS mettre ici.
+# Fournir via TF_VAR_vercel_env_vars / TF_VAR_backend_env_vars, injectés par
+# `infisical run` (voir terraform/README.md et scripts/tf-plan.sh).

@@ -1,0 +1,20 @@
+meta {
+  name: GET /api/ui/lookout/log : données invalides
+  type: http
+  seq: 81
+}
+
+get {
+  url: {{base}}/api/ui/lookout/log
+  body: none
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 400
+}

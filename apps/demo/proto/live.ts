@@ -1,0 +1,201 @@
+// Remplace les données factices de la maquette par les vraies, écran par écran (Vault et Modèles).
+import { h, reactive, watch } from "vue";
+import { useWorkspace } from "./workspace";
+import { useSync } from "./sync";
+
+export const KINDS: Record<string, string> = { conversation: "Conversation", image: "Image", video: "Vidéo", voix: "Voix et audio", decision: "Décision", embeddings: "Embeddings", monde: "Monde (world)" };
+const METHOD: Record<string, string> = { abonnement: "Abonnement", api: "Clé API", openrouter: "OpenRouter", huggingface: "Hugging Face", local: "En local" };
+
+export function useLive(logic: any) {
+  const live = reactive({ owned: [] as any[], skills: [] as any[], connections: [] as any[], menu: "", toolKind: "", types: [] as string[], url: "" as "" | "skill" | "model", sheet: null as any, tool: "", mySk: {} as Record<string, boolean>, levels: {} as Record<string, any>, families: [] as any[], total: 0, kinds: [] as string[], licences: [] as string[], view: "mine", filter: "", sub: {} as Record<string, string>, cats: {} as Record<string, string[]>, selected: null as any, loading: false });
+  const toast = (t: string) => logic.setState({ toast: t });
+  const ws = useWorkspace(logic, toast);
+
+  async function loadVault() {
+    try {
+      const v: any = await $fetch("/api/vault");
+      const rows = [...v.keys.map((name: string) => ({ name, level: "account", project: "" })),
+        ...Object.entries<string[]>(v.projects || {}).flatMap(([project, keys]) => keys.map((name) => ({ name, level: "project", project })))];
+      logic.setState({ vsec: rows.map((r, i) => ({ id: i + 1, ...r, space: "", crit: 0 })) });
+    } catch (e: any) { logic.setState({ vsec: [] }); toast(`Vault injoignable : ${e.data?.message ?? e.message}`); }
+  }
+  async function loadModels() {
+    live.loading = true;
+    try { Object.assign(live, await $fetch("/api/models", { query: { q: logic.state.storeQ || "", kinds: live.kinds.join(","), open: live.licences.length === 1 ? live.licences[0] : "all", view: live.view } })); }
+    catch (e: any) { toast(e.data?.message ?? e.message); }
+    live.loading = false;
+  }
+  async function save(entries: [string, string][]) {
+    try {
+      const s = logic.state;
+      if (s.vLvl === "space") return toast("Une clé se range pour tout le compte ou pour un projet.");
+      const project = s.vLvl === "project" ? s.vProj || s.project : undefined;
+      for (const [key, value] of entries) await $fetch("/api/vault", { method: "POST", body: { key, value, project } });
+      logic.setState({ vm: "" });
+      await loadVault();
+      toast(`${entries.length > 1 ? `${entries.length} secrets enregistrés` : `${entries[0]![0]} enregistré`} dans Infisical.`);
+    } catch (e: any) { toast(e.data?.message ?? "Nom attendu en majuscules, par exemple GITHUB_TOKEN"); }
+  }
+
+  let timer: any;
+  watch(() => [logic.state.storeQ, live.kinds.join(), live.licences.join(), live.view], () => { clearTimeout(timer); timer = setTimeout(loadModels, 300); });
+  async function loadStore() {
+    live.connections = await $fetch<any[]>("/api/tools").catch(() => []);
+    try { live.skills = await $fetch<any[]>("/api/skills"); } catch (e: any) { toast(e.data?.message ?? "Compétences injoignables"); }
+  }
+  async function addTool(tool: string) {
+    try { toast((await $fetch<any>("/api/tools/connect", { method: "POST", body: { tool, method: "none", url: "", value: "" } })).message); await loadStore(); }
+    catch (e: any) { toast(e.data?.message ?? e.message); }
+  }
+  async function addSkill(id: string) {
+    try { await $fetch("/api/skills", { method: "POST", body: { id } }); await loadStore(); toast("Compétence copiée dans Mes compétences."); }
+    catch (e: any) { toast(e.data?.message ?? e.message); }
+  }
+  async function assignLevel(level: string, id: string) {
+    const found = live.owned.find((x) => x.id === id);
+    if (found) toast("Essai du modèle…");
+    try {
+      const { via, active, ...model } = found ?? {};
+      toast((await $fetch<any>("/api/models/assign", { method: "POST", body: { level, model: found ? model : null } })).message);
+    } catch (e: any) { toast(e.data?.message ?? e.message); }
+    await loadModels();
+  }
+  // Les agents installés sont mémorisés dans ce navigateur (en auto-hébergé : sur le serveur, voir sync.ts).
+  const local = !(window as any).__acromPorte;
+  if (local) logic.setState({ inst: { ...logic.state.inst, ...JSON.parse(localStorage.getItem("acrom.inst") || "{}") } });
+  if (local) watch(() => JSON.stringify(logic.state.inst ?? {}), (v) => localStorage.setItem("acrom.inst", v));
+  // Spaces ajoutés, noms et fiches : mémorisés dans ce navigateur.
+  const KEPT = ["added", "spNames", "spSpec"];
+  if (local) logic.setState(JSON.parse(localStorage.getItem("acrom.spaces") || "{}"));
+  if (local) watch(() => JSON.stringify(Object.fromEntries(KEPT.map((k) => [k, logic.state[k] ?? {}]))), (v) => localStorage.setItem("acrom.spaces", v));
+  // Deux personnes ne doivent pas tirer le même identifiant de projet.
+  else logic.setState({ pSeq: 1_000_000 + Math.floor(Math.random() * 900_000_000) });
+  useSync(logic);
+  loadStore();
+  loadVault();
+  loadModels();
+
+  const field = (id: string) => document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null;
+  const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const box = (label: string, on: boolean, pick: () => void) => ({ label, on, pick, tick: on ? "✓" : "", bg: on ? "#A79EFA" : "transparent", bd: on ? "#A79EFA" : "rgba(123,110,246,0.45)" });
+  /** Liste déroulante à choix multiples. */
+  const filter = (id: string, title: string, entries: [string, string][], selected: string[], set: (v: string[]) => void) => ({
+    open: live.filter === id,
+    toggle: () => (live.filter = live.filter === id ? "" : id),
+    label: !selected.length ? `${title} : tout` : selected.length === 1 ? entries.find((e) => e[0] === selected[0])![1] : `${title} : ${selected.length}`,
+    options: [box("Tout", !selected.length, () => set([])), ...entries.map(([v, label]) => box(label, selected.includes(v), () => set(toggle(selected, v))))],
+  });
+  const subTab = (on: boolean, label: string, pick: () => void) => ({ label, pick, line: on ? "#7B6EF6" : "transparent", fg: on ? "#E8E6F5" : "#A9A6C6" });
+  const MINE: Record<string, string> = { agents: "Mes agents", skills: "Mes compétences", models: "Mes modèles", tools: "Mes outils" };
+  const tile = (logo: string) => h("img", { src: logo, alt: "", style: "width:28px;height:28px;background:#fff;border-radius:7px;padding:3px;box-sizing:border-box" });
+
+  const card = (c: any) => ({ hasIc: false, noIc: true, ic: "", ind: [], hasInd: false, ring: "none", menuOpen: false, menu: [], bg: "#7B6EF6", fg: "#0B0A12", ...c,
+    ini: String(c.name).charAt(0).toUpperCase(), hasBadges: !!c.badges, hasBtn: !!c.label });
+  function sheetFor(f: any, m: any) {
+    const usd = (v: number | null) => (v === null ? "non communiqué" : v === 0 ? "gratuit" : `${v.toFixed(2)} $ par million de tokens`);
+    return { title: m.name, logo: f.logo, sub: `${f.publisher} · ${KINDS[f.kind]} · ${m.open ? "Open source" : "Propriétaire"}`,
+      listTitle: m.rows ? "Ce qu'il sait faire" : "Classements publiés (Design Arena)",
+      rows: [...(m.rows ?? []), ["Accès", m.via || (m.active ? "Ajouté" : "pas encore ajouté")], ["Contexte", m.context ? `${Math.round(m.context / 1000)} k tokens` : "non communiqué"], ["Prix en entrée", usd(m.priceIn)], ["Prix en sortie", usd(m.priceOut)]].filter(([k]) => !m.rows || k === "Accès"),
+      bench: m.bench ?? [], text: m.desc ?? "" };
+  }
+  function patch(vals: any) {
+    const out = { ...vals };
+    out.vAdd = () => {
+      const name = field("vk-name"), value = field("vk-val");
+      const n = String(name?.value ?? "").trim().toUpperCase().replace(/[\s-]+/g, "_"), v = value?.value ?? "";
+      if (!n || !v) return toast("Donne un nom et colle la valeur du secret");
+      name!.value = ""; value!.value = "";
+      save([[n, v]]);
+    };
+    out.vImport = () => {
+      const box = field("imp-in");
+      const entries = String(box?.value ?? "").split(/\r?\n/).flatMap((l) => {
+        const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*[=:]\s*(.+?)\s*$/.exec(l);
+        return m ? [[m[1]!.toUpperCase(), m[2]!.replace(/^(["'])(.*)\1$/, "$2")] as [string, string]] : [];
+      });
+      if (!entries.length) return toast("Aucun secret trouvé. Format attendu : NOM=valeur");
+      box!.value = "";
+      save(entries);
+    };
+    // On ne supprime ni ne modifie rien dans Infisical depuis la démo.
+    out.vaultRows = vals.vaultRows.map((r: any) => (r.isRow ? { ...r, remove: () => toast(`${r.name} : la suppression se fait dans Infisical.`), edit: () => toast("Premier niveau seulement pour l'instant : tout le compte.") } : r));
+
+    const tab = logic.state.storeTab || "agents";
+    // « Ajouter ma compétence » et « Ajouter mon modèle » partent d'une adresse.
+    if (tab === "skills" || tab === "models") out.stPub = () => (live.url = tab === "skills" ? "skill" : "model");
+    out.stFilterOpen = !!live.filter;
+    out.stFilterClose = () => (live.filter = "");
+
+    if (tab !== "models") {
+      const view = live.sub[tab] || "catalog";
+      const selected = live.cats[tab] || [];
+      const names: string[] = vals.stCats.slice(1).map((c: any) => c.label);
+      out.stSubTabs = [["mine", MINE[tab]!], ["catalog", "Catalogue"]].map(([id, label]) => subTab(view === id, label!, () => (live.sub[tab] = id!)));
+      out.stFilters = [filter(tab, "Catégories", names.map((n) => [n, n]), selected, (v) => (live.cats[tab] = v))];
+      const keep = (cat: string) => !selected.length || selected.includes(cat);
+      if (tab === "skills") {
+        const needle = String(logic.state.storeQ || "").toLowerCase();
+        out.stSorts = [];
+        const cats = [...new Set(live.skills.map((s) => s.category))].sort();
+        out.stFilters = [filter(tab, "Catégories", cats.map((n) => [n, n]), selected, (v) => (live.cats[tab] = v))];
+        out.storeCards = live.skills.filter((s) => (view === "catalog" || s.mine) && keep(s.category) && `${s.name} ${s.description}`.toLowerCase().includes(needle)).map((s) => {
+          const open = () => (live.sheet = { title: s.name, sub: s.stars ? `${s.author} · ★ ${Math.round(s.stars / 1000)} k · mis à jour le ${s.updated}` : `${s.author} le ${s.updated}`, text: s.content, url: s.url });
+          return card({ name: s.name, sub: `${s.author} · ${s.category}`, does: s.description.length > 140 ? `${s.description.slice(0, 140)}…` : s.description, meta: "SKILL.md", badges: s.mine ? "Dans mes compétences" : "", open,
+            label: s.mine ? "" : "Ajouter", toggle: (e?: Event) => { e?.stopPropagation?.(); addSkill(s.id); } });
+        });
+      } else {
+        const typeOk = (c: any) => tab !== "tools" || !live.types.length || live.types.includes(String(c.sub).split(" · ")[1]!);
+        if (tab === "tools") {
+          out.stSub = "Un outil permet d'agir : service connecté, commande, navigateur ou script. Une compétence, elle, explique comment faire.";
+          out.stFilters = [filter("toolTypes", "Types", ["Service connecté", "Commande", "Navigateur", "Script Acrom"].map((n) => [n, n]), live.types, (v) => (live.types = v)), ...out.stFilters];
+        }
+        out.storeCards = vals.storeCards.filter((c: any) => (view === "catalog" || (tab === "tools" ? live.connections.some((x) => x.tool === c.name) : c.mine)) && keep(c.cat) && typeOk(c)).map((c: any) => {
+          if (tab === "tools") {
+            const link = live.connections.find((x) => x.tool === c.name);
+            const [category, kind] = String(c.sub).split(" · ");
+            const free = kind === "Navigateur" || kind === "Script Acrom"; // aucun accès à fournir
+            const done = link ? (link.method === "none" ? "Dans mes outils" : `Connecté · ${({ mcp: "MCP", api: "clé API", token: "jeton" } as any)[link.method]}`) : "";
+            return { ...c, sub: category, hasBtn: !link, menuOpen: false, menu: [], label: free ? "Ajouter" : "Connecter", bg: "#7B6EF6", fg: "#0B0A12", ring: "none",
+              badges: [kind, done].filter(Boolean).join(" · "), hasBadges: true,
+              toggle: (e?: Event) => { e?.stopPropagation?.(); if (free) return addTool(c.name); live.toolKind = kind!; live.tool = c.name; } };
+          }
+          const installed = !!logic.state.inst?.[c.id] || c.bg === "#1C1A2E";
+          return { ...c, hasBtn: !installed, menuOpen: false, menu: [], badges: installed ? "Installé" : c.badges, hasBadges: installed || c.hasBadges };
+        });
+      }
+      out.stNone = !out.storeCards.length;
+      // Un nouvel agent ne reçoit que les compétences déjà ajoutées.
+      out.fmSkills = live.skills.filter((s) => s.mine).map((s) => {
+        const on = !!live.mySk[s.id];
+        return { label: s.name, bg: on ? "rgba(123,110,246,0.2)" : "transparent", fg: on ? "#D9D5FF" : "#C7C4DE", bd: on ? "rgba(123,110,246,0.55)" : "rgba(123,110,246,0.2)", pick: () => (live.mySk[s.id] = !on) };
+      });
+    } else {
+      out.stSubTabs = ([["mine", MINE.models!], ["catalog", "Catalogue"]] as const).map(([id, label]) => subTab(live.view === id, label, () => (live.view = id)));
+      out.stSorts = [];
+      out.stFilters = [filter("kinds", "Types", Object.entries(KINDS), live.kinds, (v) => (live.kinds = v))];
+      if (live.view === "catalog") out.stFilters.push(filter("licences", "Licence", [["proprietary", "Propriétaire"], ["open", "Open source"]], live.licences, (v) => (live.licences = v)));
+      out.storeCards = live.families.map((f) => {
+        const mine = !!f.via || f.models.some((m: any) => m.active);
+        const owns = (m: any) => !!(m.via || m.active);
+        const n = (live.view === "mine" ? f.models.filter(owns) : f.models).length, allOpen = f.models.every((m: any) => m.open);
+        const used = Object.entries(live.levels).filter(([, c]: any) => f.models.some((m: any) => m.id === c.id)).map(([k]) => (k === "four" ? "FOURTH" : k.toUpperCase()));
+        const toggle = (e?: Event) => { e?.stopPropagation?.(); if (mine) live.menu = live.menu === f.key ? "" : f.key; else live.selected = f; };
+        const rest = f.models.filter((m: any) => !owns(m));
+        const menu = f.models.map((m: any) => ({ label: owns(m) ? m.name : `${m.name} · à ajouter`, pick: (e?: Event) => { e?.stopPropagation?.(); live.menu = ""; live.sheet = sheetFor(f, m); } }));
+        if (mine && rest.length) menu.unshift({ label: `+ Ajouter les ${rest.length} autres versions`, pick: (e?: Event) => { e?.stopPropagation?.(); live.menu = ""; live.selected = { ...f, models: rest }; } });
+        return { name: f.family, ini: f.logo ? tile(f.logo) : f.family.charAt(0).toUpperCase(), hasIc: false, noIc: true, ic: "", sub: `${f.publisher} · ${KINDS[f.kind]}`,
+          does: allOpen ? "Open source" : f.models.some((m: any) => m.open) ? "Propriétaire et ouvert" : "Propriétaire",
+          meta: f.via || (mine ? "Ajouté" : allOpen ? "À installer ou via une API" : "Clé API ou agrégateur"),
+          badges: used.length ? `Utilisé par ${used.join(", ")}` : "", hasBadges: !!used.length, ind: [], hasInd: false, ring: "none",
+          hasBtn: true, label: mine ? `${n} ${n > 1 ? "versions" : "version"} ▾` : "Ajouter", bg: mine ? "#1C1A2E" : "#7B6EF6", fg: mine ? "#D9D5FF" : "#0B0A12",
+          menuOpen: live.menu === f.key, menu, open: toggle, toggle };
+      });
+      out.stLevels = ["one", "two", "three", "four", "five"].map((level, i) => ({ name: ["ONE", "TWO", "THREE", "FOURTH", "FIVE"][i], value: live.levels[level]?.id ?? "",
+        options: [{ value: "", label: level === "five" ? "Règle simple, sans modèle" : "Abonnement ChatGPT" }, ...live.owned.map((m) => ({ value: m.id, label: m.name }))],
+        pick: (e: any) => assignLevel(level, e.target.value) }));
+      out.stNone = !live.loading && !live.families.length;
+    }
+    return ws.patch(out);
+  }
+  return { live, patch, loadModels, loadVault, loadStore, ws };
+}

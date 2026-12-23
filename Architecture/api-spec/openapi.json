@@ -1,0 +1,2140 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "API ADÈS",
+    "version": "0.1.0",
+    "description": "Tout ce que l'interface d'ADÈS peut demander à son serveur (`apps/demo`).\n\n- **Adresse** : `http://127.0.0.1:3000/api`\n- **Format** : JSON, sauf l'envoi de fichiers\n- **Accès** : serveur local. Il refuse tout hôte autre que `localhost` ou `127.0.0.1`, et toute écriture venant d'une autre origine (`403`). Il n'y a pas encore de comptes.\n- **Validation** : chaque corps de requête passe par un schéma Zod. Une donnée invalide donne `400`.\n- **Secrets** : aucune route ne renvoie la valeur d'un secret."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:3000/api",
+      "description": "En local"
+    }
+  ],
+  "paths": {
+    "/ui/projects": {
+      "get": {
+        "tags": [
+          "Projets"
+        ],
+        "summary": "Lire les projets",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Projets"
+        ],
+        "summary": "Enregistrer les projets",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        }
+      }
+    },
+    "/ui/one": {
+      "post": {
+        "tags": [
+          "Projets"
+        ],
+        "summary": "Parler à ONE",
+        "responses": {
+          "200": {
+            "description": "{ reply }"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "description": "ONE conseille pendant la création d'un projet. Il n'exécute rien.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "messages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "model": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ui/create": {
+      "post": {
+        "tags": [
+          "Projets"
+        ],
+        "summary": "Créer un projet",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "description": "Brief, documents, design system, maquettes, site et API de départ.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "conversation": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "model": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ui/import-scan": {
+      "post": {
+        "tags": [
+          "Projets"
+        ],
+        "summary": "Analyser un dossier à importer",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "description": "Ne renvoie que des noms de fichiers et de clés, jamais de valeurs.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ui/import": {
+      "post": {
+        "tags": [
+          "Projets"
+        ],
+        "summary": "Importer un dossier",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "description": "Copie les fichiers dans les Spaces, sans secrets ni dépendances. Le dossier d'origine n'est pas modifié.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "answers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ui/brief": {
+      "post": {
+        "tags": [
+          "Projets"
+        ],
+        "summary": "Remplir le Brief depuis les documents",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "since": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ui/chat": {
+      "get": {
+        "tags": [
+          "Discussions"
+        ],
+        "summary": "Lire une discussion",
+        "responses": {
+          "200": {
+            "description": "{ busy, messages }"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "description": "Avec TWO (projet) ou THREE (Space). `busy` indique qu'un agent travaille.",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Discussions"
+        ],
+        "summary": "Envoyer une demande à TWO ou THREE",
+        "responses": {
+          "200": {
+            "description": "{ ok: true }"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "project": {
+                    "type": "string"
+                  },
+                  "projectName": {
+                    "type": "string"
+                  },
+                  "space": {
+                    "type": "string"
+                  },
+                  "spaces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "folder": {
+                    "type": "string"
+                  },
+                  "model": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ui/missions": {
+      "get": {
+        "tags": [
+          "Missions"
+        ],
+        "summary": "Historique des missions",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "description": "Les 300 dernières, avec pour chacune la consommation par agent (modèle, tokens lus et écrits, outils) et les fichiers touchés."
+      }
+    },
+    "/projects/{id}": {
+      "get": {
+        "tags": [
+          "Missions"
+        ],
+        "summary": "État d'un projet",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          },
+          "404": {
+            "description": "Projet inconnu"
+          }
+        },
+        "description": "Spaces, discussion, artefacts, missions avec leurs événements, noms des clés disponibles, journal d'audit.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/projects/{id}/chat": {
+      "post": {
+        "tags": [
+          "Missions"
+        ],
+        "summary": "Confier une demande à TWO",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          },
+          "409": {
+            "description": "L'agent travaille déjà"
+          }
+        },
+        "description": "Un seul tour d’agent à la fois par projet.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/artifacts/{id}": {
+      "post": {
+        "tags": [
+          "Missions"
+        ],
+        "summary": "Valider ou refuser un livrable",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          },
+          "409": {
+            "description": "Rien à valider"
+          }
+        },
+        "description": "Décision humaine. Un document validé est ensuite confié au Space Coding.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ok": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ui/space": {
+      "post": {
+        "tags": [
+          "Fichiers des Spaces"
+        ],
+        "summary": "Créer ou mettre à jour le dossier d’un Space",
+        "responses": {
+          "200": {
+            "description": "{ folder, root, specs }"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "project": {
+                    "type": "string"
+                  },
+                  "projectName": {
+                    "type": "string"
+                  },
+                  "space": {
+                    "type": "string"
+                  },
+                  "spaceName": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "specs": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ui/files": {
+      "get": {
+        "tags": [
+          "Fichiers des Spaces"
+        ],
+        "summary": "Lister les fichiers",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/ui/raw": {
+      "get": {
+        "tags": [
+          "Fichiers des Spaces"
+        ],
+        "summary": "Lire un fichier brut",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "description": "Servi avec un type sûr et en bac à sable.",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/ui/text": {
+      "get": {
+        "tags": [
+          "Fichiers des Spaces"
+        ],
+        "summary": "Extraire le texte d’un document",
+        "responses": {
+          "200": {
+            "description": "{ text }"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/ui/html": {
+      "get": {
+        "tags": [
+          "Fichiers des Spaces"
+        ],
+        "summary": "Lire un document Word en HTML",
+        "responses": {
+          "200": {
+            "description": "{ html }"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/ui/write": {
+      "post": {
+        "tags": [
+          "Fichiers des Spaces"
+        ],
+        "summary": "Écrire un fichier",
+        "responses": {
+          "200": {
+            "description": "{ path }"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  },
+                  "fresh": {
+                    "type": "boolean"
+                  },
+                  "base64": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ui/docx": {
+      "post": {
+        "tags": [
+          "Fichiers des Spaces"
+        ],
+        "summary": "Enregistrer un document Word",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "html": {
+                    "type": "string"
+                  },
+                  "fresh": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ui/table": {
+      "get": {
+        "tags": [
+          "Fichiers des Spaces"
+        ],
+        "summary": "Lire un tableur",
+        "responses": {
+          "200": {
+            "description": "{ sheets }"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Fichiers des Spaces"
+        ],
+        "summary": "Enregistrer un tableur",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "sheets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "fresh": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ui/upload": {
+      "post": {
+        "tags": [
+          "Fichiers des Spaces"
+        ],
+        "summary": "Envoyer des fichiers ou un zip",
+        "responses": {
+          "200": {
+            "description": "{ added, skipped }"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "description": "multipart/form-data. Secrets, dépendances et fichiers trop gros sont écartés.",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dir",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unzip",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/ui/mkdir": {
+      "post": {
+        "tags": [
+          "Fichiers des Spaces"
+        ],
+        "summary": "Créer un dossier",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ui/move": {
+      "post": {
+        "tags": [
+          "Fichiers des Spaces"
+        ],
+        "summary": "Déplacer ou renommer",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ui/trash": {
+      "post": {
+        "tags": [
+          "Fichiers des Spaces"
+        ],
+        "summary": "Mettre à la corbeille",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ui/gather": {
+      "post": {
+        "tags": [
+          "Fichiers des Spaces"
+        ],
+        "summary": "Réunir les maquettes d’un dossier sur un seul plan",
+        "responses": {
+          "200": {
+            "description": "{ path }"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "folder": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ui/preview/{project}/{space}/{file}": {
+      "get": {
+        "tags": [
+          "Fichiers des Spaces"
+        ],
+        "summary": "Aperçu d’un site statique",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "description": "Servi avec `Content-Security-Policy: sandbox`, isolé de l’application.",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "space",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/ui/term": {
+      "get": {
+        "tags": [
+          "Terminal"
+        ],
+        "summary": "État du terminal",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Terminal"
+        ],
+        "summary": "Lancer ou arrêter une commande",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "description": "Réservé à l'humain : origine exacte et en-tête `x-acrom: terminal` exigés. Jamais proposé aux agents.",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  },
+                  "stop": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/models": {
+      "get": {
+        "tags": [
+          "Store"
+        ],
+        "summary": "Catalogue des modèles",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "open",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kinds",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/models/options": {
+      "post": {
+        "tags": [
+          "Store"
+        ],
+        "summary": "Façons d’activer un modèle",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/models/activate": {
+      "post": {
+        "tags": [
+          "Store"
+        ],
+        "summary": "Activer un modèle",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "object"
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "abonnement",
+                      "api",
+                      "openrouter",
+                      "huggingface",
+                      "local"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/models/add": {
+      "post": {
+        "tags": [
+          "Store"
+        ],
+        "summary": "Ajouter une famille de modèles",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "models": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "api",
+                      "openrouter",
+                      "huggingface"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/models/assign": {
+      "post": {
+        "tags": [
+          "Store"
+        ],
+        "summary": "Assigner un modèle à un niveau d’agent",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "one",
+                      "two",
+                      "three",
+                      "four"
+                    ]
+                  },
+                  "model": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/models/deactivate": {
+      "post": {
+        "tags": [
+          "Store"
+        ],
+        "summary": "Désactiver un modèle",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/modelcard": {
+      "post": {
+        "tags": [
+          "Store"
+        ],
+        "summary": "Lire la fiche d’un modèle Hugging Face",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/modelcard/keep": {
+      "post": {
+        "tags": [
+          "Store"
+        ],
+        "summary": "Garder une fiche de modèle",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/skills": {
+      "get": {
+        "tags": [
+          "Store"
+        ],
+        "summary": "Catalogue des compétences",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Store"
+        ],
+        "summary": "Ajouter une compétence du catalogue",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/skills/draft": {
+      "post": {
+        "tags": [
+          "Store"
+        ],
+        "summary": "Préparer une compétence depuis une adresse",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/skills/save": {
+      "post": {
+        "tags": [
+          "Store"
+        ],
+        "summary": "Enregistrer une compétence relue",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tools": {
+      "get": {
+        "tags": [
+          "Store"
+        ],
+        "summary": "Outils connectés",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        }
+      }
+    },
+    "/tools/connect": {
+      "post": {
+        "tags": [
+          "Store"
+        ],
+        "summary": "Connecter un outil",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "description": "La valeur part au Vault. La base ne garde que le nom de la clé.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tool": {
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "mcp",
+                      "api",
+                      "token",
+                      "none"
+                    ]
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vault": {
+      "get": {
+        "tags": [
+          "Vault et publication"
+        ],
+        "summary": "Noms des clés du compte",
+        "responses": {
+          "200": {
+            "description": "{ name, keys }"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "description": "Des noms, jamais de valeurs. Aucune route ne renvoie la valeur d’un secret."
+      },
+      "post": {
+        "tags": [
+          "Vault et publication"
+        ],
+        "summary": "Ajouter une clé",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "description": "Saisie par la personne. La valeur n’est jamais renvoyée.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ui/access": {
+      "get": {
+        "tags": [
+          "Vault et publication"
+        ],
+        "summary": "Vérifier les accès de publication",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        }
+      }
+    },
+    "/ui/publish": {
+      "post": {
+        "tags": [
+          "Vault et publication"
+        ],
+        "summary": "Mettre un projet en ligne",
+        "responses": {
+          "200": {
+            "description": "{ steps }"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "description": "Sur demande humaine seulement : GitHub, Vercel, Render.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "project": {
+                    "type": "string"
+                  },
+                  "projectName": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "space": {
+                    "type": "string"
+                  },
+                  "spaceName": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/deploy/{id}": {
+      "post": {
+        "tags": [
+          "Vault et publication"
+        ],
+        "summary": "Déployer une préversion d’un code validé",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          },
+          "409": {
+            "description": "Code non validé, ou projet Vercel non lié"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/import/scan": {
+      "post": {
+        "tags": [
+          "Import (première version)"
+        ],
+        "summary": "Analyse + questions de ONE",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/import/brief": {
+      "post": {
+        "tags": [
+          "Import (première version)"
+        ],
+        "summary": "Brief proposé par ONE",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "answers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/import/confirm": {
+      "post": {
+        "tags": [
+          "Import (première version)"
+        ],
+        "summary": "Créer le projet",
+        "responses": {
+          "200": {
+            "description": "{ id }"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "brief": {
+                    "type": "string"
+                  },
+                  "spaces": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "importKeys": {
+                    "type": "boolean"
+                  },
+                  "cost": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "Santé"
+        ],
+        "summary": "Le serveur répond",
+        "responses": {
+          "200": {
+            "description": "{ ok, simulated }"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        }
+      }
+    },
+    "/projects": {
+      "get": {
+        "tags": [
+          "Santé"
+        ],
+        "summary": "Projets en base",
+        "responses": {
+          "200": {
+            "description": "Succès"
+          },
+          "400": {
+            "description": "Requête invalide"
+          },
+          "403": {
+            "description": "Origine ou hôte refusé"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,1 +1,57 @@
+# ── Secrets (CRITIQUE) ──────────────────────────────────────────────
+age.key
+*.key
+.env
+.env.*
+.mcp.json
+# .mcp.json.example est un template sans valeur réelle → PEUT être versionné
+# secrets.enc.yaml est chiffré → il PEUT être versionné (ne pas ignorer)
+
+# ── Infos entreprise brutes — local seulement ───────────────────────
+app-manifest/identity.md
+
+# ── Dépendances ─────────────────────────────────────────────────────
+node_modules/
+mcp-servers/**/node_modules/
+mcp-servers/**/build/
+apps/backend/build/
+
+# ── Builds web (Nuxt) ───────────────────────────────────────────────
+apps/web/.nuxt/
+apps/web/.output/
+apps/web/dist/
+
+# ── Builds mobile (Flutter) ─────────────────────────────────────────
+mobile/build/
+mobile/.dart_tool/
+mobile/*.apk
+
+# ── Sorties générées des tokens (régénérables) ──────────────────────
+apps/web/assets/design/
+mobile/lib/theme/app_tokens.dart
+
+# ── Terraform ───────────────────────────────────────────────────────
+**/.terraform/
+*.tfstate
+*.tfstate.*
+**/terraform.tfvars
+# .terraform.lock.hcl reste versionné (usage normal Terraform)
+crash.log
+
+# ── Divers ──────────────────────────────────────────────────────────
+.DS_Store
+*.log
+
+# Acrom
+apps/agents/.venv/
+apps/api/.venv/
+apps/api/data/
+__pycache__/
+.pytest_cache/
+*.log
+
+# Rapports CI locaux (JUnit, steps.log)
+reports/
+
+# Tartaros : la clé du serveur de sandbox
 docker/tartaros/sandbox.toml

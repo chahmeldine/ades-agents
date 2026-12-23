@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/ui/memory : sans la porte
+  type: http
+  seq: 84
+}
+
+post {
+  url: {{base}}/api/ui/memory
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

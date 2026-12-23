@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/ui/table : sans la porte
+  type: http
+  seq: 144
+}
+
+post {
+  url: {{base}}/api/ui/table
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

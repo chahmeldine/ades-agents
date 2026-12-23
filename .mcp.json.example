@@ -1,0 +1,28 @@
+{
+  "//": "Copier ce fichier vers .mcp.json (à la racine) et remplacer les valeurs.",
+  "//2": ".mcp.json est gitignored — tes vraies valeurs ne partent jamais sur git.",
+  "//3": "Après édition, recharger les MCP servers (redémarrer Claude Code / ta session).",
+
+  "mcpServers": {
+    "secrets-sync": {
+      "command": "node",
+      "args": ["./mcp-servers/secrets-sync/build/index.js"],
+      "env": {
+        "SECRETS_BACKEND": "infisical",
+        "INFISICAL_CLIENT_ID": "REMPLACE_MOI",
+        "INFISICAL_CLIENT_SECRET": "REMPLACE_MOI",
+        "INFISICAL_PROJECT_ID": "REMPLACE_MOI",
+        "INFISICAL_ENV": "prod",
+        "INFISICAL_SITE_URL": "https://app.infisical.com",
+        "//bitwarden": "OPTIONNEL (createCredential, voir docs/bitwarden-setup.md) : remplacer les 2 UUID ci-dessous ou supprimer ces 2 lignes.",
+        "BITWARDEN_ORGANIZATION_ID": "REMPLACE_MOI_UUID_ORGANISATION",
+        "BITWARDEN_COLLECTION_ID": "REMPLACE_MOI_UUID_COLLECTION"
+      }
+    },
+    "penpot": {
+      "//": "MCP officiel Penpot, hébergé (Account Settings → Integrations → MCP Server sur design.penpot.app). Remplace REMPLACE_MOI par l'URL complète fournie (avec ?userToken=...) — c'est un vrai secret, jamais dans le chat. Alternative self-host : voir docs/penpot-setup.md.",
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "REMPLACE_MOI"]
+    }
+  }
+}

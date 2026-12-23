@@ -1,0 +1,53 @@
+<script setup lang="ts">
+import { watch, computed, h, onMounted } from "vue";
+import ConnectDialog from "./ConnectDialog.vue";
+import OneBot from "./OneBot.vue";
+import ModelDialog from "./ModelDialog.vue";
+import Sheet from "./Sheet.vue";
+import SpaceCenter from "./SpaceCenter.vue";
+import BrowserPane from "./editors/BrowserPane.vue";
+import TerminalPane from "./editors/TerminalPane.vue";
+import UrlDialog from "./UrlDialog.vue";
+import { useImporter } from "~/proto/importer";
+import { useProtection } from "~/proto/protection";
+import { useVoice } from "~/proto/voice";
+import { useModels } from "~/proto/models";
+import { useLive } from "~/proto/live";
+import { createLogic, css, render, slots } from "~/proto/runtime";
+const logic = createLogic();
+const { live, patch, loadModels, loadVault, loadStore, ws } = useLive(logic);
+const importer = useImporter(logic);
+const voice = useVoice(logic, ws), models = useModels(logic, ws), protect = useProtection(logic, ws);
+const vals = computed(() => protect.patch(models.patch(voice.patch(importer.patch(patch(logic.renderVals()))))));
+const View = () => render(vals.value);
+// Les vrais outils vivent dans les widgets de la maquette (+ Widget, déplacer, redimensionner, réduire).
+const center = (mode: string) => () => (ws.spaceKey && ws.space ? h(SpaceCenter, { key: `${ws.spaceKey}|${mode}`, ws, mode }) : null);
+Object.assign(slots, {
+  "acrom-ide": center("ide"),
+  "acrom-read": center("read"),
+  "acrom-design": center("design"),
+  "acrom-term": () => (ws.space ? h(TerminalPane, { key: ws.spaceKey, ws }) : null),
+  "acrom-web": () => (ws.space ? h(BrowserPane, { key: ws.spaceKey, ws }) : null),
+});
+// Pendant qu'on étire ou déplace un widget, un cadre de page ne doit pas avaler la souris.
+useHead({ style: [{ innerHTML: css + "\n#wgrid:active iframe { pointer-events: none }"
+  // Space Design : tout l'écran sert à la maquette, sans barre d'onglet ni en-tête de widget.
+  + "\ndiv:has(> #wgrid .design) > div:first-child { display: none !important }"
+  + "\n#wgrid:has(.design) { padding: 0 !important }"
+  + "\n#wgrid:has(.design) > section { border: 0 !important; border-radius: 0 !important }"
+  + "\n#wgrid > section:has(.design) > div:first-child { display: none !important }" }] });
+// Un message d'information s'efface tout seul : il ne doit rien cacher.
+let hide: ReturnType<typeof setTimeout>;
+watch(() => logic.state.toast, (t) => { clearTimeout(hide); if (t) hide = setTimeout(() => logic.setState({ toast: "" }), 2500); });
+onMounted(() => logic.componentDidMount?.());
+function added(message: string) { live.url = ""; logic.setState({ toast: message }); loadStore(); loadModels(); }
+function connected(message: string) { live.tool = ""; logic.setState({ toast: message }); loadStore(); loadVault(); }
+</script>
+<template>
+  <View />
+  <OneBot v-if="ws.project" :ws="ws" :logic="logic" />
+  <ModelDialog v-if="live.selected" :key="live.selected.key" :family="live.selected" @close="live.selected = null" @changed="loadModels(); loadVault()" />
+  <UrlDialog v-if="live.url" :kind="live.url" @close="live.url = ''" @done="added" />
+  <Sheet v-if="live.sheet" :sheet="live.sheet" @close="live.sheet = null" />
+  <ConnectDialog v-if="live.tool" :tool="live.tool" :kind="live.toolKind" @close="live.tool = ''" @done="connected" />
+</template>

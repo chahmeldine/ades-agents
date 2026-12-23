@@ -1,0 +1,25 @@
+meta {
+  name: POST /api/ui/sync : données invalides
+  type: http
+  seq: 140
+}
+
+post {
+  url: {{base}}/api/ui/sync
+  body: text
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  origin: {{base}}
+  content-type: application/json
+}
+
+body:text {
+  pas du json
+}
+
+assert {
+  res.status: eq 400
+}

@@ -1,0 +1,20 @@
+meta {
+  name: GET /api/ui/preview/{project}/{space_id}/{path} : ressource inexistante
+  type: http
+  seq: 106
+}
+
+get {
+  url: {{base}}/api/ui/preview/inconnu/inconnu/inconnu
+  body: none
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 404
+}

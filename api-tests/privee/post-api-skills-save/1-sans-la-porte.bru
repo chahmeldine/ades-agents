@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/skills/save : sans la porte
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{base}}/api/skills/save
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

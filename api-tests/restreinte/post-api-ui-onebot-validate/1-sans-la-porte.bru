@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/ui/onebot/validate : sans la porte
+  type: http
+  seq: 102
+}
+
+post {
+  url: {{base}}/api/ui/onebot/validate
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

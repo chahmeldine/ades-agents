@@ -1,0 +1,9 @@
+// Gabarit — un fichier par parcours critique identifié dans
+// app-manifest/features.md. Remplacer le contenu ci-dessous par le vrai
+// parcours (ex: inscription, connexion, action cœur de F1).
+import { test, expect } from "@playwright/test";
+
+test("la page d'accueil se charge", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("h1")).toBeVisible();
+});

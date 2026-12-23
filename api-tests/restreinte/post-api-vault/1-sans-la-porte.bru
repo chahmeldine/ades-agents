@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/vault : sans la porte
+  type: http
+  seq: 164
+}
+
+post {
+  url: {{base}}/api/vault
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

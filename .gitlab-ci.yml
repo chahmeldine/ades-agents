@@ -1,0 +1,85 @@
+# Pipeline GitLab CI. Toute la logique est dans scripts/ci/ : ce fichier ne fait que l'appeler.
+# Équivalent GitHub Actions : .github/workflows/ci.yml — voir docs/CI.md.
+# Variables (Settings > CI/CD > Variables) :
+#   CI_STRICT     absente ou 1 : strict (un échec bloque). 0 : observation.
+#   RUNS_DB_URL   URL Postgres de la table runs (masquée, optionnelle)
+#   CI_PUSH_TOKEN jeton de projet write_repository (masqué ; requis seulement par le job docs)
+stages: [verify, docs]
+
+default:
+  image: node:22
+  before_script:
+    - chmod +x scripts/ci/*.sh
+    - apt-get update -qq && apt-get install -y -qq postgresql-client
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [reports/]
+
+variables:
+  GIT_DEPTH: "0"
+  DEFAULT_BRANCH: $CI_DEFAULT_BRANCH
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+commits:
+  stage: verify
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - scripts/ci/step.sh commits scripts/ci/check-commits.sh
+    - scripts/ci/step.sh guard-tests scripts/ci/guard-tests.sh
+
+verify:
+  stage: verify
+  parallel:
+    matrix:
+      - APP: [backend, web]           # à garder aligné avec CI_APPS dans scripts/ci/ci.conf
+  script:
+    - (cd apps/$APP && npm ci)
+    - scripts/ci/step.sh $APP-lint scripts/ci/test-app.sh $APP lint
+    - scripts/ci/step.sh $APP-unit scripts/ci/test-app.sh $APP unit
+    - scripts/ci/step.sh $APP-arch scripts/ci/test-app.sh $APP arch
+    - scripts/ci/step.sh $APP-audit scripts/ci/test-app.sh $APP audit
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [reports/]
+    reports:
+      junit: reports/junit-*.xml
+
+# Moteur FastAPI actif : suite complète, avec les dépendances verrouillées.
+api:
+  stage: verify
+  image: python:3.12
+  script:
+    - (cd apps/api && pip install --require-hashes -r requirements.lock)
+    - scripts/ci/step.sh api-unit scripts/ci/test-app.sh api unit
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [reports/]
+    reports:
+      junit: reports/junit-*.xml
+
+e2e:
+  stage: verify
+  rules:
+    - exists: [apps/web/playwright.config.ts]
+  script:
+    - (cd apps/web && npm ci && npx playwright install --with-deps chromium)
+    - scripts/ci/step.sh web-e2e scripts/ci/test-app.sh web e2e
+
+docs:
+  stage: docs
+  needs: [verify, api]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_STRICT != "0" && $CI_PUSH_TOKEN
+  variables:
+    PUSH_BEFORE: $CI_COMMIT_BEFORE_SHA
+  script:
+    - scripts/ci/step.sh docs node scripts/ci/update-docs.mjs
+    - scripts/ci/commit-docs.sh

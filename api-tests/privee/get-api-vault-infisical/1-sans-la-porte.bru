@@ -1,0 +1,19 @@
+meta {
+  name: GET /api/vault/infisical : sans la porte
+  type: http
+  seq: 167
+}
+
+get {
+  url: {{base}}/api/vault/infisical
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

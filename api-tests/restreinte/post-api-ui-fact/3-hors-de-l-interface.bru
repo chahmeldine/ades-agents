@@ -1,0 +1,24 @@
+meta {
+  name: POST /api/ui/fact : hors de l'interface
+  type: http
+  seq: 54
+}
+
+post {
+  url: {{base}}/api/ui/fact?project=x&space=x
+  body: text
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  content-type: application/json
+}
+
+body:text {
+  {"path": "x", "name": "x", "action": "confirm"}
+}
+
+assert {
+  res.status: eq 403
+}

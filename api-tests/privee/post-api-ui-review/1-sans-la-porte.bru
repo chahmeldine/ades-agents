@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/ui/review : sans la porte
+  type: http
+  seq: 127
+}
+
+post {
+  url: {{base}}/api/ui/review
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

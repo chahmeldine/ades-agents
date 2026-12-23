@@ -1,0 +1,20 @@
+# Classification de chaque route de l'API (docs/SECURITY-TESTING.md, méthodologie 4×4 RSC).
+#   publique   : joignable sans session ; reste soumise aux contrôles « routes publiques »
+#   privee     : réservée à une personne connectée (la porte d'entrée l'a authentifiée)
+#   restreinte : privée ET réservée à un mode précis (auto-hébergé) ou à un geste fait depuis l'interface d'Acrom
+#                (suffixe +page : l'API refuse l'appel sans l'origine de la page, testé par le scénario « hors de l'interface »)
+# Toute route de l'API doit figurer ici : scripts/ci/gen-bruno.py échoue sinon.
+# Ne pas assouplir une classification pour faire passer un test.
+app: acrom.main:app   # application FastAPI du projet (module:objet) ; à exporter aussi en API_APP pour la CI
+default: privee
+routes:
+  - GET /api/health: publique
+  - POST /api/ui/publish: restreinte+page
+  - POST /api/ui/artefact: restreinte+page
+  - POST /api/ui/term: restreinte+page
+  - POST /api/vault: restreinte+page
+  - POST /api/vault/infisical: restreinte+page
+  - GET /api/ui/sync: restreinte
+  - POST /api/ui/sync: restreinte
+  - GET /api/ui/chatgpt: restreinte
+  - POST /api/ui/chatgpt: restreinte

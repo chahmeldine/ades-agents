@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/ui/chat : sans la porte
+  type: http
+  seq: 43
+}
+
+post {
+  url: {{base}}/api/ui/chat
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

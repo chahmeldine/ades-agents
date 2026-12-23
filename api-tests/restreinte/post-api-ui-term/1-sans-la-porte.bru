@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/ui/term : sans la porte
+  type: http
+  seq: 148
+}
+
+post {
+  url: {{base}}/api/ui/term
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

@@ -1,0 +1,38 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { readFigma } from "../proto/xd";
+
+const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2]);
+const solid = (r: number, g: number, b: number) => [{ type: "SOLID", color: { r, g, b } }];
+const at = (x: number, y: number) => [[1, 0, x], [0, 1, y]];
+const node = (type: string, x: number, y: number, w: number, h: number, more: object = {}) => ({ type, name: type, width: w, height: h, absoluteTransform: at(x, y), fills: [], strokes: [], effects: [], ...more });
+
+// Le module est un script Figma : on l'exécute avec un faux `figma`.
+const code = readFileSync(new URL("../figma-plugin/code.js", import.meta.url), "utf8");
+const exportNodes = new Function("figma", `${code}\nreturn exportNodes;`)({
+  getImageByHash: () => ({ getBytesAsync: async () => png }),
+  base64Encode: (b: Buffer) => b.toString("base64"),
+});
+
+describe("export Figma → Acrom", () => {
+  it("reprend planche, formes, texte, tracé et image", async () => {
+    const board = node("FRAME", 100, 50, 390, 844, { fills: solid(0, 0, 0), children: [
+      node("GROUP", 0, 0, 0, 0, { children: [node("RECTANGLE", 120, 90, 200, 40, { fills: solid(1, 0, 0), cornerRadius: 8 })] }),
+      node("TEXT", 130, 200, 100, 24, { characters: "Salut", textAlignHorizontal: "CENTER", getStyledTextSegments: () => [{ fontName: { family: "Inter", style: "Bold" }, fontSize: 20, fills: solid(1, 1, 1), lineHeight: { unit: "AUTO" }, letterSpacing: { unit: "PIXELS", value: 0 }, textCase: "ORIGINAL" }] }),
+      node("VECTOR", 140, 300, 40, 30, { fills: solid(0, 1, 0), fillGeometry: [{ data: "M 0 0 L 40 0 L 20 30 Z" }] }),
+      node("RECTANGLE", 150, 400, 100, 100, { fills: [{ type: "IMAGE", imageHash: "h1" }] }),
+    ] });
+    const r = readFigma(JSON.stringify(await exportNodes([board])));
+    expect(r.boards).toBe(1);
+    const [frame, rect, text, path, image] = r.nodes;
+    expect(frame).toMatchObject({ type: "frame", x: 100, y: 50, w: 390, h: 844, fill: "#000000" });
+    expect(rect).toMatchObject({ type: "rect", x: 120, y: 90, fill: "#ff0000", radius: 8 });
+    expect(text).toMatchObject({ type: "text", text: "Salut", font: "Inter", weight: 700, align: "center", fill: "#ffffff" });
+    expect(path).toMatchObject({ type: "path", x: 140, y: 300, w: 40, h: 30, view: [0, 0, 40, 30] });
+    expect(image).toMatchObject({ type: "image", asset: "h1" });
+    expect(r.assets.h1!.ext).toBe("png");
+  });
+  it("refuse un autre fichier", () => {
+    expect(() => readFigma("{}")).toThrow(/module Figma/);
+  });
+});

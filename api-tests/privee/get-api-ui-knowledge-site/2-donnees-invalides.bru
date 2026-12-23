@@ -1,0 +1,20 @@
+meta {
+  name: GET /api/ui/knowledge/site : données invalides
+  type: http
+  seq: 79
+}
+
+get {
+  url: {{base}}/api/ui/knowledge/site
+  body: none
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 400
+}

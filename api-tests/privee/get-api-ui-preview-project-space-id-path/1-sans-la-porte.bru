@@ -1,0 +1,19 @@
+meta {
+  name: GET /api/ui/preview/{project}/{space_id}/{path} : sans la porte
+  type: http
+  seq: 105
+}
+
+get {
+  url: {{base}}/api/ui/preview/x/x/x
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

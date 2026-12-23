@@ -1,0 +1,24 @@
+meta {
+  name: POST /api/ui/snapshots : hors de l'interface
+  type: http
+  seq: 133
+}
+
+post {
+  url: {{base}}/api/ui/snapshots
+  body: text
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  content-type: application/json
+}
+
+body:text {
+  {"project": "x"}
+}
+
+assert {
+  res.status: eq 403
+}

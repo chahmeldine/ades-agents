@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/models/deactivate : sans la porte
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{base}}/api/models/deactivate
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

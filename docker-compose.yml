@@ -1,0 +1,120 @@
+# Lancer Acrom :   docker compose up -d
+# Puis ouvrir :    http://127.0.0.1:3000
+services:
+  porte:
+    build: .
+    image: acrom:local
+    restart: unless-stopped
+    init: true
+    depends_on: [lanceur]
+    ports:
+      # Par défaut, visible seulement depuis cette machine. Voir la doc pour l'ouvrir sur un serveur.
+      - "${ACROM_BIND:-127.0.0.1}:${ACROM_PORT:-3000}:3000"
+    environment:
+      ACROM_HOSTS: ${ACROM_HOSTS:-}
+      ACROM_HTTPS: ${ACROM_HTTPS:-0}
+      # Un espace sans activité depuis tant de minutes est arrêté (0 = jamais). Ses données restent, il redémarre à la visite suivante.
+      ACROM_IDLE_MIN: ${ACROM_IDLE_MIN:-30}
+    volumes:
+      - porte:/gate
+    networks: [interne, agents]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # Crée un conteneur par personne. Seul service à voir Docker, et seule la porte peut lui parler.
+  lanceur:
+    build: .
+    image: acrom:local
+    restart: unless-stopped
+    init: true
+    user: root
+    depends_on:
+      cles: { condition: service_completed_successfully }
+      meilisearch: { condition: service_started }
+      qdrant: { condition: service_started }
+    command: ["node", "/app/docker/spawner.mjs"]
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ACROM_OLLAMA_URL: ${ACROM_OLLAMA_URL:-http://host.docker.internal:11434}
+      ACROM_USER_MEMORY_MB: ${ACROM_USER_MEMORY_MB:-2048}
+      # Centralisateur de secrets : avec ces trois lignes (organisation Infisical Cloud d'Acrom), chaque compte et chaque équipe
+      # reçoit son coffre isolé à sa création, sans rien faire. Sans elles : coffre local, ou docker-compose.infisical.yml.
+      ACROM_INFISICAL_ADMIN_CLIENT_ID: ${ACROM_INFISICAL_ADMIN_CLIENT_ID:-}
+      ACROM_INFISICAL_ADMIN_CLIENT_SECRET: ${ACROM_INFISICAL_ADMIN_CLIENT_SECRET:-}
+      ACROM_INFISICAL_ORG_ID: ${ACROM_INFISICAL_ORG_ID:-}
+      ACROM_VALIDATION: ${ACROM_VALIDATION:-auto}
+      ACROM_INFISICAL_SITES: ${ACROM_INFISICAL_SITES:-}
+      ACROM_INFISICAL_URL: ${ACROM_INFISICAL_URL:-https://app.infisical.com}
+      ACROM_INFISICAL_CLIENT_ID: ${ACROM_INFISICAL_CLIENT_ID:-}
+      ACROM_INFISICAL_CLIENT_SECRET: ${ACROM_INFISICAL_CLIENT_SECRET:-}
+      ACROM_INFISICAL_PROJECT_ID: ${ACROM_INFISICAL_PROJECT_ID:-}
+      ACROM_INFISICAL_ENV: ${ACROM_INFISICAL_ENV:-prod}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - cles:/keys:ro
+      - coffre-admin:/admin
+    # « sortie » : pour joindre Infisical Cloud.
+    networks: [interne, sortie]
+
+  # Tire une fois les clés de la mémoire. Personne n'a rien à saisir.
+  cles:
+    build: .
+    image: acrom:local
+    user: root
+    network_mode: none
+    command: ["node", "-e", "const fs=require('fs'),c=require('crypto');for(const n of ['meili','qdrant']){const f='/keys/'+n;if(!fs.existsSync(f))fs.writeFileSync(f,c.randomBytes(32).toString('hex'),{mode:0o444})}"]
+    volumes:
+      - cles:/keys
+
+  # Mémoire : recherche par les mots. Chaque personne n'a la clé que de son index.
+  meilisearch:
+    image: getmeili/meilisearch:v1.15
+    restart: unless-stopped
+    depends_on:
+      cles: { condition: service_completed_successfully }
+    entrypoint: ["/bin/sh", "-c", "export MEILI_MASTER_KEY=$$(cat /keys/meili); exec /bin/meilisearch"]
+    environment:
+      MEILI_ENV: production
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - cles:/keys:ro
+      - meilisearch:/meili_data
+    networks: [interne, agents]
+
+  # Mémoire : recherche par le sens, texte et images.
+  qdrant:
+    image: qdrant/qdrant:v1.15.4
+    restart: unless-stopped
+    depends_on:
+      cles: { condition: service_completed_successfully }
+    entrypoint: ["/bin/sh", "-c", "export QDRANT__SERVICE__API_KEY=$$(cat /keys/qdrant); exec ./entrypoint.sh"]
+    environment:
+      QDRANT__SERVICE__JWT_RBAC: "true"
+      QDRANT__TELEMETRY_DISABLED: "true"
+    volumes:
+      - cles:/keys:ro
+      - qdrant:/qdrant/storage
+    networks: [interne, agents]
+
+  # Embeddings locaux pour la recherche. Ne garde aucune donnée.
+  agents:
+    build: ./apps/agents
+    image: acrom-agents:local
+    restart: unless-stopped
+    networks: [agents]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  porte:
+  cles:
+  meilisearch:
+  qdrant:
+  coffre-admin:
+
+networks:
+  sortie:
+  interne:
+    internal: true
+  agents:
+    name: acrom-agents

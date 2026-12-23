@@ -1,0 +1,20 @@
+meta {
+  name: GET /api/ui/table : ressource inexistante
+  type: http
+  seq: 143
+}
+
+get {
+  url: {{base}}/api/ui/table?project=inconnu&space=inconnu&path=inconnu
+  body: none
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 404
+}

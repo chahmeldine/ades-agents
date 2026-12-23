@@ -1,0 +1,20 @@
+meta {
+  name: GET /api/ui/protection : données invalides
+  type: http
+  seq: 111
+}
+
+get {
+  url: {{base}}/api/ui/protection
+  body: none
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 400
+}

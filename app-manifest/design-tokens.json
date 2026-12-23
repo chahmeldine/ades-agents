@@ -1,0 +1,40 @@
+{
+  "$description": "Tokens d'Acrom, relevés dans la maquette design/Acrom.dc.html.",
+  "primitive": {
+    "color": {
+      "violet": {
+        "500": { "$type": "color", "$value": "#7B6EF6" },
+        "300": { "$type": "color", "$value": "#A79EFA" },
+        "100": { "$type": "color", "$value": "#D9D5FF" }
+      },
+      "night": {
+        "950": { "$type": "color", "$value": "#0B0A12" },
+        "900": { "$type": "color", "$value": "#100F1A" },
+        "850": { "$type": "color", "$value": "#151423" },
+        "800": { "$type": "color", "$value": "#1C1A2E" },
+        "700": { "$type": "color", "$value": "#252238" }
+      }
+    },
+    "fontFamily": {
+      "heading": { "$type": "fontFamily", "$value": "Syne, sans-serif" },
+      "body": { "$type": "fontFamily", "$value": "'DM Sans', sans-serif" },
+      "code": { "$type": "fontFamily", "$value": "'DM Mono', monospace" }
+    }
+  },
+  "semantic": {
+    "color": {
+      "primary": { "$type": "color", "$value": "{primitive.color.violet.500}" },
+      "primaryHover": { "$type": "color", "$value": "{primitive.color.violet.300}" },
+      "onPrimary": { "$type": "color", "$value": "#FFFFFF" },
+      "accentSoft": { "$type": "color", "$value": "{primitive.color.violet.100}" },
+      "background": { "$type": "color", "$value": "{primitive.color.night.950}" },
+      "panel": { "$type": "color", "$value": "{primitive.color.night.900}" },
+      "surface": { "$type": "color", "$value": "{primitive.color.night.850}" },
+      "surfaceRaised": { "$type": "color", "$value": "{primitive.color.night.800}" },
+      "border": { "$type": "color", "$value": "{primitive.color.night.700}" },
+      "textPrimary": { "$type": "color", "$value": "#F4F2FA" },
+      "textSecondary": { "$type": "color", "$value": "#C9C6D6" },
+      "textMuted": { "$type": "color", "$value": "#8F8BA0" }
+    }
+  }
+}

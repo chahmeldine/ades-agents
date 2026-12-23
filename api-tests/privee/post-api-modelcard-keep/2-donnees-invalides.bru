@@ -1,0 +1,25 @@
+meta {
+  name: POST /api/modelcard/keep : données invalides
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{base}}/api/modelcard/keep
+  body: text
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  origin: {{base}}
+  content-type: application/json
+}
+
+body:text {
+  pas du json
+}
+
+assert {
+  res.status: eq 400
+}

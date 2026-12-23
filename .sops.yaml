@@ -1,0 +1,13 @@
+# .sops.yaml — Configuration SOPS pour ce projet
+# Référence : https://github.com/getsops/sops
+#
+# SETUP :
+#   1. Générer une clé age : age-keygen -o ~/.config/sops/age/keys.txt
+#   2. Remplacer la clé publique ci-dessous par la vôtre (ligne "# public key:")
+#   3. Chiffrer : sops --encrypt --in-place secrets/secrets.enc.yaml
+
+creation_rules:
+  - path_regex: secrets/.*\.yaml$
+    age:
+      # Remplacer par votre clé publique age :
+      - age1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx

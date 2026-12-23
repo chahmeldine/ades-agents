@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/ui/upload : sans la porte
+  type: http
+  seq: 156
+}
+
+post {
+  url: {{base}}/api/ui/upload
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

@@ -1,0 +1,20 @@
+meta {
+  name: GET /api/ui/chat : données invalides
+  type: http
+  seq: 42
+}
+
+get {
+  url: {{base}}/api/ui/chat
+  body: none
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 400
+}

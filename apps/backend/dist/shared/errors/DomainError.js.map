@@ -1,0 +1,1 @@
+{"version":3,"file":"DomainError.js","sourceRoot":"","sources":["../../../src/shared/errors/DomainError.ts"],"names":[],"mappings":";;;AAAA,MAAa,WAAY,SAAQ,KAAK;IACf;IAArB,YAAqB,IAA6B,EAAE,OAAe;QACjE,KAAK,CAAC,OAAO,CAAC,CAAC;QADI,SAAI,GAAJ,IAAI,CAAyB;IAElD,CAAC;CACF;AAJD,kCAIC"}

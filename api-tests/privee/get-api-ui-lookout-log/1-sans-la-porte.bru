@@ -1,0 +1,19 @@
+meta {
+  name: GET /api/ui/lookout/log : sans la porte
+  type: http
+  seq: 80
+}
+
+get {
+  url: {{base}}/api/ui/lookout/log
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

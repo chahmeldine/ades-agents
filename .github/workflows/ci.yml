@@ -1,0 +1,111 @@
+# Pipeline GitHub Actions. Toute la logique est dans scripts/ci/ : ce fichier ne fait que l'appeler.
+# Équivalent GitLab CI : .gitlab-ci.yml — voir docs/CI.md.
+# Réglages (Settings > Secrets and variables > Actions) :
+#   variable CI_STRICT   absente ou 1 : strict (un échec rend la CI rouge ; job docs actif). 0 : observation.
+#   secret   RUNS_DB_URL URL Postgres de la table runs (optionnel : sans elle, seul reports/steps.log existe)
+# Les versions des actions (@v4) sont à vérifier de temps en temps.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  CI_STRICT: ${{ vars.CI_STRICT }}
+  RUNS_DB_URL: ${{ secrets.RUNS_DB_URL }}
+  DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+
+jobs:
+  commits:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: chmod +x scripts/ci/*.sh && sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - run: scripts/ci/step.sh commits scripts/ci/check-commits.sh
+      - run: scripts/ci/step.sh guard-tests scripts/ci/guard-tests.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: reports-commits, path: reports/, retention-days: 30, if-no-files-found: ignore }
+
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [demo, backend, web, agents, api] # à garder aligné avec CI_APPS dans scripts/ci/ci.conf
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24   # node:sqlite (démo)
+      - if: matrix.app == 'agents' || matrix.app == 'api'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: chmod +x scripts/ci/*.sh && sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - if: matrix.app != 'agents' && matrix.app != 'api'
+        run: npm ci
+        working-directory: apps/${{ matrix.app }}
+      - if: matrix.app == 'agents'
+        run: pip install -r requirements.txt
+        working-directory: apps/agents
+      - if: matrix.app == 'api'
+        run: pip install --require-hashes -r requirements.lock
+        working-directory: apps/api
+      - run: scripts/ci/step.sh ${{ matrix.app }}-lint scripts/ci/test-app.sh ${{ matrix.app }} lint
+      - run: scripts/ci/step.sh ${{ matrix.app }}-unit scripts/ci/test-app.sh ${{ matrix.app }} unit
+      - run: scripts/ci/step.sh ${{ matrix.app }}-arch scripts/ci/test-app.sh ${{ matrix.app }} arch
+      - run: scripts/ci/step.sh ${{ matrix.app }}-audit scripts/ci/test-app.sh ${{ matrix.app }} audit
+      - name: Résultats des tests dans le résumé du run
+        if: always()
+        run: node scripts/ci/test-summary.mjs ${{ matrix.app }} >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "reports-${{ matrix.app }}", path: reports/, retention-days: 30, if-no-files-found: ignore }
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: has
+        run: |
+          if [ -f apps/web/playwright.config.ts ] || [ -f apps/web/playwright.config.js ]; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; echo "Pas de Playwright : job e2e ignoré (voir skills/e2e-tests)"; fi
+      - if: steps.has.outputs.run == 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - if: steps.has.outputs.run == 'true'
+        run: chmod +x scripts/ci/*.sh && sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - if: steps.has.outputs.run == 'true'
+        run: npm ci && npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - if: steps.has.outputs.run == 'true'
+        run: scripts/ci/step.sh web-e2e scripts/ci/test-app.sh web e2e
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.has.outputs.run == 'true'
+        with: { name: reports-e2e, path: reports/, retention-days: 30, if-no-files-found: ignore }
+
+  docs:
+    needs: [verify, e2e]
+    # Uniquement en mode strict, sur push, quand tout est vert. Pousse docs/STATUS.md.
+    if: github.event_name == 'push' && vars.CI_STRICT != '0'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      PUSH_BEFORE: ${{ github.event.before }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: chmod +x scripts/ci/*.sh && sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - run: scripts/ci/step.sh docs node scripts/ci/update-docs.mjs
+      - run: scripts/ci/commit-docs.sh

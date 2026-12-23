@@ -1,0 +1,24 @@
+meta {
+  name: POST /api/ui/artefact : hors de l'interface
+  type: http
+  seq: 35
+}
+
+post {
+  url: {{base}}/api/ui/artefact?project=x&space=x
+  body: text
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  content-type: application/json
+}
+
+body:text {
+  {"path": "x", "action": "stable"}
+}
+
+assert {
+  res.status: eq 403
+}

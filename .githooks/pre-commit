@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# .githooks/pre-commit — bloque un commit contenant un secret détecté.
+# Activé une fois par clone via : bash scripts/setup-hooks.sh
+# (les hooks dans .git/hooks/ ne sont JAMAIS commités par git — celui-ci vit
+# ici, tracké, pour être partagé avec quiconque clone ce repo.)
+
+set -euo pipefail
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "⚠️  gitleaks non installé — commit autorisé sans scan de secrets."
+  echo "    Installer : scoop install gitleaks (ou voir README.md)."
+  exit 0
+fi
+
+if ! STEP_STRICT=1 bash scripts/ci/step.sh precommit-gitleaks gitleaks protect --staged --redact --config .gitleaks.toml; then
+  echo ""
+  echo "❌  Commit bloqué : gitleaks a détecté un secret potentiel dans les"
+  echo "    fichiers indexés (voir ci-dessus). Si c'est un faux positif"
+  echo "    documentaire, ajouter le chemin à .gitleaks.toml (section"
+  echo "    [allowlist] → paths)."
+  exit 1
+fi

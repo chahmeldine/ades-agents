@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/ui/onebot/say : sans la porte
+  type: http
+  seq: 99
+}
+
+post {
+  url: {{base}}/api/ui/onebot/say
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

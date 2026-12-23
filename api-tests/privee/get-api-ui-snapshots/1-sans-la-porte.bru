@@ -1,0 +1,19 @@
+meta {
+  name: GET /api/ui/snapshots : sans la porte
+  type: http
+  seq: 129
+}
+
+get {
+  url: {{base}}/api/ui/snapshots
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

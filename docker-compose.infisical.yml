@@ -1,0 +1,76 @@
+# Optionnel : héberger aussi Infisical soi-même, avec un Vault par personne et par équipe.
+#   docker compose -f docker-compose.yml -f docker-compose.infisical.yml up -d
+services:
+  lanceur:
+    depends_on:
+      infisical: { condition: service_healthy }
+    environment:
+      ACROM_INFISICAL_SELF: "1"
+
+  # Vault : Infisical sans interface publiée. Le lanceur crée un coffre par personne et par équipe.
+  cles-coffre:
+    build: .
+    image: acrom:local
+    user: root
+    network_mode: none
+    command: ["node", "-e", "const fs=require('fs'),c=require('crypto');for(const [n,v] of [['db',c.randomBytes(24).toString('hex')],['chiffrement',c.randomBytes(16).toString('hex')],['auth',c.randomBytes(32).toString('base64')]]){const f='/keys/'+n;if(!fs.existsSync(f))fs.writeFileSync(f,v,{mode:0o444})}"]
+    volumes:
+      - cles-coffre:/keys
+
+  coffre-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      cles-coffre: { condition: service_completed_successfully }
+    environment:
+      POSTGRES_USER: infisical
+      POSTGRES_DB: infisical
+      POSTGRES_PASSWORD_FILE: /keys/db
+    volumes:
+      - cles-coffre:/keys:ro
+      - coffre-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U infisical"]
+      interval: 5s
+      retries: 20
+    networks: [coffre]
+
+  coffre-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - coffre-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+    networks: [coffre]
+
+  infisical:
+    image: infisical/infisical:latest-postgres@sha256:36438985877fb5ab99c76ee1a9c73611e44d8518b44a77304b5d4c05451f8c62
+    restart: unless-stopped
+    depends_on:
+      coffre-db: { condition: service_healthy }
+      coffre-redis: { condition: service_healthy }
+    entrypoint: ["/bin/sh", "-c", "export ENCRYPTION_KEY=$$(cat /keys/chiffrement) AUTH_SECRET=$$(cat /keys/auth) DB_CONNECTION_URI=postgres://infisical:$$(cat /keys/db)@coffre-db:5432/infisical; exec docker-entrypoint.sh ./standalone-entrypoint.sh"]
+    environment:
+      REDIS_URL: redis://coffre-redis:6379
+      SITE_URL: http://infisical:8080
+      TELEMETRY_ENABLED: "false"
+    volumes:
+      - cles-coffre:/keys:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/status').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      retries: 30
+      start_period: 180s
+    networks: [coffre, interne, agents]
+
+volumes:
+  cles-coffre:
+  coffre-db:
+  coffre-redis:
+
+networks:
+  coffre:
+    internal: true

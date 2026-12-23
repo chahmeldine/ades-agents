@@ -1,0 +1,12 @@
+{
+  "name": "NomDuProjet",
+  "description": "Une phrase : ce que fait le projet, et pour qui.",
+  "lang": "fr-FR",
+  "siteUrl": "",
+  "base": "/",
+  "brand": {
+    "color": "#3451b2",
+    "colorLight": "#3451b2",
+    "appearance": "dark"
+  }
+}

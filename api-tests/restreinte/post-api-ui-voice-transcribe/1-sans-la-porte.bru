@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/ui/voice/transcribe : sans la porte
+  type: http
+  seq: 159
+}
+
+post {
+  url: {{base}}/api/ui/voice/transcribe
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

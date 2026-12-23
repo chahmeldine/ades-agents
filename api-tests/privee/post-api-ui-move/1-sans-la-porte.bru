@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/ui/move : sans la porte
+  type: http
+  seq: 90
+}
+
+post {
+  url: {{base}}/api/ui/move
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

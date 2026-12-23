@@ -1,0 +1,14 @@
+# Dependabot : détection et mise à jour des dépendances vulnérables (OWASP A03).
+# Chaque dossier ci-dessous est un projet avec ses dépendances. Ajouter ici tout nouveau dossier d'application.
+version: 2
+updates:
+  - { package-ecosystem: npm, directory: /apps/demo, schedule: { interval: weekly }, open-pull-requests-limit: 5 }
+  - { package-ecosystem: npm, directory: /apps/web, schedule: { interval: weekly }, open-pull-requests-limit: 5 }
+  - { package-ecosystem: npm, directory: /apps/backend, schedule: { interval: weekly }, open-pull-requests-limit: 5 }
+  - { package-ecosystem: npm, directory: /apps/online, schedule: { interval: weekly }, open-pull-requests-limit: 5 }
+  - { package-ecosystem: npm, directory: /docker/gateway, schedule: { interval: weekly }, open-pull-requests-limit: 5 }
+  - { package-ecosystem: pip, directory: /apps/api, schedule: { interval: weekly }, open-pull-requests-limit: 5 }
+  - { package-ecosystem: pip, directory: /apps/agents, schedule: { interval: weekly }, open-pull-requests-limit: 5 }
+  - { package-ecosystem: docker, directory: /, schedule: { interval: weekly } }
+  - { package-ecosystem: docker, directory: /apps/agents, schedule: { interval: weekly } }
+  - { package-ecosystem: github-actions, directory: /, schedule: { interval: weekly } }

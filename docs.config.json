@@ -1,0 +1,18 @@
+{
+  "name": "ADÈS",
+  "description": "L’OS agentique pour faire travailler des agents IA sur vos projets, sous votre validation.",
+  "lang": "fr-FR",
+  "siteUrl": "https://acrom-docs.vercel.app",
+  "base": "/",
+  "brand": {
+    "color": "#7B6EF6",
+    "colorLight": "#6A4BE2",
+    "background": "#0B0A12",
+    "surface": "#100F1A",
+    "appearance": "dark",
+    "logo": "design/logo/acrom-logo.svg",
+    "icon": "design/logo/acrom-logo.svg",
+    "fontsUrl": "https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700&family=DM+Sans:wght@400;500;700&family=DM+Mono&display=swap"
+  },
+  "tokens": "app-manifest/design-tokens.json"
+}

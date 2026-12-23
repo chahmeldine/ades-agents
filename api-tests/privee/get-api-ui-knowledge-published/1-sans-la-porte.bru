@@ -1,0 +1,19 @@
+meta {
+  name: GET /api/ui/knowledge/published : sans la porte
+  type: http
+  seq: 76
+}
+
+get {
+  url: {{base}}/api/ui/knowledge/published
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

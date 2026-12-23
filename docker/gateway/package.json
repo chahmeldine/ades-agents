@@ -1,0 +1,8 @@
+{
+  "name": "acrom-porte",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "better-auth": "^1.3.0"
+  }
+}

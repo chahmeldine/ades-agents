@@ -1,0 +1,8 @@
+# Exceptions Trivy. Une ligne par identifiant (CVE-… ou AVD-…), précédée de sa raison, de sa date limite et de qui a validé.
+# Une exception sans raison ni échéance est refusée en revue. Ne pas en ajouter pour « faire passer ».
+
+# GHSA-mrhx-c7xc-m3w5 : zod < 4.6.6, épuisement mémoire à la validation de très grandes collections.
+# Concerne @infisical/sdk@3 (mcp-servers/secrets-sync), qui fige zod 3 ; le seul « correctif » proposé est de passer
+# à @infisical/sdk 2.x (retour en arrière). Outil MCP local, sans entrée non fiable. À réexaminer avant 2027-03-18.
+# Exception à valider par Cherif avant fusion.
+GHSA-mrhx-c7xc-m3w5 exp:2027-03-18

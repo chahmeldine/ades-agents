@@ -1,0 +1,15 @@
+{
+  "name": "docsite",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/docs.mjs build",
+    "dev": "node scripts/docs.mjs dev",
+    "schema": "node scripts/schema.mjs",
+    "api": "node scripts/openapi.mjs"
+  },
+  "dependencies": {
+    "mermaid": "^11.17.2",
+    "vitepress": "^1.6.4"
+  }
+}

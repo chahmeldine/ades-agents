@@ -1,0 +1,24 @@
+meta {
+  name: POST /api/ui/onebot/validate : hors de l'interface
+  type: http
+  seq: 104
+}
+
+post {
+  url: {{base}}/api/ui/onebot/validate
+  body: text
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  content-type: application/json
+}
+
+body:text {
+  {"id": "x", "ok": true}
+}
+
+assert {
+  res.status: eq 403
+}

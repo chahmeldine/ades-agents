@@ -1,0 +1,20 @@
+meta {
+  name: GET /api/health : nominale
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{base}}/api/health
+  body: none
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 200
+}

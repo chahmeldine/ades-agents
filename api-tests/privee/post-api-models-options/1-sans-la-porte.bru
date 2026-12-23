@@ -1,0 +1,19 @@
+meta {
+  name: POST /api/models/options : sans la porte
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{base}}/api/models/options
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

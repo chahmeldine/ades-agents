@@ -1,0 +1,20 @@
+meta {
+  name: GET /api/ui/snapshots : données invalides
+  type: http
+  seq: 130
+}
+
+get {
+  url: {{base}}/api/ui/snapshots
+  body: none
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 400
+}

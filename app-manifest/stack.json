@@ -1,0 +1,4 @@
+{
+  "frontend": "nuxt",
+  "database": "neon"
+}

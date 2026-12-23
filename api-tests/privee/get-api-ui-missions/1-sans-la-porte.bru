@@ -1,0 +1,19 @@
+meta {
+  name: GET /api/ui/missions : sans la porte
+  type: http
+  seq: 87
+}
+
+get {
+  url: {{base}}/api/ui/missions
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

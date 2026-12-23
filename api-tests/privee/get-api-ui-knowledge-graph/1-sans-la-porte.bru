@@ -1,0 +1,19 @@
+meta {
+  name: GET /api/ui/knowledge/graph : sans la porte
+  type: http
+  seq: 68
+}
+
+get {
+  url: {{base}}/api/ui/knowledge/graph
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

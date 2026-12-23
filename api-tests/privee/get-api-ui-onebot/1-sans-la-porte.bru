@@ -1,0 +1,19 @@
+meta {
+  name: GET /api/ui/onebot : sans la porte
+  type: http
+  seq: 94
+}
+
+get {
+  url: {{base}}/api/ui/onebot
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

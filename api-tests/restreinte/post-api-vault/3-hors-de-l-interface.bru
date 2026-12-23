@@ -1,0 +1,24 @@
+meta {
+  name: POST /api/vault : hors de l'interface
+  type: http
+  seq: 166
+}
+
+post {
+  url: {{base}}/api/vault
+  body: text
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  content-type: application/json
+}
+
+body:text {
+  {"key": "A", "value": "x"}
+}
+
+assert {
+  res.status: eq 403
+}

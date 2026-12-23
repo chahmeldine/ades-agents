@@ -1,0 +1,23 @@
+<meta charset="utf-8">
+<style>
+  body { font: 13px/1.5 system-ui, sans-serif; margin: 16px; }
+  button { border: 0; border-radius: 8px; padding: 8px 14px; margin-right: 6px; background: #7B6EF6; color: #fff; cursor: pointer; }
+  button.close { background: #e8e8ee; color: #222; }
+</style>
+<p id="msg">Lecture du design…</p>
+<button id="get" hidden>Télécharger pour ADÈS</button><button class="close" id="close">Fermer</button>
+<script>
+  const $ = (id) => document.getElementById(id);
+  $("close").onclick = () => parent.postMessage({ pluginMessage: "close" }, "*");
+  onmessage = ({ data: { pluginMessage: m } }) => {
+    if (m.error) return ($("msg").textContent = "Export impossible : " + m.error);
+    $("msg").textContent = `Prêt : ${m.data.boards} planche(s), ${m.data.nodes.length - m.data.boards} élément(s) depuis ${m.scope}.`;
+    $("get").hidden = false;
+    $("get").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(m.data)], { type: "application/json" }));
+      a.download = `${m.name.replace(/[\\/:*?"<>|]/g, " ")}.figacrom`;
+      a.click();
+    };
+  };
+</script>

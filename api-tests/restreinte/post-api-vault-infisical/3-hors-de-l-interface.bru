@@ -1,0 +1,24 @@
+meta {
+  name: POST /api/vault/infisical : hors de l'interface
+  type: http
+  seq: 170
+}
+
+post {
+  url: {{base}}/api/vault/infisical
+  body: text
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  content-type: application/json
+}
+
+body:text {
+  {"action": "connect"}
+}
+
+assert {
+  res.status: eq 403
+}

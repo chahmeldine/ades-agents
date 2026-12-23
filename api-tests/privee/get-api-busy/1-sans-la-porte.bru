@@ -1,0 +1,19 @@
+meta {
+  name: GET /api/busy : sans la porte
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base}}/api/busy
+  body: none
+  auth: none
+}
+
+headers {
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 403
+}

@@ -1,0 +1,20 @@
+meta {
+  name: GET /api/ui/table : données invalides
+  type: http
+  seq: 142
+}
+
+get {
+  url: {{base}}/api/ui/table
+  body: none
+  auth: none
+}
+
+headers {
+  x-acrom-gate: {{gate}}
+  origin: {{base}}
+}
+
+assert {
+  res.status: eq 400
+}
