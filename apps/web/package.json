@@ -19,7 +19,7 @@
     "nuxt": "^3.13.0",
     "nuxt-security": "^2.5.1",
     "vue": "^3.5.0",
-    "vue-router": "^4.4.0"
+    "vue-router": "^5.7.6"
   },
   "devDependencies": {
     "@nuxt/eslint-config": "^1.17.0",
