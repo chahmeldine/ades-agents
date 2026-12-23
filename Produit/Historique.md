@@ -9,7 +9,7 @@ Le [Changelog](/produit/changelog) dit ce qui a changé. Cette page dit pourquoi
 
 ## Le nom ADÈS
 
-ACROM devient ADÈS et conserve son positionnement d’OS agentique. Les six noms de la [nomenclature](/architecture/nomenclature) servent à identifier des responsabilités et à décrire leur articulation. Les options techniques se décident selon les besoins de l’architecture.
+ADÈS est un OS agentique. Les six noms de la [nomenclature](/architecture/nomenclature) servent à identifier des responsabilités et à décrire leur articulation. Les options techniques se décident selon les besoins de l’architecture.
 
 ## Les grandes étapes
 

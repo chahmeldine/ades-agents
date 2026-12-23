@@ -6,7 +6,7 @@ title: "Présentation"
 
 **ADÈS est un OS agentique.** Vous décrivez un projet, son moteur d’orchestration coordonne les agents IA dans leurs Spaces et vous validez les décisions importantes. Vous l’installez chez vous, avec vos modèles et vos clés.
 
-ADÈS est le nouveau nom d’ACROM. La [nomenclature des composants](/architecture/nomenclature) présente les noms de ses différentes capacités.
+La [nomenclature des composants](/architecture/nomenclature) présente les noms de ses différentes capacités.
 
 Cette documentation est écrite pour être lue par n'importe qui : quelqu'un qui découvre le projet, un recruteur, un développeur ou un agent IA.
 

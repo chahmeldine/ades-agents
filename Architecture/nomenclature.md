@@ -6,7 +6,7 @@ order: 0
 
 # Nomenclature des composants
 
-**ADÈS est un OS agentique pour faire travailler des agents IA sur des projets, dans des Spaces et sous validation humaine.** Anciennement ACROM, le projet conserve son moteur d’orchestration multi-agents et son architecture.
+**ADÈS est un OS agentique pour faire travailler des agents IA sur des projets, dans des Spaces et sous validation humaine.**
 
 | Projet | Responsabilité |
 |---|---|
@@ -177,6 +177,6 @@ Chaque relevé est inscrit tel qu’il a eu lieu : date, adresse, code, durée, 
 
 Le trigger est publié dans Styx (`lookout.trigger`), annoncé dans la discussion du projet, lisible par TWO, et fermé au retour à la normale. Pas encore construit : erreurs internes du logiciel, campagnes de mailing, vidéos, décision d’Evolution.
 
-## Renommage progressif
+## Options techniques
 
-La marque évolue dans les références publiques et la documentation. Les responsabilités des agents, les interfaces et les modèles existants servent de référence pour le renommage. Les technologies citées illustrent des options à valider avec les limites de responsabilité avant toute modification architecturale.
+Les technologies citées illustrent des options à valider avec les limites de responsabilité avant toute modification architecturale.

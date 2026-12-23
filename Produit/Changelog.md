@@ -12,10 +12,6 @@ Ce qui a changé, en mots d'utilisateur. Le plus récent en haut. Les raisons so
 ### 23 décembre — Terminal en sandbox (prototype)
 - En option, le terminal d'un Space Coding lance chaque commande dans une **sandbox jetable** (Tartaros) : sans accès au réseau sauf les domaines que tu autorises, avec mémoire et durée limitées. Les fichiers modifiés reviennent dans le Space. Désactivé par défaut : voir la [nomenclature](/architecture/nomenclature).
 
-### 22 décembre — ACROM devient ADÈS
-
-La documentation et les libellés de l’interface adoptent le nouveau nom de l’OS agentique. La [nomenclature](/architecture/nomenclature) présente Styx, Charon, Cerberus, Mnemosys, Tartaros et Minos.
-
 ### 20 décembre — Le Space Knowledge et les niveaux FIVE et SIX
 - Chaque nouveau projet a un **Space Knowledge**, un Notion du projet, à la place du Space « Documentation » de type Office. Le menu **Documentation** du projet l'ouvre.
 - **Il se remplit tout seul depuis les autres Spaces**, dès qu'un Space finit un travail ou qu'un fichier passe en stable. Il rassemble leurs harnais, l'historique, le changelog, la charte de marque, le contrat d'interface, et les liens de réseaux et stats des Spaces Communication, rangés par rubrique. Les Spaces protégés en lecture n'y sont jamais.
