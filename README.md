@@ -61,6 +61,8 @@ docker compose up -d   # http://127.0.0.1:3000
 
 Une partie des écrans affiche encore les données factices du prototype. Le détail de ce qui est réel est dans [Fonctionnalités](Produit/Fonctionnalites.md).
 
+Derrière ADÈS, une philosophie : [EnginOps](https://github.com/chahmeldine/Enginops) (concevoir le processus, pas seulement le produit) et son cycle [S.P.I.R.A.L.E](https://github.com/chahmeldine/Spirale-framework) : Specification, Prescription, Iteration, Review, Application, Lookout, Evolution.
+
 ## Documentation
 
 **En ligne : https://acrom-docs.vercel.app**
