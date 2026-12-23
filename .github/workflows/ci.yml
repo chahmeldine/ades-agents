@@ -46,7 +46,7 @@ jobs:
         with:
           node-version: 24   # node:sqlite (démo)
       - if: matrix.app == 'agents' || matrix.app == 'api'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: chmod +x scripts/ci/*.sh && sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
