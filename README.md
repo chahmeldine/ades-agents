@@ -10,7 +10,7 @@ ADÈS possède un moteur d’orchestration qui coordonne les agents, les Spaces 
 
 ![Nuxt](https://img.shields.io/badge/Nuxt_3-7B6EF6) ![TypeScript](https://img.shields.io/badge/TypeScript-7B6EF6) ![FastAPI](https://img.shields.io/badge/FastAPI-7B6EF6) ![LangGraph](https://img.shields.io/badge/LangGraph-7B6EF6) ![SQLite](https://img.shields.io/badge/SQLite-7B6EF6)
 
-[Documentation](https://acrom-docs.vercel.app) · [Installer chez soi](https://acrom-docs.vercel.app/architecture/installer-chez-soi) · [Changelog](https://acrom-docs.vercel.app/produit/changelog)
+[Documentation](https://ades-agents-docs.vercel.app) · [Installer chez soi](https://ades-agents-docs.vercel.app/architecture/installer-chez-soi) · [Changelog](https://ades-agents-docs.vercel.app/produit/changelog)
 
 </div>
 
@@ -65,7 +65,7 @@ Derrière ADÈS, une philosophie : [EnginOps](https://github.com/chahmeldine/Eng
 
 ## Documentation
 
-**En ligne : https://acrom-docs.vercel.app**
+**En ligne : https://ades-agents-docs.vercel.app**
 
 - [Présentation](Spec.md) · [Fonctionnalités](Produit/Fonctionnalites.md) · [Changelog](Produit/Changelog.md)
 - [Architecture](Architecture/Architecture.md) · [Historique des choix](Produit/Historique.md) · [Design](design/Design.system.md)

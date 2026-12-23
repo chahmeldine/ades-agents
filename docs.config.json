@@ -2,7 +2,7 @@
   "name": "ADÈS",
   "description": "L’OS agentique pour faire travailler des agents IA sur vos projets, sous votre validation.",
   "lang": "fr-FR",
-  "siteUrl": "https://acrom-docs.vercel.app",
+  "siteUrl": "https://ades-agents-docs.vercel.app",
   "base": "/",
   "brand": {
     "color": "#7B6EF6",

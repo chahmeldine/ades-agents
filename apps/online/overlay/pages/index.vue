@@ -3,7 +3,7 @@
     <header>
       <a class="brand" href="/"><img src="/favicon.svg" alt="" />ADÈS</a>
       <nav>
-        <a href="https://acrom-docs.vercel.app" target="_blank" rel="noopener">Documentation</a>
+        <a href="https://ades-agents-docs.vercel.app" target="_blank" rel="noopener">Documentation</a>
         <NuxtLink class="btn ghost" to="/connexion">Se connecter</NuxtLink>
       </nav>
     </header>
@@ -13,7 +13,7 @@
         <p>Tu dis ce que tu veux. Les agents s'organisent, produisent, se relisent. Rien d'important ne part sans ton accord.</p>
         <div class="cta">
           <NuxtLink class="btn" to="/connexion?nouveau">Essayer la démo</NuxtLink>
-          <a class="btn ghost" href="https://acrom-docs.vercel.app" target="_blank" rel="noopener">Comment ça marche</a>
+          <a class="btn ghost" href="https://ades-agents-docs.vercel.app" target="_blank" rel="noopener">Comment ça marche</a>
         </div>
         <img class="schema" src="/ades-logique.webp" alt="Un agent ONE, un TWO par projet, un THREE par Space, des FOURTH, des FIVE et des SIX dans chaque Space" width="1920" height="1425" />
       </section>
