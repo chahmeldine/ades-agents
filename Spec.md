@@ -8,8 +8,6 @@ title: "Présentation"
 
 Derrière ADÈS, une philosophie : [EnginOps](https://github.com/chahmeldine/Enginops) (concevoir le processus, pas seulement le produit) et son cycle [S.P.I.R.A.L.E](https://github.com/chahmeldine/Spirale-framework) : Specification, Prescription, Iteration, Review, Application, Lookout, Evolution.
 
-La [nomenclature des composants](/architecture/nomenclature) présente les noms de ses différentes capacités.
-
 Cette documentation est écrite pour être lue par n'importe qui : quelqu'un qui découvre le projet, un recruteur, un développeur ou un agent IA.
 
 ## Toute la logique en une image
@@ -23,9 +21,24 @@ Il suffit de compter les yeux :
 | 1 œil, tout en haut | **ONE** | tous vos projets | le conseiller |
 | 2 yeux, une grande boîte | **TWO** | un projet | le directeur du projet |
 | 3 yeux, une boîte dans la boîte | **THREE** | un Space (code, design, documents…) | le chef de service |
-| 4 yeux, les plus nombreux | **FOURTH** | une tâche précise | la personne qui fait |
+| 4 yeux | **FOURTH** | une tâche précise | la personne qui fait |
+| 5 yeux | **FIVE** | juger un résultat, preuve à l'appui | le contrôleur |
+| 6 yeux | **SIX** | collecter et vérifier, sans modèle d'IA | la machine qui contrôle |
 
 Une **grande boîte** est un projet. Une **petite boîte** est un Space, c'est-à-dire un espace de travail de ce projet. Un agent ne sort pas de sa boîte : c'est ce qui rend le système lisible, et c'est ce qui le rend sûr.
+
+## Les composants
+
+| Nom | Rôle |
+|---|---|
+| **Styx** | Communication |
+| **Charon** | Distribution et orchestration |
+| **Cerberus** | Sécurité et défauts d'autorisation identifiés |
+| **Mnemosys** | Mémoire et connaissances |
+| **Tartaros** | Isolation et restauration |
+| **Minos** | Évaluation et arbitrage |
+
+Le détail de chacun, et ce qui est déjà construit, est dans la [nomenclature des composants](/architecture/nomenclature).
 
 ## Le problème
 
