@@ -16,7 +16,7 @@ RUN npm ci --omit=dev
 FROM node:24-bookworm-slim AS codex
 RUN npm install -g @openai/codex@0.175.0
 
-FROM python:3.12-slim-bookworm
+FROM python:3.15-slim-bookworm
 # git : chaque mission de code travaille sur sa propre branche. apt-get upgrade : applique les correctifs de sécurité
 # publiés depuis la construction de l'image de base (Trivy bloque sinon, voir docs/SECURITY-TESTING.md).
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends git ca-certificates \
