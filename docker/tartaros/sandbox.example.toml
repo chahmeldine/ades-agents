@@ -1,0 +1,29 @@
+# Serveur OpenSandbox 1.3.1 pour Tartaros (prototype).
+#   uvx opensandbox-server@1.3.1 --config docker/tartaros/sandbox.toml
+# Copier ce fichier en sandbox.toml, y mettre une clé (openssl rand -hex 24) et donner la même à ADÈS (ADES_SANDBOX_KEY).
+
+[server]
+host = "127.0.0.1"
+port = 8080
+api_key = ""  # à remplir : sans clé, le serveur ne doit pas tourner
+
+[runtime]
+type = "docker"
+execd_image = "opensandbox/execd:release-1.3.0"
+
+[storage]
+allowed_host_paths = []  # aucune sandbox ne monte un dossier de la machine
+
+[docker]
+network_mode = "bridge"
+drop_capabilities = ["AUDIT_WRITE", "MKNOD", "NET_ADMIN", "NET_RAW", "SYS_ADMIN", "SYS_MODULE", "SYS_PTRACE", "SYS_TIME", "SYS_TTY_CONFIG"]
+no_new_privileges = true
+pids_limit = 512
+
+[ingress]
+mode = "direct"
+
+[egress]
+image = "opensandbox/egress:release-1.3.0"
+mode = "dns+nft"  # « dns » seul laisse passer les connexions directes par adresse IP
+# disable_ipv6 = false  # seulement si le noyau n'a pas IPv6 du tout (/proc/sys/net/ipv6 absent)
