@@ -27,19 +27,6 @@ Il suffit de compter les yeux :
 
 Une **grande boîte** est un projet. Une **petite boîte** est un Space, c'est-à-dire un espace de travail de ce projet. Un agent ne sort pas de sa boîte : c'est ce qui rend le système lisible, et c'est ce qui le rend sûr.
 
-## Les composants
-
-| Nom | Rôle |
-|---|---|
-| **Styx** | Communication |
-| **Charon** | Distribution et orchestration |
-| **Cerberus** | Sécurité et défauts d'autorisation identifiés |
-| **Mnemosys** | Mémoire et connaissances |
-| **Tartaros** | Isolation et restauration |
-| **Minos** | Évaluation et arbitrage |
-
-Le détail de chacun, et ce qui est déjà construit, est dans la [nomenclature des composants](/architecture/nomenclature).
-
 ## Le problème
 
 Un agent IA seul sait produire. Dès qu'il y en a dix sur un vrai projet, quatre questions n'ont plus de réponse.
@@ -49,19 +36,62 @@ Un agent IA seul sait produire. Dès qu'il y en a dix sur un vrai projet, quatre
 - **Qui a relu ?** Un agent qui juge son propre travail se donne raison.
 - **Combien ça coûte ?** Le plus gros modèle finit par renommer des fichiers.
 
-## Notre réponse
+## Comment ADÈS fonctionne
+
+ADÈS Agents est le système agentique ; EnginOps en est la philosophie, S.P.I.R.A.L.E le cadre opérationnel, DreamOrb le terrain d'expérimentation.
+
+Le schéma ci-dessous est la **cible**. Ce qui est construit aujourd'hui est indiqué composant par composant, plus bas.
 
 ```mermaid
 flowchart TD
-  A["Vous décrivez<br/>ce que vous voulez"] --> B["TWO<br/>découpe et confie"]
-  B --> C["THREE<br/>organise dans son Space"]
-  C --> D["FOURTH<br/>produit"]
-  D --> E{"THREE relit"}
-  E -->|"ça ne va pas<br/>2 reprises maximum"| D
-  E -->|"ça va"| F{"Vous validez"}
-  F -->|"non"| B
-  F -->|"oui"| G["Le résultat est gardé,<br/>la mission est dans l'Historique"]
+  U["Vous"] --> ONE["ONE<br/>interface et intention"]
+  ONE --> TWO["TWO<br/>plan du projet"]
+  TWO --> C["Charon<br/>distribution"]
+  C --> THREE["THREE<br/>supervise le Space"]
+  THREE --> FOUR["FOURTH<br/>production candidate"]
+  FOUR --> T["Tartaros<br/>exécution"]
+  T --> M["Minos<br/>review"]
+  M --> EA["Éaque · SIX<br/>tests déterministes"]
+  M --> RH["Rhadamanthe · FIVE<br/>évaluation"]
+  EA --> V{"Verdict"}
+  RH --> V
+  V -->|FAIL| FOUR
+  V -->|INCONCLUSIVE| Q["Preuve ou précision manquante"]
+  Q --> THREE
+  V -->|PASS| H{"Approbation requise ?"}
+  H -->|oui| HUM["Vous validez"]
+  H -->|non| A["Application autorisée"]
+  HUM --> A
+  A --> MEM["Mnemosys<br/>artefact et preuves"]
+  ST["Styx<br/>échanges et événements"] -.-> C
+  SEC["Cerberus<br/>identité, accès, règles"] -.-> T
+  SEC -.-> MEM
 ```
+
+### Les composants
+
+| Composant | Rôle | Aujourd'hui |
+|---|---|---|
+| **Styx** | Les échanges et événements entre agents et Spaces | Présent, interne |
+| **Charon** | La distribution des missions, leur suivi, leurs reprises | Largement présent |
+| **Cerberus** | Qui agit, sur quoi, selon quelles règles | Partiel |
+| **Mnemosys** | Mémoire et connaissances : Projet → Space → Artefact → Fact | Largement présent |
+| **Tartaros** | L'isolation de l'exécution et la restauration | Partiel |
+| **Minos** | L'évaluation et l'arbitrage, preuves à l'appui | Partiel |
+
+Ce sont des responsabilités, pas six services séparés. Détail : [nomenclature](/architecture/nomenclature).
+
+### Une mission suit le cycle S.P.I.R.A.L.E
+
+| Étape | Ce qui se passe | Qui |
+|---|---|---|
+| **Specification** | Formaliser le déclencheur, le contexte et le besoin | ONE, TWO, THREE |
+| **Prescription** | État de départ, état visé, invariants, méthode de preuve | THREE, Mnemosys |
+| **Iteration** | Produire une tentative, pouvoir la reprendre ou l'annuler | FOURTH, Charon, Tartaros |
+| **Review** | Comparer les preuves à la prescription | Minos |
+| **Application** | Corriger, ou appliquer ce qui est validé | THREE, Charon, Cerberus |
+| **Lookout** | Observer le résultat appliqué et les écarts | Styx, indicateurs |
+| **Evolution** | Qualifier le signal et rouvrir un cycle si nécessaire | TWO, THREE, Mnemosys |
 
 ## L'objectif final
 
@@ -109,7 +139,7 @@ Le détail de chacune, avec la manière de vérifier qu'elle marche, est dans [F
 
 ## Où en est le projet
 
-ADÈS est en cours de construction, depuis le 9 décembre 2026. Une première version complète de bout en bout tourne en local (Nuxt, SQLite) ; l'architecture de production (NestJS, FastAPI, Postgres) est commencée. Tout ce qui n'est pas encore fait est écrit « prévu » dans cette documentation.
+ADÈS est en cours de construction, depuis le 9 décembre 2026. Une première version complète de bout en bout tourne en local : interface Nuxt, moteur FastAPI + LangGraph, SQLite. Tout ce qui n'est pas encore fait est écrit « prévu » dans cette documentation.
 
 ## Comment lire cette documentation
 
