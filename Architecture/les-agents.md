@@ -21,19 +21,56 @@ Le nombre d'yeux est le niveau. Les boîtes sont les frontières.
 
 Les noms sont ceux affichés dans l'interface : `TWO-Orbite`, `THREE-Coding`, `FOURTH-Relecteur`.
 
-## Qui fait quoi
+## Les six niveaux
 
-| | ONE | TWO | THREE | FOURTH |
-|---|---|---|---|---|
-| Périmètre | le compte | un projet | un Space | une tâche |
-| Vous lui parlez | oui | oui | oui | **jamais** |
-| Il délègue à | TWO | THREE | FOURTH | personne |
-| Il produit | un Brief, un plan de projet | rien lui-même | rien lui-même | le livrable |
-| Il vérifie | | | **le travail de ses FOURTH** | |
-| Il écrit dans | | | son Space | son Space, via THREE |
-| Poids du modèle | MAX | XL | L | M ou S |
+| | ONE | TWO | THREE | FOURTH | FIVE | SIX |
+|---|---|---|---|---|---|---|
+| Rôle | conseiller | chef du projet | chef du Space | producteur | juge | contrôleur et collecteur |
+| Périmètre | le compte | un projet | un Space | une tâche | les critères d'une tentative | un contrôle ou une collecte |
+| Modèle | MAX | XL | L | M | S | **aucun** : du code |
+| Vous lui parlez | oui | oui | oui | jamais | jamais | jamais |
+| Il délègue à | TWO | THREE | FOURTH | personne | personne | personne |
+| Il écrit | un plan de projet | un plan d'étapes | un contrat de mission | les fichiers du Space | son verdict | son relevé, des brouillons de Knowledge |
 
-**La hiérarchie, c'est le poids du modèle.** Décider demande un gros modèle, renommer dix fichiers non. Un agent ne passe jamais de lui-même à un modèle plus cher que le sien.
+**La hiérarchie, c'est le poids du modèle.** Décider demande un gros modèle, vérifier qu'un fichier existe n'en demande aucun. Un agent ne passe jamais de lui-même à un modèle plus cher que le sien.
+
+### ONE — l'intention
+Il voit tous les projets du compte, conseille et construit : créer ou importer un projet. Il n'exécute pas le travail d'un Space.
+
+### TWO — le plan
+Il découpe la demande en étapes et dit ce que chaque étape doit recevoir des autres Spaces. L'ordre, les attentes et les reprises sont tenus par le code de l'orchestrateur, pas par le modèle.
+
+### THREE — la supervision
+Il comprend le besoin dans son Space, pose la question qui manque, puis fixe le **contrat de mission** avant toute production : état de départ, état visé, invariants, critères. FOURTH ne peut pas le modifier. Après la production, THREE relit sans outil d'écriture.
+
+### FOURTH — la production
+Il produit le candidat dans le dossier de son Space. S'il lui manque une information, il la remonte à THREE, qui vous la demande.
+
+### FIVE — le jugement (Rhadamanthe)
+Un agent distinct de celui qui produit et de celui qui supervise, sans outil d'écriture. Il juge les critères qu'aucune mesure ne peut trancher, et **doit citer sa preuve**. Sans preuve, le verdict est `INCONCLUSIVE`.
+
+### SIX — la mesure, sans modèle (Éaque)
+Même entrée, même résultat. Il contrôle `exists`, `json`, `contains`, `absent`, `max_bytes`, et pour les invariants `unchanged` et `fact`. Un échec de SIX suffit à refuser : aucun juge ne peut le contredire. Un SIX rassemble aussi les connaissances du Space Knowledge, avec THREE-Knowledge pour vérificateur.
+
+**Cerberus** est prévu comme trois SIX (Identity, Access, Policy). Aujourd'hui ces contrôles sont du code (comptes, protections, validations), pas trois agents distincts.
+
+## Comment un travail est jugé
+
+```mermaid
+flowchart TD
+  P["THREE<br/>fixe le contrat"] --> B["SIX<br/>état de départ et invariants"]
+  B -->|faux| P
+  B -->|vrai| F["FOURTH<br/>produit"]
+  F --> S["SIX<br/>mesures"]
+  S --> T["THREE<br/>relit"]
+  T --> J["FIVE<br/>critères sans mesure"]
+  J --> V{"Verdict : le pire l'emporte"}
+  V -->|FAIL| F
+  V -->|INCONCLUSIVE| Q["Question à la personne"]
+  V -->|PASS| A["Stable, ou votre validation"]
+```
+
+Chaque tentative garde sa preuve : le verdict, le résultat critère par critère et l'empreinte de chaque fichier jugé. Si une mesure de SIX échoue, THREE et FIVE ne sont pas appelés.
 
 ## Une demande, de bout en bout
 

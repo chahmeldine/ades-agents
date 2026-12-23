@@ -6,7 +6,7 @@ title: "Présentation"
 
 **ADÈS est un OS agentique.** Vous décrivez un projet, son moteur d’orchestration coordonne les agents IA dans leurs Spaces et vous validez les décisions importantes. Vous l’installez chez vous, avec vos modèles et vos clés.
 
-Derrière ADÈS, une philosophie : [EnginOps](https://github.com/chahmeldine/Enginops) (concevoir le processus, pas seulement le produit) et son cycle [S.P.I.R.A.L.E](https://github.com/chahmeldine/Spirale-framework) : Specification, Prescription, Iteration, Review, Application, Lookout, Evolution.
+Derrière ADÈS, une philosophie : **[EnginOps](/architecture/enginops-spirale)**, concevoir le processus et pas seulement le produit, et son cycle **S.P.I.R.A.L.E** : Specification, Prescription, Iteration, Review, Application, Lookout, Evolution. Ses principes : comprendre avant d'exécuter, rendre le changement explicite, progresser sans régresser, pouvoir recommencer et revenir, prouver avant d'approuver, automatiser en restant responsable, observer pour s'adapter.
 
 Cette documentation est écrite pour être lue par n'importe qui : quelqu'un qui découvre le projet, un recruteur, un développeur ou un agent IA.
 
@@ -40,7 +40,7 @@ Un agent IA seul sait produire. Dès qu'il y en a dix sur un vrai projet, quatre
 
 ADÈS Agents est le système agentique ; EnginOps en est la philosophie, S.P.I.R.A.L.E le cadre opérationnel, DreamOrb le terrain d'expérimentation.
 
-Le schéma ci-dessous est la **cible**. Ce qui est construit aujourd'hui est indiqué composant par composant, plus bas.
+Le schéma ci-dessous est la **cible**. Ce qui est construit aujourd'hui est indiqué composant par composant, plus bas. Le rôle des six niveaux est détaillé dans [Les agents](/architecture/les-agents).
 
 ```mermaid
 flowchart TD
@@ -72,12 +72,12 @@ flowchart TD
 
 | Composant | Rôle | Aujourd'hui |
 |---|---|---|
-| **Styx** | Les échanges et événements entre agents et Spaces | Présent, interne |
-| **Charon** | La distribution des missions, leur suivi, leurs reprises | Largement présent |
-| **Cerberus** | Qui agit, sur quoi, selon quelles règles | Partiel |
-| **Mnemosys** | Mémoire et connaissances : Projet → Space → Artefact → Fact | Largement présent |
-| **Tartaros** | L'isolation de l'exécution et la restauration | Partiel |
-| **Minos** | L'évaluation et l'arbitrage, preuves à l'appui | Partiel |
+| **Styx** | Les échanges et événements entre agents et Spaces | Construit, interne à la base |
+| **Charon** | La distribution des missions, leur suivi, leurs reprises | Construit dans l'orchestrateur, avec reprise après arrêt ; pas de service séparé |
+| **Cerberus** | Qui agit, sur quoi, selon quelles règles | Comptes et protections construits ; Identity, Access et Policy pas encore formalisés en trois SIX |
+| **Mnemosys** | Mémoire et connaissances : Projet → Space → Artefact → Fact | Construit ; recherche Qdrant et Meilisearch à vérifier de bout en bout |
+| **Tartaros** | L'isolation de l'exécution et la restauration | Conteneur par compte ou équipe, restauration ; sandbox en prototype sur le terminal Coding |
+| **Minos** | L'évaluation et l'arbitrage, preuves à l'appui | Construit : contrat, SIX, FIVE, trois verdicts, preuves par tentative |
 
 Ce sont des responsabilités, pas six services séparés. Détail : [nomenclature](/architecture/nomenclature).
 
@@ -90,8 +90,8 @@ Ce sont des responsabilités, pas six services séparés. Détail : [nomenclatur
 | **Iteration** | Produire une tentative, pouvoir la reprendre ou l'annuler | FOURTH, Charon, Tartaros |
 | **Review** | Comparer les preuves à la prescription | Minos |
 | **Application** | Corriger, ou appliquer ce qui est validé | THREE, Charon, Cerberus |
-| **Lookout** | Observer le résultat appliqué et les écarts | Styx, indicateurs |
-| **Evolution** | Qualifier le signal et rouvrir un cycle si nécessaire | TWO, THREE, Mnemosys |
+| **Lookout** | Observer le résultat appliqué et les écarts | Lookout, qui remonte les triggers par Styx |
+| **Evolution** | Qualifier le signal et rouvrir un cycle si nécessaire | Vous, avec TWO ; la décision par un agent n'est pas construite |
 
 ## L'objectif final
 
