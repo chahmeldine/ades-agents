@@ -16,7 +16,7 @@
     "@tiptap/extension-image": "^3.35.2",
     "@tiptap/extension-table": "^3.35.2",
     "@tiptap/pm": "^3.35.2",
-    "@tiptap/starter-kit": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.3",
     "@tiptap/vue-3": "^3.35.2",
     "better-auth": "^1.4.0",
     "better-sqlite3": "^13.2.0",
