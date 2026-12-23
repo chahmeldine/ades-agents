@@ -24,7 +24,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - run: chmod +x scripts/ci/*.sh && sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
       - run: scripts/ci/step.sh commits scripts/ci/check-commits.sh
@@ -40,7 +40,7 @@ jobs:
       matrix:
         app: [demo, backend, web, agents, api] # à garder aligné avec CI_APPS dans scripts/ci/ci.conf
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with:
@@ -73,7 +73,7 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - id: has
         run: |
@@ -102,7 +102,7 @@ jobs:
     env:
       PUSH_BEFORE: ${{ github.event.before }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
