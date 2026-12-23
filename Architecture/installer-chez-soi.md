@@ -6,7 +6,15 @@ order: 1
 
 # Installer ADÈS chez soi
 
-Il faut Docker, et rien d'autre.
+Il faut Docker et git. Une seule commande (macOS, Linux, ou Windows avec WSL) :
+
+```sh
+curl -fsSL https://ades-agents-docs.vercel.app/install.sh | sh
+```
+
+Elle télécharge ADÈS dans `~/ades`, le construit et le démarre. La relancer met à jour. [Lire le script](https://ades-agents-docs.vercel.app/install.sh) avant de l'exécuter est une bonne habitude. Le dépôt est privé pour l'instant : il faut y avoir accès (`gh auth login`).
+
+À la main, la même chose :
 
 ```sh
 git clone https://github.com/chahmeldine/ades-agents.git

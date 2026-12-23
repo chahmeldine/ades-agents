@@ -6,6 +6,8 @@
 
 **L’OS agentique pour faire travailler des agents IA sur tes projets, sous ta validation.**
 
+*Concevoir le processus, pas seulement le produit.*
+
 ADÈS possède un moteur d’orchestration qui coordonne les agents, les Spaces et les missions.
 
 ![Nuxt](https://img.shields.io/badge/Nuxt_3-7B6EF6) ![TypeScript](https://img.shields.io/badge/TypeScript-7B6EF6) ![FastAPI](https://img.shields.io/badge/FastAPI-7B6EF6) ![LangGraph](https://img.shields.io/badge/LangGraph-7B6EF6) ![SQLite](https://img.shields.io/badge/SQLite-7B6EF6)
@@ -16,14 +18,90 @@ ADÈS possède un moteur d’orchestration qui coordonne les agents, les Spaces 
 
 ![Les projets dans ADÈS](docs/captures/projets.jpg)
 
-## Le problème
+## Installer en une commande
 
-Faire travailler des agents IA sur un vrai projet pose vite trois questions : qui a fait quoi, combien ça a coûté, et qu'est-ce qu'ils ont le droit de toucher. ADÈS répond par une organisation d'entreprise :
+```sh
+curl -fsSL https://ades-agents-docs.vercel.app/install.sh | sh
+```
 
-- une **hiérarchie d'agents** (ONE conseille, TWO dirige un projet, THREE dirige un Space, FOURTH exécute) ;
-- des **missions tracées** : agent, modèle, outils appelés, tokens, durée ;
-- une **validation** par un agent distinct du producteur, puis par l'humain ;
-- un **coffre** : un agent reçoit un droit d'usage d'un secret, jamais sa valeur.
+Il faut Docker et git (macOS, Linux, Windows avec WSL). La commande installe ADÈS dans `~/ades` et l'ouvre sur `http://127.0.0.1:3000` ; la relancer met à jour. Le dépôt est privé pour l'instant : il faut y avoir accès (`gh auth login`). [Lire le script](install.sh) · [Réglages et serveur](Architecture/installer-chez-soi.md)
+
+## ADÈS, c'est quoi
+
+Tu décris un projet ; des agents le découpent en Spaces, produisent, se relisent ; tu valides. Un agent seul sait produire. À dix sur un vrai projet, il faut savoir qui a fait quoi, qui a le droit de toucher à quoi, qui a relu et combien ça coûte. ADÈS répond par une organisation et par un processus.
+
+## La philosophie : EnginOps et S.P.I.R.A.L.E
+
+[EnginOps](https://github.com/chahmeldine/Enginops) conçoit le processus qui produit, valide et maintient le livrable. [S.P.I.R.A.L.E](https://github.com/chahmeldine/Spirale-framework) est son cycle. ADÈS est le système agentique qui l'exécute.
+
+**S**pecification → **P**rescription → **I**teration → **R**eview → **A**pplication → **L**ookout → **E**volution
+
+Sept principes : comprendre avant d'exécuter, rendre le changement explicite, progresser sans régresser, pouvoir recommencer et revenir, prouver avant d'approuver, automatiser en restant responsable, observer pour s'adapter. Détail : [EnginOps dans ADÈS](Architecture/enginops-spirale.md).
+
+## Les six agents
+
+![ONE en haut, un TWO par projet, un THREE par Space, dans chaque Space des FOURTH, des FIVE et des SIX](Architecture/assets/ades-logique.webp)
+
+| Agent | Rôle | Périmètre | Modèle |
+|---|---|---|---|
+| **ONE** | conseille, crée les projets | le compte | MAX |
+| **TWO** | planifie et distribue | un projet | XL |
+| **THREE** | fixe le contrat de mission et supervise | un Space | L |
+| **FOURTH** | produit | une tâche | M |
+| **FIVE** | juge, preuve à l'appui | les critères sans mesure | S |
+| **SIX** | mesure et collecte | un contrôle | aucun : du code |
+
+Le nombre d'yeux sur l'image est le niveau. Détail : [Les agents](Architecture/les-agents.md).
+
+## Une mission, de bout en bout
+
+Schéma **cible** ; ce qui est construit est dans le tableau suivant.
+
+```mermaid
+flowchart TD
+  U["Vous"] --> ONE["ONE<br/>interface et intention"]
+  ONE --> TWO["TWO<br/>plan du projet"]
+  TWO --> C["Charon<br/>distribution"]
+  C --> THREE["THREE<br/>supervise le Space"]
+  THREE --> FOUR["FOURTH<br/>production candidate"]
+  FOUR --> T["Tartaros<br/>exécution"]
+  T --> M["Minos<br/>review"]
+  M --> EA["Éaque · SIX<br/>tests déterministes"]
+  M --> RH["Rhadamanthe · FIVE<br/>évaluation"]
+  EA --> V{"Verdict"}
+  RH --> V
+  V -->|FAIL| FOUR
+  V -->|INCONCLUSIVE| Q["Preuve ou précision manquante"]
+  Q --> THREE
+  V -->|PASS| H{"Approbation requise ?"}
+  H -->|oui| HUM["Vous validez"]
+  H -->|non| A["Application autorisée"]
+  HUM --> A
+  A --> MEM["Mnemosys<br/>artefact et preuves"]
+  ST["Styx<br/>échanges et événements"] -.-> C
+  SEC["Cerberus<br/>identité, accès, règles"] -.-> T
+  SEC -.-> MEM
+```
+
+## Les composants
+
+| Composant | Rôle | Aujourd'hui |
+|---|---|---|
+| **Styx** | Les échanges et événements entre agents et Spaces | Construit, interne à la base |
+| **Charon** | La distribution des missions, leur suivi, leurs reprises | Construit dans l'orchestrateur, avec reprise après arrêt ; pas de service séparé |
+| **Cerberus** | Qui agit, sur quoi, selon quelles règles | Comptes et protections construits ; Identity, Access et Policy pas encore formalisés en trois SIX |
+| **Mnemosys** | Mémoire et connaissances : Projet → Space → Artefact → Fact | Construit ; recherche Qdrant et Meilisearch à vérifier de bout en bout |
+| **Tartaros** | L'isolation de l'exécution et la restauration | Conteneur par compte ou équipe, restauration ; sandbox en prototype sur le terminal Coding |
+| **Minos** | L'évaluation et l'arbitrage, preuves à l'appui | Construit : contrat, SIX, FIVE, trois verdicts, preuves par tentative |
+
+Détail : [nomenclature](Architecture/nomenclature.md).
+
+## Ce qui n'est pas encore fait
+
+- **Evolution** : aucun agent ne décide encore de la suite d'un signal remonté par Lookout.
+- **Cerberus** : Identity, Access et Policy ne sont pas encore trois agents SIX.
+- **Tartaros** : FOURTH écrit directement dans le dossier du Space ; seul le terminal a une sandbox.
+- Une partie des écrans affiche encore les données factices du prototype ([détail](Produit/Fonctionnalites.md)).
 
 ## En images
 
@@ -31,51 +109,17 @@ Faire travailler des agents IA sur un vrai projet pose vite trois questions : qu
 |---|---|
 | ![Spaces d'un projet](docs/captures/spaces.jpg) | ![Historique des missions](docs/captures/historique.jpg) |
 
-## Architecture
-
-```mermaid
-flowchart TD
-    U[Personne] --> ONE[ONE · conseille, crée les projets]
-    ONE --> TWO[TWO · chef du projet]
-    TWO --> T1[THREE · Space Coding]
-    TWO --> T2[THREE · Space Design]
-    TWO --> T3[THREE · Space Documentation]
-    T1 --> F[FOURTH · exécutants]
-    F --> V[Vérification par un autre agent]
-    V --> H[Validation humaine]
-    T1 -. droit d'usage .-> B[Broker du Vault]
-```
-
-## Lancer ADÈS 
-
-Il faut Docker, rien d'autre. En local ou sur un VPS, c'est la même commande :
-
-```sh
-docker compose up -d   # http://127.0.0.1:3000
-```
-
-- [Comment ça marche](Architecture/comment-ca-marche.md) : l'architecture, les agents, les Spaces, le Vault, et ce qui reste à faire
-- [Nomenclature des composants](Architecture/nomenclature.md)
-- [Installer chez soi](Architecture/installer-chez-soi.md) : réglages, serveur, développement sans Docker
-
-
-Une partie des écrans affiche encore les données factices du prototype. Le détail de ce qui est réel est dans [Fonctionnalités](Produit/Fonctionnalites.md).
-
-Derrière ADÈS, une philosophie : [EnginOps](https://github.com/chahmeldine/Enginops) (concevoir le processus, pas seulement le produit) et son cycle [S.P.I.R.A.L.E](https://github.com/chahmeldine/Spirale-framework) : Specification, Prescription, Iteration, Review, Application, Lookout, Evolution.
-
 ## Documentation
 
 **En ligne : https://ades-agents-docs.vercel.app**
 
 - [Présentation](Spec.md) · [Fonctionnalités](Produit/Fonctionnalites.md) · [Changelog](Produit/Changelog.md)
-- [Architecture](Architecture/Architecture.md) · [Historique des choix](Produit/Historique.md) · [Design](design/Design.system.md)
+- [Comment ça marche](Architecture/comment-ca-marche.md) · [Architecture](Architecture/Architecture.md) · [Historique des choix](Produit/Historique.md) · [Design](design/Design.system.md)
 - [Tests et CI](Architecture/tests.md)
 
-La même documentation se lit en site (VitePress) :
+## Développer
 
-```sh
-node .docsite/scripts/docs.mjs dev
-```
+Python 3.12 et Node 24, sans Docker : [la marche à suivre](Architecture/installer-chez-soi.md#pour-developper-sans-docker). Les tests du moteur : `pytest` dans `apps/api`.
 
 ## Qualité
 

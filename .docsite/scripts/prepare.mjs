@@ -71,6 +71,8 @@ export function prepare() {
     if (fs.existsSync(assets)) fs.cpSync(assets, path.join(docs, sec.out, 'assets'), { recursive: true });
   }
 
+  copyIfExists('install.sh', path.join(pub, 'install.sh')); // l'installation en une commande
+
   const brand = { ...cfg.brand };
   for (const k of ['logo', 'icon']) {
     if (!brand[k]) continue;
