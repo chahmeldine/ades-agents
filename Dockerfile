@@ -1,5 +1,5 @@
 # Une seule image pour Acrom en auto-hébergé : la porte d'entrée, le lanceur et l'app (FastAPI + interface Nuxt).
-FROM node:24-bookworm-slim AS web
+FROM node:26-bookworm-slim AS web
 WORKDIR /app/apps/demo
 COPY apps/demo/package.json apps/demo/package-lock.json ./
 RUN npm ci
@@ -7,13 +7,13 @@ COPY design /app/design
 COPY apps/demo ./
 RUN npx nuxt generate
 
-FROM node:24-bookworm-slim AS gate
+FROM node:26-bookworm-slim AS gate
 WORKDIR /app/docker/gateway
 COPY docker/gateway/package.json docker/gateway/package-lock.json ./
 RUN npm ci --omit=dev
 
 # Codex : le programme d'OpenAI qui fait marcher l'abonnement ChatGPT.
-FROM node:24-bookworm-slim AS codex
+FROM node:26-bookworm-slim AS codex
 RUN npm install -g @openai/codex@0.175.0
 
 FROM python:3.12-slim-bookworm
