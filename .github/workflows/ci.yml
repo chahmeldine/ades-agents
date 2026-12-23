@@ -29,7 +29,7 @@ jobs:
       - run: chmod +x scripts/ci/*.sh && sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
       - run: scripts/ci/step.sh commits scripts/ci/check-commits.sh
       - run: scripts/ci/step.sh guard-tests scripts/ci/guard-tests.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: reports-commits, path: reports/, retention-days: 30, if-no-files-found: ignore }
 
@@ -66,7 +66,7 @@ jobs:
       - name: Résultats des tests dans le résumé du run
         if: always()
         run: node scripts/ci/test-summary.mjs ${{ matrix.app }} >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: "reports-${{ matrix.app }}", path: reports/, retention-days: 30, if-no-files-found: ignore }
 
@@ -88,7 +88,7 @@ jobs:
         working-directory: apps/web
       - if: steps.has.outputs.run == 'true'
         run: scripts/ci/step.sh web-e2e scripts/ci/test-app.sh web e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && steps.has.outputs.run == 'true'
         with: { name: reports-e2e, path: reports/, retention-days: 30, if-no-files-found: ignore }
 
