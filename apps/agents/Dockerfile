@@ -1,5 +1,5 @@
 # Service FastAPI d'Acrom. Les modèles d'embeddings sont dans l'image : rien à télécharger au premier message.
-FROM python:3.12-slim
+FROM python:3.15-slim
 WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
