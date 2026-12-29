@@ -1,6 +1,6 @@
 //! Les routes des Spaces, des fichiers et de la discussion. Mêmes adresses et mêmes réponses que `main.py`.
 
-use crate::{agents::{self, Turn}, artefacts::HUMAN, db::{text as text_of, Row}, error::{refused, Error, Result}, files::{self, Files}, llm, one, Shared};
+use crate::{agents::{self, Turn}, artefacts::HUMAN, db::{text as text_of, Row}, error::{refused, Error, Result}, files::{self, Files}, llm, one, onebot, Shared};
 use axum::{
     body::Body,
     extract::{FromRequest, Multipart, Query, Request, State},
@@ -941,6 +941,65 @@ async fn post_transcribe(headers: HeaderMap, body: axum::body::Bytes) -> Result<
     work(move || Ok(Json(json!({ "text": crate::voice::transcribe(body.to_vec(), &mime)? })))).await
 }
 
+async fn get_onebot(State(app): State<Shared>, Query(q): Query<Project>) -> Result<Json<Value>> {
+    Ok(Json(json!({ "mode": onebot::mode_of(&app)?, "pending": onebot::pending(&app, &q.project)?, "messages": onebot::history(&app, &q.project)? })))
+}
+
+#[derive(Deserialize)]
+struct ModeIn {
+    project: String,
+    #[serde(default)]
+    mode: Option<String>,
+}
+
+/// Activer, changer ou couper le mode : seulement la personne, depuis la page. Sans mode, c'est l'arrêt d'urgence.
+async fn post_mode(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<ModeIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    id_like(&d.project, true)?;
+    work(move || Ok(Json(match &d.mode { Some(m) => onebot::activate(&app, &d.project, m)?, None => onebot::stop(&app)? }))).await
+}
+
+#[derive(Deserialize)]
+struct SayIn {
+    #[serde(flatten)]
+    chosen: Chosen,
+    project: String,
+    #[serde(rename = "projectName")]
+    project_name: String,
+    spaces: Vec<ChatSpace>,
+    text: String,
+}
+
+async fn post_say(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<SayIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    let model = d.chosen.picked()?;
+    id_like(&d.project, true)?;
+    bounded(&d.project_name, 60)?;
+    bounded(&d.text, 4000)?;
+    if d.text.is_empty() || d.spaces.len() > 60 {
+        return Err(refused("Requête invalide"));
+    }
+    work(move || {
+        for s in &d.spaces {
+            app.files().ensure_space(&json!({ "project": d.project, "projectName": d.project_name, "space": s.key, "spaceName": s.name, "type": s.r#type, "specs": s.specs }))?;
+        }
+        let spaces = d.spaces.into_iter().map(|s| agents::Space { key: s.key, name: s.name, r#type: s.r#type, specs: s.specs, agent: s.agent, protect: (false, false) }).collect();
+        Ok(Json(onebot::converse(&app, &d.project, &d.project_name, spaces, &d.text, model)?))
+    }).await
+}
+
+#[derive(Deserialize)]
+struct ValidateIn {
+    id: String,
+    ok: bool,
+}
+
+async fn post_validate(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<ValidateIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    id_like(&d.id, true)?;
+    work(move || Ok(Json(onebot::resolve(&app, &d.id, d.ok)?))).await
+}
+
 pub fn routes() -> Router<Shared> {
     Router::new()
         .route("/api/health", get(health))
@@ -976,6 +1035,10 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/restore", post(post_restore))
         .route("/api/ui/voice", get(get_voice))
         .route("/api/ui/voice/transcribe", post(post_transcribe).layer(axum::extract::DefaultBodyLimit::max(26_000_000)))
+        .route("/api/ui/onebot", get(get_onebot))
+        .route("/api/ui/onebot/mode", post(post_mode))
+        .route("/api/ui/onebot/say", post(post_say))
+        .route("/api/ui/onebot/validate", post(post_validate))
         .route("/api/ui/one", post(post_one))
         .route("/api/ui/create", post(post_create))
         .route("/api/ui/brief", post(post_brief))

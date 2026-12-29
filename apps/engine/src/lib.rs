@@ -14,6 +14,7 @@ mod history;
 mod llm;
 mod memory;
 mod one;
+mod onebot;
 mod protection;
 mod refs;
 mod store;

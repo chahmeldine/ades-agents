@@ -232,3 +232,30 @@ fn un_point_se_restaure() {
     app.restore_snapshot("p1", done["before"].as_str().unwrap(), "Toi", Some("s1"), "").unwrap();
     assert_eq!(fs::read_to_string(folder.join("note.md")).unwrap(), "apres");
 }
+
+/// OneBot ne supprime rien sans la validation de la personne, et ne vise que ce qui est dans sa carte.
+#[cfg(unix)]
+#[test]
+fn onebot_attend_la_personne() {
+    use std::os::unix::fs::PermissionsExt;
+    let d = temp("onebot");
+    let bin = d.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    let answer = serde_json::json!({ "result": "{\"cmd\":\"trash\",\"target\":\"file:s1:note.md\"}\n{\"cmd\":\"read\",\"target\":\"file:s1:absent.md\"}\n{\"say\":\"Je te laisse valider.\"}" });
+    fs::write(d.join("answer.json"), answer.to_string()).unwrap();
+    fs::write(bin.join("claude"), format!("#!/bin/sh\ncat > /dev/null\ncat '{}'\n", d.join("answer.json").display())).unwrap();
+    fs::set_permissions(bin.join("claude"), fs::Permissions::from_mode(0o755)).unwrap();
+    fs::write(d.join("subscriptions.json"), r#"{"allowed":["claude"]}"#).unwrap();
+    let path = std::env::join_paths([bin, "/bin".into(), "/usr/bin".into()]).unwrap();
+    let app = std::sync::Arc::new(App::new(d.clone(), d.join("workspace"), path).unwrap());
+    let space = crate::agents::Space { key: "s1".into(), name: "Notes".into(), r#type: "Office".into(), ..Default::default() };
+    let folder = app.files().space_dir("p1", "s1").unwrap();
+    app.files().save(&folder, "note.md", b"a garder").unwrap();
+    crate::onebot::activate(&app, "p1", "act").unwrap();
+    let out = crate::onebot::converse(&app, "p1", "Essai", vec![space], "supprime la note", None).unwrap();
+    assert_eq!(out["results"][0]["status"], "pending", "{out}");
+    assert_eq!(out["results"][1]["status"], "refused", "{out}");
+    assert!(folder.join("note.md").exists());
+    crate::onebot::resolve(&app, out["pending"][0]["id"].as_str().unwrap(), true).unwrap();
+    assert!(!folder.join("note.md").exists());
+}

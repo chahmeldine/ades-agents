@@ -163,7 +163,7 @@ impl App {
         self.db.run("insert into chat(project_id,ts,role,kind,text) values(?,?,?,?,?)", params![key, now(), role, kind, message])
     }
 
-    fn event(&self, mission: &str, event: &str, by: &str, reason: Option<&str>) -> Result<()> {
+    pub(crate) fn event(&self, mission: &str, event: &str, by: &str, reason: Option<&str>) -> Result<()> {
         self.db.run("insert into mission_events(mission_id,ts,event,by_agent,reason) values(?,?,?,?,?)", params![mission, now(), event, by, reason])
     }
 

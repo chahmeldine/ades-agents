@@ -79,6 +79,7 @@ def scenario(c: httpx.Client, source: str) -> list:
         do("GET", f"/api/ui/memory?project={project}")
     do("POST", "/api/ui/memory?project=p1", json={"id": "mem_inconnu", "action": "approve"}, headers={"origin": str(c.base_url).rstrip("/")})
     points(c, do)
+    onebot(c, do)
     return seen
 
 
@@ -93,6 +94,18 @@ def points(c: httpx.Client, do) -> None:
     do("POST", "/api/ui/restore", json={"project": "p1", "id": "pt_inconnu"}, headers=origin)
     do("POST", "/api/skills/save", json={"url": "https://exemple.org/a/b", "content": "---\nname: essai\ndescription: pour voir\n---\nTexte."})
     do("POST", "/api/skills/save", json={"url": "https://github.com/org/depot", "content": "---\nname: Mon Essai !\ndescription: pour voir\n---\nTexte."})
+
+
+def onebot(c: httpx.Client, do) -> None:
+    origin = {"origin": str(c.base_url).rstrip("/")}
+    spaces = [{"key": "s1", "name": "Notes", "type": "Office", "specs": ""}]
+    say = {"project": "p1", "projectName": "Essai", "spaces": spaces, "text": "bonjour"}
+    do("GET", "/api/ui/onebot?project=p1")
+    do("POST", "/api/ui/onebot/say", json=say, headers=origin)
+    do("POST", "/api/ui/onebot/mode", json={"project": "p1", "mode": "guide"}, headers=origin)
+    do("POST", "/api/ui/onebot/mode", json={"project": "p1"}, headers=origin)
+    do("POST", "/api/ui/onebot/validate", json={"id": "ob_inconnu", "ok": True}, headers=origin)
+    do("GET", "/api/ui/onebot?project=p1")
 
 
 def store(c: httpx.Client, do) -> None:
