@@ -1,6 +1,7 @@
 //! Les routes des Spaces, des fichiers et de la discussion. Mêmes adresses et mêmes réponses que `main.py`.
 
 use crate::{agents::{self, Turn}, artefacts::HUMAN, db::{text as text_of, Row}, error::{refused, Error, Result}, files::{self, Files}, llm, one, onebot, Shared};
+use axum::response::Redirect;
 use axum::{
     body::Body,
     extract::{FromRequest, Multipart, Query, Request, State},
@@ -1032,7 +1033,19 @@ fn live(app: &Shared, project: &str, space: &str, path: &str, sandbox: &'static 
 
 const PREVIEW: &str = "sandbox allow-scripts allow-forms allow-modals";
 
-async fn preview(State(app): State<Shared>, axum::extract::Path((project, space, path)): axum::extract::Path<(String, String, String)>) -> Result<Response> {
+async fn preview(State(app): State<Shared>, axum::extract::Path((project, space, path)): axum::extract::Path<(String, String, String)>, uri: axum::http::Uri) -> Result<Response> {
+    if app.protected() {
+        // Même chemin (déjà encodé), sous une adresse secrète.
+        let prefix = "/api/ui/preview/";
+        let rest = uri.path().strip_prefix(prefix).and_then(|r| r.splitn(3, '/').nth(2)).unwrap_or_default();
+        let token = app.preview_address(&project, &space)?;
+        return Ok(Redirect::temporary(&format!("/apercu/{token}/{rest}")).into_response());
+    }
+    live(&app, &project, &space, if path.is_empty() { "index.html" } else { &path }, PREVIEW)
+}
+
+async fn apercu(State(app): State<Shared>, axum::extract::Path((token, path)): axum::extract::Path<(String, String)>) -> Result<Response> {
+    let (project, space) = app.previewed(&token).ok_or_else(|| refused("Aperçu fermé"))?;
     live(&app, &project, &space, if path.is_empty() { "index.html" } else { &path }, PREVIEW)
 }
 
@@ -1359,6 +1372,8 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/onebot/mode", post(post_mode))
         .route("/api/ui/onebot/say", post(post_say))
         .route("/api/ui/onebot/validate", post(post_validate))
+        .route("/apercu/{token}/", get(|s: State<Shared>, axum::extract::Path(t): axum::extract::Path<String>| apercu(s, axum::extract::Path((t, String::new())))))
+        .route("/apercu/{token}/{*path}", get(apercu))
         .route("/api/ui/preview/{project}/{space}/{*path}", get(preview))
         .route("/api/ui/rendered", get(rendered))
         .route("/api/ui/asset", get(asset))

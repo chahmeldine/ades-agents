@@ -18,10 +18,12 @@ fn main() {
             let data = app.path().app_data_dir()?.join("data");
             // Les dossiers des projets, là où le moteur Python les met aussi : ~/Acrom.
             let workspace = app.path().home_dir()?.join("Acrom");
-            let engine = App::new(data, workspace, user_path())?;
+            let mut engine = App::new(data, workspace, user_path())?;
+            let key = ades_engine::secret()?;
+            engine.protect(key.clone());
             let (address, serving) = tauri::async_runtime::block_on(ades_engine::serve(engine, PORT))?;
             tauri::async_runtime::spawn(serving);
-            let url = format!("http://{address}/").parse()?;
+            let url = format!("http://{address}/ouvrir/{key}").parse()?;
             let home = format!("http://{address}/");
             // La page n'a aucun accès aux fonctions natives : elle ne parle qu'à l'API locale.
             // La fenêtre n'affiche qu'ADÈS : un lien vers l'extérieur s'ouvre dans le navigateur de la personne.

@@ -289,3 +289,33 @@ fn word_et_terminal() {
         assert_eq!(shown["cwd"], "");
     }
 }
+
+#[tokio::test]
+async fn sans_la_cle_de_la_fenetre_rien_ne_repond() {
+    let d = temp("cle");
+    let mut engine = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    engine.protect("cle-de-la-fenetre".into());
+    std::fs::create_dir_all(d.join("workspace/p1/coding")).ok();
+    let server = router(engine);
+    let ask = |uri: &str, cookie: Option<&str>| {
+        let mut req = Request::builder().uri(uri).header("host", "127.0.0.1:47300");
+        if let Some(c) = cookie {
+            req = req.header("cookie", c);
+        }
+        server.clone().oneshot(req.body(Body::empty()).unwrap())
+    };
+    for uri in ["/", "/api/ui/projects", "/api/ui/term?project=p1&space=coding", "/ouvrir/autre"] {
+        assert_eq!(ask(uri, None).await.unwrap().status(), StatusCode::FORBIDDEN, "{uri}");
+    }
+    assert_eq!(ask("/api/ui/projects", Some("ades=autre")).await.unwrap().status(), StatusCode::FORBIDDEN);
+    assert_eq!(ask("/api/ui/projects", Some("x=1; ades=cle-de-la-fenetre")).await.unwrap().status(), StatusCode::OK);
+    let opened = ask("/ouvrir/cle-de-la-fenetre", None).await.unwrap();
+    assert_eq!(opened.status(), StatusCode::TEMPORARY_REDIRECT);
+    assert!(opened.headers()["set-cookie"].to_str().unwrap().contains("HttpOnly; SameSite=Strict"));
+    // Un aperçu passe par une adresse secrète, que ses images et ses styles peuvent suivre sans cookie.
+    let moved = ask("/api/ui/preview/p1/coding/a%20b.css", Some("ades=cle-de-la-fenetre")).await.unwrap();
+    let address = moved.headers()["location"].to_str().unwrap().to_string();
+    assert!(address.starts_with("/apercu/") && address.ends_with("/a%20b.css"), "{address}");
+    assert_ne!(ask(&address, None).await.unwrap().status(), StatusCode::FORBIDDEN);
+    assert_eq!(ask("/apercu/faux/a.css", None).await.unwrap().status(), StatusCode::BAD_REQUEST);
+}

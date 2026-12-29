@@ -45,7 +45,7 @@ use axum::{
 };
 use error::fail;
 use serde_json::{json, Value};
-use std::{collections::HashSet, ffi::OsString, fs, io, net::SocketAddr, path::PathBuf, sync::{Arc, Mutex}};
+use std::{collections::{HashMap, HashSet}, ffi::OsString, fs, io, net::SocketAddr, path::PathBuf, sync::{Arc, Mutex}};
 
 #[derive(rust_embed::Embed)]
 #[folder = "../demo/.output/public"]
@@ -62,16 +62,58 @@ pub struct App {
     vault: Mutex<Option<Arc<vault::Vault>>>,
     store_cache: Mutex<store::Cache>,
     skills_cache: Mutex<skills::Catalogue>,
+    /// La clé de la fenêtre : sans elle, un autre compte du même ordinateur ne passe pas.
+    key: Option<String>,
+    /// Les aperçus ouverts : adresse secrète → projet et Space.
+    previews: Mutex<HashMap<String, (String, String)>>,
 }
 
 impl App {
     pub fn new(data: PathBuf, workspace: PathBuf, path: OsString) -> io::Result<App> {
         let db = db::Db::open(&data).map_err(|e| io::Error::other(format!("base de données : {e:?}")))?;
-        Ok(App { data, workspace, path, db, busy: Mutex::default(), vault: Mutex::default(), store_cache: Mutex::default(), skills_cache: Mutex::default() })
+        Ok(App { data, workspace, path, db, busy: Mutex::default(), vault: Mutex::default(), store_cache: Mutex::default(), skills_cache: Mutex::default(), key: None, previews: Mutex::default() })
     }
 }
 
 type Shared = Arc<App>;
+
+/// 256 bits au hasard, en hexadécimal.
+pub fn secret() -> io::Result<String> {
+    let mut bytes = [0u8; 32];
+    getrandom::fill(&mut bytes).map_err(|e| io::Error::other(e.to_string()))?;
+    Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// Comparaison en temps constant : la durée ne dit rien sur la clé.
+fn same(a: &str, b: &str) -> bool {
+    a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0, |d, (x, y)| d | (x ^ y)) == 0
+}
+
+impl App {
+    /// Exige la clé : la fenêtre l'obtient en ouvrant `/ouvrir/{clé}`, qui la range dans un cookie.
+    pub fn protect(&mut self, key: String) {
+        self.key = Some(key);
+    }
+
+    /// L'adresse secrète d'un aperçu : la page isolée n'envoie pas le cookie pour ses images et ses styles.
+    pub(crate) fn preview_address(&self, project: &str, space: &str) -> io::Result<String> {
+        let mut open = self.previews.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((token, _)) = open.iter().find(|(_, (p, s))| p == project && s == space) {
+            return Ok(token.clone());
+        }
+        let token = secret()?;
+        open.insert(token.clone(), (project.into(), space.into()));
+        Ok(token)
+    }
+
+    pub(crate) fn previewed(&self, token: &str) -> Option<(String, String)> {
+        self.previews.lock().unwrap_or_else(|e| e.into_inner()).get(token).cloned()
+    }
+
+    pub(crate) fn protected(&self) -> bool {
+        self.key.is_some()
+    }
+}
 
 fn local_host(host: &str) -> bool {
     let (name, port) = match host.rsplit_once(':') {
@@ -90,9 +132,23 @@ fn allowed(req: &Request) -> bool {
     local_host(host) && !elsewhere
 }
 
-async fn gate(req: Request, next: Next) -> Response {
+async fn gate(State(app): State<Shared>, req: Request, next: Next) -> Response {
     if !allowed(&req) {
         return fail(StatusCode::FORBIDDEN, "Origine refusée");
+    }
+    if let Some(key) = &app.key {
+        let path = req.uri().path();
+        if path.strip_prefix("/ouvrir/").is_some_and(|k| same(k, key)) {
+            let cookie = format!("ades={key}; HttpOnly; SameSite=Strict; Path=/");
+            return ([(header::SET_COOKIE, cookie)], Redirect::temporary("/")).into_response();
+        }
+        // Restent ouverts : le témoin de santé, la documentation publiée et les aperçus (leur adresse est le secret).
+        let open = path == "/api/health" || path.starts_with("/docs/") || path.starts_with("/apercu/");
+        let known = req.headers().get_all(header::COOKIE).iter().filter_map(|v| v.to_str().ok()).flat_map(|v| v.split(';'))
+            .any(|c| c.trim().strip_prefix("ades=").is_some_and(|k| same(k, key)));
+        if !open && !known {
+            return fail(StatusCode::FORBIDDEN, "Ouvre ADÈS depuis son application");
+        }
     }
     next.run(req).await
 }
@@ -196,7 +252,7 @@ fn build(app: Shared) -> Router {
         .route("/api/{*rest}", any(not_ported))
         .fallback(get(interface))
         .layer(axum::extract::DefaultBodyLimit::max(500_000_000))
-        .layer(middleware::from_fn(gate))
+        .layer(middleware::from_fn_with_state(app.clone(), gate))
         .with_state(app)
 }
 

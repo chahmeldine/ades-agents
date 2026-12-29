@@ -102,3 +102,7 @@ Mémoire, apprentissages, compétences, points de restauration, voix, OneBot, ta
 - Office sans Python : `calamine` et `rust_xlsxwriter` pour Excel, `pdf-extract` pour le PDF, lecture et écriture Word par le moteur lui-même (les images d'un .docx réécrit ne sont pas reprises ; l'original est gardé).
 - Coffre local : même format de fichier que le moteur Python (AES-256-GCM par la bibliothèque `aes-gcm`), les clés déjà saisies restent lisibles.
 - Une sandbox Tartaros demandée (`ADES_SANDBOX_KEY`) n'étant pas portée, le terminal refuse au lieu de lancer la commande sur la machine.
+
+## Clé de fenêtre du moteur de bureau (29 déc. 2026)
+Le port local répondait à tout compte de l'ordinateur, terminal compris. L'application tire 256 bits au lancement, ouvre `/ouvrir/{clé}` et le moteur exige ensuite le cookie `HttpOnly; SameSite=Strict`. Les aperçus, isolés et sans cookie, passent par `/apercu/{secret}/`. Restent ouverts : `/api/health` et `/docs/{jeton}`.
+L'image Docker part désormais vers `ghcr.io/<dépôt>/serveur` : aucun envoi vers l'ancien nom n'avait réussi (403).
