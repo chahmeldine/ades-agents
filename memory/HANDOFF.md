@@ -16,4 +16,4 @@
 - Images d'un .docx réécrit non reprises. Signature Windows et macOS.
 
 ## En attente de Cherif
-- ghcr.io refuse l’envoi de l’image (workflow `securite` rouge) : vérifier Packages et la facturation du compte. Valider l’exception zod de `.trivyignore`. Essai de l'installateur Windows, un Mac ou la CI pour macOS.
+- Valider l’exception zod de `.trivyignore`. Essai de l'installateur Windows, un Mac ou la CI pour macOS.

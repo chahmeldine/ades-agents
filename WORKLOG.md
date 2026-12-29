@@ -105,4 +105,4 @@ Mémoire, apprentissages, compétences, points de restauration, voix, OneBot, ta
 
 ## Clé de fenêtre du moteur de bureau (29 déc. 2026)
 Le port local répondait à tout compte de l'ordinateur, terminal compris. L'application tire 256 bits au lancement, ouvre `/ouvrir/{clé}` et le moteur exige ensuite le cookie `HttpOnly; SameSite=Strict`. Les aperçus, isolés et sans cookie, passent par `/apercu/{secret}/`. Restent ouverts : `/api/health` et `/docs/{jeton}`.
-L'envoi de l'image Docker vers ghcr.io n'a jamais réussi (403 ou « denied », même sous un nom neuf, avec `Packages: write`). Cause côté compte GitHub, non identifiée.
+L'envoi de l'image Docker vers ghcr.io n'a jamais réussi (403 ou « denied », même sous un nom neuf, avec `Packages: write`). Cause : le paquet existant n’était relié à aucun dépôt ; réglé en ajoutant `ades-agents` avec le rôle Write dans « Manage Actions access » du paquet.
