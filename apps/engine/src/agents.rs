@@ -250,11 +250,13 @@ impl App {
             if arg(a, "question").trim().is_empty() { Err("« question » est vide".into()) } else { Ok("ok".into()) }
         }).last());
         tools.push(tools::fetch_tool());
+        let (skill_tool, skill_names) = self.skill_tool();
+        tools.push(skill_tool);
         let specs = if m.space.specs.is_empty() { "(non renseignées)" } else { &m.space.specs };
         let system = format!("Tu es {name}, chef du Space « {} » ({}) du projet « {} ». Tu réponds en français, simplement.\nPour une question, réponds toi-même après avoir lu les fichiers utiles. Pour créer ou modifier un fichier, confie-le à {FOUR} avec delegate_fourth en nommant les fichiers attendus. N'affirme jamais avoir fait ce que tu n'as pas fait. Ne devine pas une information qui manque : pose la question avec ask_human.{}{focus}\n{}\nTu ne peux ni lancer de code, ni envoyer de message, ni publier : dis-le si on te le demande.\nSpecs du Space (consignes de l'utilisateur) :\n{specs}",
             m.space.name, m.space.r#type, m.project_name, reach(&others), kind_rules(&m.space.r#type));
         let asked = demand(&m.task);
-        let system = format!("{system}{}{}", self.recalled(&m.project, &m.spaces, &asked, &m.space.key), self.known(m, &asked));
+        let system = format!("{system}\nMes compétences (lis-les avec read_skill avant de t'en servir) :\n{skill_names}{}{}", self.recalled(&m.project, &m.spaces, &asked, &m.space.key), self.known(m, &asked));
         let t0 = Instant::now();
         let (key, who) = (m.key.clone(), name.clone());
         let r = self.think("three", m.model.as_ref(), &name, &system, &m.task, &mut tools, &m.images, &mut |tool| {
@@ -311,10 +313,12 @@ impl App {
         tools.push(Tool::new("need_info", "Il te manque une information précise, que ni les fichiers ni les autres Spaces ne donnent : remonte la question à THREE, qui la posera à l'utilisateur. Termine ton tour. Ne devine jamais.", &[("question", "texte")], |a| {
             if arg(a, "question").trim().is_empty() { Err("« question » est vide".into()) } else { Ok("ok".into()) }
         }).last());
+        let (skill_tool, skill_names) = self.skill_tool();
+        tools.push(skill_tool);
         let specs = if m.space.specs.is_empty() { "(non renseignées)" } else { &m.space.specs };
         let system = format!("Tu es {FOUR} du Space « {} » ({}). Réalise la mission en lisant et écrivant les fichiers du Space. Fais seulement ce qui est demandé. Une valeur précise que d'autres Spaces réutiliseront s'enregistre avec set_fact ; ce qui vient d'un autre Space se relie avec link_artefact. Les liens de ce Space (list_artefacts) pointent vers ce que les autres Spaces lui ont remis : lis-les avec read_link avant de produire. Une valeur déjà fixée comme fact ne se recopie pas : écris {{{{chemin#nom}}}} (ou {{{{space:chemin#nom}}}} pour un autre Space) et elle restera à jour. Un fichier d'un autre Space (logo, mentions légales) ne se recopie pas non plus : écris {{{{space:chemin}}}}, par exemple {{{{design:logo.svg}}}} dans une image ou une signature, et il suivra ses changements. Termine par un résumé court. Si une information indispensable manque, remonte-la avec need_info au lieu de l'inventer.{}{}\n{}\nSpecs du Space (consignes de l'utilisateur) :\n{specs}",
             m.space.name, m.space.r#type, reach(&others), focus(m), kind_rules(&m.space.r#type));
-        let system = format!("{system}{}", self.known(m, &order.task));
+        let system = format!("{system}\nMes compétences (lis-les avec read_skill avant de t'en servir) :\n{skill_names}{}", self.known(m, &order.task));
         let mut prompt = format!("{}\n\nFichiers attendus : {}", order.task, order.expected.join(", "));
         for (title, key) in [("État de départ", "state_a"), ("État visé", "state_b")] {
             if let Some(d) = order.contract[key]["description"].as_str().filter(|d| !d.is_empty()) {
@@ -625,6 +629,7 @@ impl App {
 
     fn two(&self, t: &Turn, key: &str, task: &str, images: &[String]) -> Result<()> {
         let two = format!("TWO-{}", t.project_name);
+        self.ensure_regular(&t.project)?; // le point de la semaine, s'il manque
         let mission = self.create_mission(&t.project, "two", &two, t.by.as_deref().unwrap_or(HUMAN), &cut(&t.text, 200), None, t.parent.as_deref())?;
         let inbox = self.files().space_dir(&t.project, "projet")?;
         let find = |k: &str| -> Result<&Space> { t.spaces.iter().find(|x| x.key == k).ok_or_else(|| refused("Space inconnu")) };

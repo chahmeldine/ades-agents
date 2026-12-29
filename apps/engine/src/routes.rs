@@ -851,6 +851,96 @@ async fn post_memory(State(app): State<Shared>, Query(q): Query<Project>, header
     Ok(Json(json!({ "ok": true })))
 }
 
+async fn get_skills(State(app): State<Shared>) -> Result<Json<Value>> {
+    work(move || Ok(Json(app.skills()?.into()))).await
+}
+
+async fn post_draft(State(app): State<Shared>, Payload(d): Payload<UrlIn>) -> Result<Json<Value>> {
+    let url = d.checked()?;
+    work(move || Ok(Json(app.draft_skill(&url)?))).await
+}
+
+#[derive(Deserialize)]
+struct SkillSaveIn {
+    url: String,
+    content: String,
+}
+
+async fn post_save(State(app): State<Shared>, Payload(d): Payload<SkillSaveIn>) -> Result<Json<Value>> {
+    bounded(&d.url, 300)?;
+    bounded(&d.content, 40_000)?;
+    if d.content.chars().count() < 20 {
+        return Err(refused("Requête invalide"));
+    }
+    Ok(Json(json!({ "message": app.save_skill(&d.content, &d.url)? })))
+}
+
+async fn post_skill(State(app): State<Shared>, Payload(d): Payload<IdIn>) -> Result<Json<Value>> {
+    if d.id.is_empty() || !d.id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') {
+        return Err(refused("Requête invalide"));
+    }
+    work(move || {
+        app.add_skill(&d.id)?;
+        Ok(Json(json!({ "ok": true })))
+    }).await
+}
+
+async fn get_snapshots(State(app): State<Shared>, Query(q): Query<Project>) -> Result<Json<Value>> {
+    Ok(Json(app.snapshots(&q.project)?.into_iter().map(Value::from).collect::<Vec<_>>().into()))
+}
+
+#[derive(Deserialize)]
+struct SnapshotIn {
+    project: String,
+    #[serde(default)]
+    cause: Option<String>,
+    #[serde(default)]
+    space: Option<String>,
+}
+
+async fn post_snapshot(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<SnapshotIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    let cause = d.cause.unwrap_or_else(|| "point demandé".into());
+    bounded(&cause, 120)?;
+    id_like(&d.project, true)?;
+    if let Some(s) = &d.space {
+        id_like(s, true)?;
+    }
+    work(move || Ok(Json(app.snapshot(&d.project, &cause, HUMAN, "manuel", d.space.as_deref())?.into()))).await
+}
+
+#[derive(Deserialize)]
+struct RestoreIn {
+    project: String,
+    #[serde(default, rename = "projectName")]
+    project_name: String,
+    id: String,
+    #[serde(default)]
+    space: Option<String>,
+}
+
+/// Restaurer le Projet (TWO) ou un Space (son THREE), à la demande de la personne.
+async fn post_restore(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<RestoreIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    id_like(&d.project, true)?;
+    id_like(&d.id, true)?;
+    bounded(&d.project_name, 60)?;
+    if let Some(s) = &d.space {
+        id_like(s, true)?;
+    }
+    work(move || Ok(Json(app.restore_snapshot(&d.project, &d.id, HUMAN, d.space.as_deref(), &d.project_name)?))).await
+}
+
+async fn get_voice() -> Json<Value> {
+    Json(crate::voice::status())
+}
+
+async fn post_transcribe(headers: HeaderMap, body: axum::body::Bytes) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    let mime = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("audio/webm").split(';').next().unwrap_or_default().to_string();
+    work(move || Ok(Json(json!({ "text": crate::voice::transcribe(body.to_vec(), &mime)? })))).await
+}
+
 pub fn routes() -> Router<Shared> {
     Router::new()
         .route("/api/health", get(health))
@@ -878,6 +968,14 @@ pub fn routes() -> Router<Shared> {
         .route("/api/tools", get(get_tools))
         .route("/api/tools/connect", post(post_connect))
         .route("/api/ui/memory", get(get_memory).post(post_memory))
+        .route("/api/skills", get(get_skills).post(post_skill))
+        .route("/api/skills/add", post(post_skill))
+        .route("/api/skills/draft", post(post_draft))
+        .route("/api/skills/save", post(post_save))
+        .route("/api/ui/snapshots", get(get_snapshots).post(post_snapshot))
+        .route("/api/ui/restore", post(post_restore))
+        .route("/api/ui/voice", get(get_voice))
+        .route("/api/ui/voice/transcribe", post(post_transcribe).layer(axum::extract::DefaultBodyLimit::max(26_000_000)))
         .route("/api/ui/one", post(post_one))
         .route("/api/ui/create", post(post_create))
         .route("/api/ui/brief", post(post_brief))

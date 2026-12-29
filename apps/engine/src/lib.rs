@@ -18,9 +18,12 @@ mod protection;
 mod refs;
 mod store;
 mod routes;
+mod skills;
+mod snapshots;
 pub mod subscriptions;
 mod tools;
 mod vault;
+mod voice;
 
 use axum::{
     extract::{Request, State},
@@ -48,12 +51,13 @@ pub struct App {
     busy: Mutex<HashSet<String>>,
     vault: Mutex<Option<Arc<vault::Vault>>>,
     store_cache: Mutex<store::Cache>,
+    skills_cache: Mutex<skills::Catalogue>,
 }
 
 impl App {
     pub fn new(data: PathBuf, workspace: PathBuf, path: OsString) -> io::Result<App> {
         let db = db::Db::open(&data).map_err(|e| io::Error::other(format!("base de données : {e:?}")))?;
-        Ok(App { data, workspace, path, db, busy: Mutex::default(), vault: Mutex::default(), store_cache: Mutex::default() })
+        Ok(App { data, workspace, path, db, busy: Mutex::default(), vault: Mutex::default(), store_cache: Mutex::default(), skills_cache: Mutex::default() })
     }
 }
 

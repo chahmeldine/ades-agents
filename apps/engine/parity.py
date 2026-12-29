@@ -78,7 +78,21 @@ def scenario(c: httpx.Client, source: str) -> list:
     for project in ("p1", "p2", "orbite"):
         do("GET", f"/api/ui/memory?project={project}")
     do("POST", "/api/ui/memory?project=p1", json={"id": "mem_inconnu", "action": "approve"}, headers={"origin": str(c.base_url).rstrip("/")})
+    points(c, do)
     return seen
+
+
+def points(c: httpx.Client, do) -> None:
+    """Points de restauration, voix et compétences (sans passer par GitHub)."""
+    origin = {"origin": str(c.base_url).rstrip("/")}
+    do("GET", "/api/ui/voice")
+    do("POST", "/api/ui/voice/transcribe", content=b"son", headers={**origin, "content-type": "audio/webm"})
+    do("POST", "/api/ui/snapshots", json={"project": "p1", "cause": "avant essai"}, headers=origin)
+    do("POST", "/api/ui/snapshots", json={"project": "p1", "cause": "un Space", "space": "s1"}, headers=origin)
+    do("GET", "/api/ui/snapshots?project=p1")
+    do("POST", "/api/ui/restore", json={"project": "p1", "id": "pt_inconnu"}, headers=origin)
+    do("POST", "/api/skills/save", json={"url": "https://exemple.org/a/b", "content": "---\nname: essai\ndescription: pour voir\n---\nTexte."})
+    do("POST", "/api/skills/save", json={"url": "https://github.com/org/depot", "content": "---\nname: Mon Essai !\ndescription: pour voir\n---\nTexte."})
 
 
 def store(c: httpx.Client, do) -> None:

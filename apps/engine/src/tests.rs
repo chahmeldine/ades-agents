@@ -213,3 +213,22 @@ fn la_memoire_retrouve_dans_son_perimetre() {
     assert!(app.context_pack("p1", &spaces, "quand la livraison ?", "ferme").unwrap().contains("colis ferme"));
     assert!(app.recall("p1", "ouvert", "livraison", "m1").unwrap().is_empty());
 }
+
+/// Un point de restauration remet les fichiers d'avant, laisse les secrets dehors, et se défait lui-même.
+#[test]
+fn un_point_se_restaure() {
+    let d = temp("points");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let folder = app.files().space_dir("p1", "s1").unwrap();
+    app.files().save(&folder, "note.md", b"avant").unwrap();
+    fs::write(folder.join("cle.pem"), "secret").unwrap();
+    let point = app.snapshot("p1", "essai", "Toi", "manuel", Some("s1")).unwrap();
+    assert_eq!(point["files"], 1);
+    app.files().save(&folder, "note.md", b"apres").unwrap();
+    app.files().save(&folder, "ajout.md", b"nouveau").unwrap();
+    let done = app.restore_snapshot("p1", point["id"].as_str().unwrap(), "Toi", Some("s1"), "").unwrap();
+    assert_eq!(fs::read_to_string(folder.join("note.md")).unwrap(), "avant");
+    assert!(!folder.join("ajout.md").exists() && folder.join("cle.pem").exists());
+    app.restore_snapshot("p1", done["before"].as_str().unwrap(), "Toi", Some("s1"), "").unwrap();
+    assert_eq!(fs::read_to_string(folder.join("note.md")).unwrap(), "apres");
+}

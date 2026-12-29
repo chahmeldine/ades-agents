@@ -10,9 +10,9 @@ fn rx(pattern: &str) -> Regex {
     Regex::new(pattern).expect("expression fixe")
 }
 
-static ID: LazyLock<Regex> = LazyLock::new(|| rx(r"^[A-Za-z0-9_~-]{1,40}$"));
+pub static ID: LazyLock<Regex> = LazyLock::new(|| rx(r"^[A-Za-z0-9_~-]{1,40}$"));
 pub static IGNORED: LazyLock<Regex> = LazyLock::new(|| rx(r"(?i)(^|/)(node_modules|\.git|\.nuxt|\.output|\.vercel|\.originaux|dist|__pycache__|\.venv)(/|$)|(^|/)(\.env[^/]*|env_variables\.json)$"));
-static SENSITIVE: LazyLock<Regex> = LazyLock::new(|| rx(r"(?i)(^|/)(\.env[^/]*|\.git|\.ssh|\.aws|\.vercel|env_variables\.json)(/|$)"));
+pub static SENSITIVE: LazyLock<Regex> = LazyLock::new(|| rx(r"(?i)(^|/)(\.env[^/]*|\.git|\.ssh|\.aws|\.vercel|env_variables\.json)(/|$)"));
 static ZIP_SECRET: LazyLock<Regex> = LazyLock::new(|| rx(r"(?i)(^|/)(\.mcp\.json|id_rsa|id_ed25519|secrets?\.(json|ya?ml)|[^/]*\.(pem|key|p12|pfx|age))$|(^|/)(__MACOSX|\.DS_Store)"));
 /// Le registre des dossiers est un fichier : deux écritures à la fois se marcheraient dessus.
 static REGISTRY: Mutex<()> = Mutex::new(());
@@ -116,7 +116,7 @@ fn str_of<'a>(m: &'a Value, key: &str) -> &'a str {
 }
 
 impl Files<'_> {
-    fn registry(&self) -> Map<String, Value> {
+    pub(crate) fn registry(&self) -> Map<String, Value> {
         fs::read_to_string(self.data.join("spaces.json")).ok()
             .and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
     }
