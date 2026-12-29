@@ -17,6 +17,7 @@ mod memory;
 mod one;
 mod office;
 mod plans;
+mod publish;
 mod reactive;
 mod styx;
 mod onebot;

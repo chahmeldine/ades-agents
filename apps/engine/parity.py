@@ -160,6 +160,14 @@ def plans(c: httpx.Client, do) -> None:
     do("GET", "/api/ui/stale?project=p7")
     do("GET", "/api/ui/graph?project=p7")
     do("POST", "/api/ui/review?project=p7", json={"spaces": spaces})
+    # Publication refusée (un brouillon), puis sans clé dans le Vault : rien ne sort de la machine.
+    origin = {"origin": str(c.base_url).rstrip("/")}
+    body = {"project": "p8", "projectName": "Vitrine", "text": "Publie", "space": "coding", "spaceName": "Site"}
+    do("POST", "/api/ui/publish", json=body, headers=origin)
+    do("POST", "/api/ui/write?project=p8&space=coding", json={"path": "index.html", "content": "<h1>Ok</h1>"})
+    do("POST", "/api/ui/publish", json=body, headers=origin)
+    do("POST", "/api/ui/artefact?project=p8&space=coding", json={"path": "index.html", "action": "stable"}, headers=origin)
+    do("GET", "/api/ui/chat?project=p8&space=coding")
 
 
 def onebot(c: httpx.Client, do) -> None:
@@ -291,6 +299,7 @@ def normalize(value, root: str):
     if value in ("Aucune session ChatGPT trouvée.", "Aucun abonnement connecté et autorisé : voir l'écran « Tes abonnements »."):
         return "PAS DE SESSION"  # différence voulue : le moteur Rust n'utilise qu'un abonnement choisi par la personne
     if isinstance(value, str):
+        value = value.replace("Acrom s'en sert", "ADÈS s'en sert")  # le nom du produit, voulu
         if value[:1] in "{[":  # du JSON rangé en texte : seuls les espaces diffèrent d'un moteur à l'autre
             try:
                 return normalize(json.loads(value), root)

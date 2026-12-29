@@ -103,7 +103,7 @@ fn chief(space: &Space) -> String {
     space.agent.clone().filter(|a| !a.is_empty()).unwrap_or_else(|| format!("THREE-{}", space.name))
 }
 
-fn chat_key(project: &str, space: &str) -> String {
+pub(crate) fn chat_key(project: &str, space: &str) -> String {
     format!("ui:{project}:{}", if space.is_empty() { "two" } else { space })
 }
 
@@ -814,6 +814,15 @@ impl App {
             }
         }
         Ok(None)
+    }
+
+    /// Réserve la discussion ; faux si un agent y travaille déjà.
+    pub(crate) fn hold(&self, key: &str) -> bool {
+        self.busy.lock().unwrap_or_else(|e| e.into_inner()).insert(key.into())
+    }
+
+    pub(crate) fn release(&self, key: &str) {
+        self.busy.lock().unwrap_or_else(|e| e.into_inner()).remove(key);
     }
 
     pub fn is_busy(&self, key: &str) -> bool {

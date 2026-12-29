@@ -1261,6 +1261,65 @@ async fn get_stale(State(app): State<Shared>, Query(q): Query<ProjectQuery>) -> 
     Ok(Json(app.stale_listing(&q.project, None)?.into()))
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PublishIn {
+    project: String,
+    project_name: String,
+    text: String,
+    #[serde(default)]
+    space: Option<String>,
+    #[serde(default)]
+    space_name: Option<String>,
+}
+
+/// Depuis le Space Coding, c'est son THREE qui publie ; depuis le projet, TWO.
+async fn post_publish(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<PublishIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    bounded(&d.text, 2000)?;
+    bounded(&d.project_name, 60)?;
+    work(move || {
+        let space = d.space.filter(|s| !s.is_empty());
+        let key = crate::agents::chat_key(&d.project, space.as_deref().unwrap_or_default());
+        let (level, agent) = match &space {
+            Some(s) => ("three", format!("THREE-{}", d.space_name.filter(|n| !n.is_empty()).unwrap_or_else(|| s.clone()))),
+            None => ("two", format!("TWO-{}", d.project_name)),
+        };
+        if !app.hold(&key) {
+            return Err(refused("L'agent travaille déjà"));
+        }
+        let run = || -> Result<Value> {
+            let task = format!("Publier : {}", d.text.chars().take(150).collect::<String>());
+            let mission = app.create_mission(&d.project, level, &agent, "Toi", &task, Some("Toi"), None)?;
+            app.say(&key, "Toi", &d.text, "message")?;
+            app.say(&key, &agent, "Je publie : code sur GitHub, site sur Vercel, API sur Render. Les clés restent dans le Vault : ADÈS s'en sert sans me les montrer.", "event")?;
+            let steps = match app.publish_site(&d.project, &d.project_name) {
+                Ok(steps) => steps,
+                Err(e) => {
+                    if let Error::Refused(why) = &e {
+                        app.say(&key, &agent, why, "message")?; // la personne doit lire pourquoi
+                    }
+                    app.status(&mission, "blocked", true, None)?;
+                    return Err(e);
+                }
+            };
+            let field = |s: &Value, k: &str| s[k].as_str().unwrap_or_default().to_string();
+            let lines: Vec<String> = steps.iter().map(|s| format!("{} {} : {}", if s["ok"] == true { "✓" } else { "✗" }, field(s, "name"), field(s, "detail"))).collect();
+            let summary: String = lines.join(" · ").chars().take(600).collect();
+            app.status(&mission, if steps.iter().all(|s| s["ok"] == true) { "done" } else { "blocked" }, true, Some(&summary))?;
+            let mut reply = lines.iter().zip(&steps).map(|(line, s)| if s["url"].is_string() { format!("{line}\n   {}", field(s, "url")) } else { line.clone() }).collect::<Vec<_>>().join("\n");
+            if steps.iter().any(|s| s["ok"] == true && s["url"].is_string()) {
+                reply.push_str("\n\nLes adresses sont dans Liens.");
+            }
+            app.say(&key, &agent, &reply, "message")?;
+            Ok(json!({ "steps": steps }))
+        };
+        let out = run();
+        app.release(&key);
+        out.map(Json)
+    }).await
+}
+
 pub fn routes() -> Router<Shared> {
     Router::new()
         .route("/api/health", get(health))
@@ -1318,6 +1377,7 @@ pub fn routes() -> Router<Shared> {
         .route("/docs/{token}/{*path}", get(docs_page))
         .route("/api/ui/graph", get(get_graph))
         .route("/api/ui/stale", get(get_stale))
+        .route("/api/ui/publish", post(post_publish))
         .route("/api/ui/one", post(post_one))
         .route("/api/ui/create", post(post_create))
         .route("/api/ui/brief", post(post_brief))

@@ -439,49 +439,10 @@ impl App {
         Ok(step)
     }
 
-    /// Vercel construit le site VitePress à partir de ses sources, avec le jeton du Vault.
+    /// Vercel construit le site VitePress à partir de ses sources.
     fn deploy_docs(&self, project: &str, name: &str, pages: &[(String, String)]) -> Result<Value> {
-        let token = match self.vault()?.get("VERCEL_API_TOKEN", Some(project))? {
-            Some(t) if !t.is_empty() => t,
-            _ => self.server_secret("VERCEL_API_TOKEN")?,
-        };
-        let client = reqwest::blocking::Client::builder().timeout(std::time::Duration::from_secs(60)).build().map_err(|_| refused("Connexion impossible"))?;
-        let call = |request: reqwest::blocking::RequestBuilder| -> Result<(bool, u16, Value)> {
-            let res = request.bearer_auth(&token).header("user-agent", "ades").send().map_err(|_| refused("Vercel est injoignable"))?;
-            let status = res.status();
-            Ok((status.is_success(), status.as_u16(), res.json().unwrap_or_default()))
-        };
-        let (_, _, teams) = call(client.get("https://api.vercel.com/v2/teams"))?;
-        let team: Vec<(&str, String)> = teams["teams"][0]["id"].as_str().map(|id| vec![("teamId", id.to_string())]).unwrap_or_default();
-        let slug = format!("{}-docs", crate::one::slug(name));
-        let files: Vec<Value> = pages.iter().map(|p| json!({ "file": p.0, "data": p.1 })).collect();
-        let (ok, status, d) = call(client.post("https://api.vercel.com/v13/deployments").query(&team).query(&[("skipAutoDetectionConfirmation", "1")])
-            .json(&json!({ "name": slug, "files": files, "target": "production", "projectSettings": { "framework": "vitepress" } })))?;
-        self.db.run("insert into audit(ts,agent,keys,command,code) values(?,?,?,?,?)", params![now(), "Toi", "VERCEL_API_TOKEN", format!("vercel deploy {slug}"), i64::from(!ok)])?;
-        if !ok {
-            let why = d["error"]["message"].as_str().map_or_else(|| format!("refusé ({status})"), str::to_string);
-            return Ok(json!({ "name": "Vercel", "ok": false, "kind": "site", "detail": why }));
-        }
-        let (mut state, mut alias) = (d["readyState"].clone(), d["alias"].clone());
-        for _ in 0..30 {
-            if state == "READY" || state == "ERROR" {
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_secs(3));
-            let (_, _, s) = call(client.get(format!("https://api.vercel.com/v13/deployments/{}", d["id"].as_str().unwrap_or_default())).query(&team))?;
-            state = s["readyState"].clone();
-            if s["alias"].as_array().is_some_and(|a| !a.is_empty()) {
-                alias = s["alias"].clone();
-            }
-        }
-        let short: Vec<&str> = alias.as_array().into_iter().flatten().filter_map(Value::as_str).filter(|a| a.ends_with(".vercel.app")).collect();
-        let host = short.iter().find(|a| **a == format!("{slug}.vercel.app")).or_else(|| short.iter().find(|a| !a.contains("-projects"))).or(short.first())
-            .copied().unwrap_or_else(|| d["url"].as_str().unwrap_or_default());
-        let (_, _, domains) = call(client.get(format!("https://api.vercel.com/v9/projects/{slug}/domains")).query(&team))?;
-        let public = domains["domains"].as_array().into_iter().flatten().filter_map(|x| x["name"].as_str()).find(|n| !n.contains("-projects")).unwrap_or(host);
-        let ready = state == "READY";
-        let detail = if ready { "en ligne".into() } else { format!("état : {}", state.as_str().unwrap_or("inconnu")) };
-        Ok(json!({ "name": "Site (Vercel)", "ok": ready, "kind": "site", "detail": detail, "url": format!("https://{public}") }))
+        let files = pages.iter().map(|p| json!({ "file": p.0, "data": p.1 })).collect();
+        self.vercel_deploy(project, &format!("{}-docs", crate::one::slug(name)), files, json!({ "framework": "vitepress" }))
     }
 
     /// La page HTML demandée de la documentation publiée. Le HTML brut du Markdown est échappé, les liens actifs refusés.

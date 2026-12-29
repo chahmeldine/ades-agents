@@ -11,7 +11,7 @@ The engine is being ported from `../api` (Python). The Docker version still runs
 
 | Ported | Not ported yet (those routes answer 501) |
 |---|---|
-| Projects list, subscription detection | Publishing a code Space online (GitHub, Vercel, Render), self-hosted sync |
+| Projects list, subscription detection | Self-hosted sync |
 | ONE and OneBot: talk, act, create a project, brief, import a folder or GitHub repository | Lookout |
 | Spaces, files, versions, trash, upload, restore points | |
 | Models: Claude Code, Codex, API key from the Vault. Model store, tool connections, skills, Vault (local, Infisical, OpenBao) | Images sent to Claude Code, semantic search (Qdrant, Meilisearch), Tartaros sandbox |
@@ -19,6 +19,7 @@ The engine is being ported from `../api` (Python). The Docker version still runs
 | Missions history, facts, links, "stable" validation, protection, review | |
 | Preview, table view, reading and writing Word and Excel, reading PDF, terminal, voice | |
 | Knowledge pages, their links, publishing the docs (Vercel, or a local address) | |
+| Publishing a code Space online (GitHub, Vercel, Render) | |
 | TWO multi-step plans between Spaces, events (Styx), "to review" when a source changes | |
 
 Word documents rewritten by the Rust engine keep titles, paragraphs, bold, italic, underline, lists and tables, not images. The first original is kept in `.originaux`.
