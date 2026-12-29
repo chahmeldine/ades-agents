@@ -40,6 +40,9 @@ pub struct Space {
     pub protect: (bool, bool),
 }
 
+/// Appelé avec la mission créée, avant qu'elle tourne.
+pub(crate) type Started<'a> = dyn Fn(&str) -> Result<()> + 'a;
+
 /// Une demande de la personne, depuis une discussion.
 #[derive(Clone, Debug, Default)]
 pub struct Turn {
@@ -154,6 +157,11 @@ fn reach(others: &[Space]) -> String {
     format!("\nTu peux LIRE les autres Spaces du projet ({names}) avec list_space et read_space_file : va chercher toi-même l'information (charte, design system, maquettes, textes). Tu n'écris que dans ton Space ; pour changer un autre Space, dis-le à l'utilisateur.")
 }
 
+/// La raison d'un refus, telle qu'un agent la lit.
+pub(crate) fn said_no(e: Error) -> String {
+    said(e)
+}
+
 fn internal(e: impl std::fmt::Display) -> Error {
     refused(e.to_string())
 }
@@ -236,6 +244,7 @@ impl App {
         let mut tools = tools::read_tools(&folder, Some(&seen));
         tools.extend(tools::project_tools(self, &m.project, &others));
         tools.extend(tools::artefact_tools(self, &m.project, &m.space.key, &folder, &others, None));
+        tools.push(self.events_tool(&m.project, &m.space.key));
         tools.extend(self.memory_tools(&m.project, &m.spaces, &name, &m.space.key));
         if design {
             tools.extend(canvas::read_tools(&folder));
@@ -475,7 +484,10 @@ impl App {
             judged.insert(p.clone(), hash.map_or(Value::Null, Value::from));
         }
         self.db.run("insert into reviews(mission,attempt,verdict,reason,files,ts,criteria) values(?,?,?,?,?,?,?)",
-            params![m.mission, attempt, verdict, cut(reason, 600), Value::from(judged).to_string(), now(), json!(criteria).to_string()])
+            params![m.mission, attempt, verdict, cut(reason, 600), Value::from(judged).to_string(), now(), json!(criteria).to_string()])?;
+        let count = self.db.one("select count(*) n from reviews where mission=?", [&m.mission])?.map_or(0, |r| int(&r, "n"));
+        self.publish_event(crate::styx::Event { project: &m.project, kind: "review.verdict", space: &m.space.key, to: vec![m.space.key.clone()], refs: Vec::new(), sender: &chief(&m.space), mission: &m.mission,
+            data: json!({ "verdict": verdict, "attempt": attempt }), key: format!("review:{}:{count}", m.mission) })
     }
 
     fn close(&self, m: &Mission, status: &str, answer: &str) -> Result<()> {
@@ -601,6 +613,7 @@ impl App {
     }
 
     fn drive(&self, mission: &str, resume: Option<&str>) -> Result<String> {
+        let _reading = crate::reactive::Reading::new(Some(mission));
         self.advance(mission, resume).inspect_err(|e| {
             let why = match e {
                 Error::Refused(m) | Error::NotFound(m) | Error::Forbidden(m) => cut(m, 500),
@@ -611,13 +624,22 @@ impl App {
         })
     }
 
+    /// `before` : un plan note d'abord le passage des données ; il a déjà vérifié que la voie est libre.
     #[allow(clippy::too_many_arguments)]
-    fn run_space_mission(&self, t: &Turn, space: &Space, key: &str, task: &str, requester: &str, images: &[String], parent: Option<&str>) -> Result<String> {
+    pub(crate) fn run_space_mission(&self, t: &Turn, space: &Space, key: &str, task: &str, requester: &str, images: &[String], parent: Option<&str>, before: Option<&Started>) -> Result<String> {
         let name = chief(space);
+        if before.is_none() {
+            if let Some((busy, why)) = self.busy_with(&t.project, &name, task)? {
+                return Ok(format!("Pas relancé : la mission {busy} est déjà en cours et touche à {why}. Attends qu'elle soit terminée."));
+            }
+        }
         let mission = self.create_mission(&t.project, "three", &name, requester, &demand(task), Some(&name), parent)?;
         let state = Mission { mission: mission.clone(), project: t.project.clone(), project_name: t.project_name.clone(), space: space.clone(), spaces: t.spaces.clone(), key: key.into(),
             requester: requester.into(), task: task.into(), images: images.to_vec(), folder: t.folder.clone(), model: if t.space.is_empty() { None } else { t.model.clone() }, ..Mission::default() };
         self.checkpoint(&state, "three")?;
+        if let Some(before) = before {
+            before(&mission)?;
+        }
         let answer = self.drive(&mission, None)?;
         self.files().ensure_space(&self.meta(&t.project, &t.project_name, space))?; // le journal du SPACE.md suit
         Ok(answer)
@@ -718,9 +740,10 @@ impl App {
             }
             let wanted = arg(a, "task");
             self.say(key, &two, &format!("{two} confie à {} : {}", chief(s), cut(&wanted, 200)), "event")?;
-            let answer = self.run_space_mission(t, s, key, &wanted, &two, images, Some(&mission))?;
+            let answer = self.run_space_mission(t, s, key, &wanted, &two, images, Some(&mission), None)?;
             Ok(format!("Réponse de {} :\n{answer}", chief(s)))
         };
+        let plan_context = crate::plans::Context { project: t.project.clone(), project_name: t.project_name.clone(), spaces: t.spaces.clone(), key: key.into() };
         let mut tools = vec![
             Tool::new("list_imports", "Liste les documents déposés au projet, pas encore rangés dans un Space.", &[], |a| list_imports(a).map_err(said)),
             Tool::new("read_import", "Lit un document déposé (texte, PDF, Word, Excel).", &[("path", "texte")], |a| read_import(a).map_err(said)),
@@ -730,6 +753,7 @@ impl App {
             Tool::new("delegate", "Confie une mission au chef (THREE) d'un Space. Seul moyen de produire ou modifier quelque chose.", &[("space", "texte"), ("task", "texte")], |a| delegate(a).map_err(said)),
         ];
         tools.extend(self.memory_tools(&t.project, &t.spaces, &two, ""));
+        tools.extend(self.plan_tools(&plan_context, &mission));
         let spaces = t.spaces.iter().map(|s| {
             let specs = if s.specs.is_empty() { String::new() } else { format!(" — {}", cut(&s.specs, 400)) };
             format!("- {} : « {} » ({}){specs}", s.key, s.name, s.r#type)
@@ -846,7 +870,7 @@ pub fn start(app: &Arc<App>, mut t: Turn) -> Result<()> {
             if let Some(waiting) = app.asking(&t.project, space.as_ref().map(chief).as_deref())? {
                 app.drive(&waiting, Some(&t.text))?; // la personne répond à une question : la mission reprend
             } else if let Some(space) = &space {
-                app.run_space_mission(&t, space, &key, &task, HUMAN, &images, None)?;
+                app.run_space_mission(&t, space, &key, &task, HUMAN, &images, None, None)?;
             } else {
                 app.two(&t, &key, &task, &images)?;
             }
@@ -871,7 +895,9 @@ pub fn resume_interrupted(app: &Arc<App>) -> Result<Vec<String>> {
             resumed.push(id.clone());
             let app = app.clone();
             std::thread::spawn(move || {
-                let _ = app.drive(&id, None);
+                if app.drive(&id, None).is_ok() {
+                    crate::plans::on_mission_done(&app, &id); // son plan, s'il y en a un, continue
+                }
             });
         } else {
             app.status(&id, "blocked", true, None)?;

@@ -82,6 +82,7 @@ def scenario(c: httpx.Client, source: str) -> list:
     onebot(c, do)
     screens(c, do)
     knowledge(c, do)
+    plans(c, do)
     return seen
 
 
@@ -141,6 +142,24 @@ def knowledge(c: httpx.Client, do) -> None:
     assert page.status_code == 200 and "<script>" not in page.text and 'href="javascript' not in page.text, page.text
     assert c.get(f"/docs/{token}/guides/guide-du-produit").status_code == 200
     assert "comptes" not in c.get(f"/docs/{token}/").text
+
+
+def plans(c: httpx.Client, do) -> None:
+    """TWO pose un plan : un Space reçoit ce qu'un autre produit, puis une source change."""
+    spaces = [{"key": "coding", "name": "Application web", "type": "Coding", "specs": ""}, {"key": "office", "name": "Documents", "type": "Office", "specs": ""}]
+    do("POST", "/api/ui/chat", json={"project": "p7", "projectName": "Relais", "space": "", "text": "EN-PLAN : accueil puis reprise", "files": [], "spaces": spaces})
+    for _ in range(400):
+        if not c.get("/api/ui/chat?project=p7").json()["busy"]:
+            break
+        time.sleep(0.1)
+    do("GET", "/api/ui/chat?project=p7")
+    do("GET", "/api/ui/files?project=p7&space=office")
+    do("GET", "/api/ui/graph?project=p7")
+    do("GET", "/api/ui/stale?project=p7")
+    do("POST", "/api/ui/fact?project=p7&space=coding", json={"path": "hello.md", "name": "titre", "action": "retire", "why": "change"}, headers={"origin": str(c.base_url).rstrip("/")})
+    do("GET", "/api/ui/stale?project=p7")
+    do("GET", "/api/ui/graph?project=p7")
+    do("POST", "/api/ui/review?project=p7", json={"spaces": spaces})
 
 
 def onebot(c: httpx.Client, do) -> None:
@@ -290,7 +309,7 @@ def state(root: Path) -> dict:
              for p in sorted((root / "ws").rglob("*")) if p.is_file() and ".corbeille" not in p.parts}
     db = sqlite3.connect(root / "data" / "acrom.db")
     rows = db.execute("select a.path,a.type,a.version,a.deleted,v.version,v.hash,v.author from artefacts a left join artefact_versions v on v.artefact_id=a.id order by 1,4,5").fetchall()
-    facts = db.execute("select a.path,f.name,f.value,f.author,f.status,f.confirmed_by,f.proposal from facts f join artefacts a on a.id=f.artefact_id order by 1,2").fetchall()
+    facts = db.execute("select a.path,f.name,f.value,f.author,f.status,f.confirmed_by,f.proposal from facts f join artefacts a on a.id=f.artefact_id order by 1,2,3,4,5").fetchall()
     reviews = db.execute("select attempt,verdict,reason,files,criteria from reviews order by rowid").fetchall()
     return {"files": files, "versions": [[*r[:5], "(classeur)" if r[0].endswith(".xlsx") else r[5], r[6]] for r in rows], "vault": secrets_of(root / "data"), "facts": [list(r) for r in facts], "reviews": [normalize([*r[:3], json.loads(r[3]), json.loads(r[4])], str(root)) for r in reviews]}
 

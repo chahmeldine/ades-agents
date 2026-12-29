@@ -16,6 +16,9 @@ mod llm;
 mod memory;
 mod one;
 mod office;
+mod plans;
+mod reactive;
+mod styx;
 mod onebot;
 mod protection;
 mod refs;
@@ -206,6 +209,9 @@ pub async fn serve(app: App, preferred: u16) -> io::Result<(SocketAddr, impl std
     let app = Arc::new(app);
     if let Err(e) = agents::resume_interrupted(&app) {
         eprintln!("reprise des missions : {e:?}");
+    }
+    if let Err(e) = plans::resume_plans(&app) {
+        eprintln!("reprise des plans : {e:?}");
     }
     let routes = build(app);
     Ok((address, async move { axum::serve(listener, routes).await }))

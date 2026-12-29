@@ -38,11 +38,29 @@ impl App {
                 old.push(json!({ "kind": "fact", "space": text(f, "space"), "path": text(f, "path"), "name": text(f, "name"), "why": format!("« {} » plus récent dans « {} » ; celui-ci dit « {} »", text(o, "value"), text(o, "path"), text(f, "value")) }));
             }
         }
+        for late in self.stale_listing(project, None)? {
+            if seen(late["space"].as_str().unwrap_or_default()) {
+                old.push(json!({ "kind": "artefact", "space": late["space"], "path": late["path"], "name": "", "why": format!("à revoir : {}", late["why"].as_str().unwrap_or_default()) }));
+            }
+        }
         for link in self.db.all("select * from links where project=?", [project])? {
             let target = self.db.one("select * from artefacts where id=?", [text(&link, "target")])?;
             if target.as_ref().is_none_or(|t| crate::db::int(t, "deleted") != 0) && seen(text(&link, "space")) {
                 let path = target.as_ref().map_or_else(|| text(&link, "target"), |t| text(t, "path"));
                 old.push(json!({ "kind": "lien", "space": text(&link, "space"), "path": path, "name": "", "why": "le fichier visé a été supprimé" }));
+            }
+        }
+        for r in self.db.all("select r.*, a.space, a.path from refs r join artefacts a on a.id=r.artefact where r.project=? and a.deleted=0", [project])? {
+            if !seen(text(&r, "space")) {
+                continue;
+            }
+            let fact = text(&r, "fact");
+            let tail = if fact.is_empty() { String::new() } else { format!("#{fact}") };
+            let quoted = format!("{{{{{}:{}{tail}}}}}", text(&r, "source_space"), text(&r, "source_path"));
+            if let Some(bad) = self.render(project, text(&r, "space"), &quoted)?.1.first() {
+                let why = bad.strip_prefix(&quoted).unwrap_or(bad).trim();
+                let why = why.strip_prefix('(').and_then(|w| w.strip_suffix(')')).unwrap_or(why).to_string();
+                old.push(json!({ "kind": "référence", "space": text(&r, "space"), "path": text(&r, "path"), "name": fact, "why": format!("{quoted} : {why}") }));
             }
         }
         old.retain(|o| mine(o["space"].as_str().unwrap_or_default()));

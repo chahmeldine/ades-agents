@@ -1,6 +1,7 @@
 //! Tout fichier d'un Space est un artefact : un identifiant stable posé sur le fichier et des versions immuables.
 //! Portage de `artefacts.py`. Ce qui dépend de `reactive`, `styx` et `knowledge` n'est pas encore porté.
 
+use std::collections::BTreeSet;
 use crate::{db::{int, now, text, uid, Db, Row}, error::{refused, Result}, App};
 use regex::Regex;
 use rusqlite::params;
@@ -183,6 +184,8 @@ impl App {
             return Err(refused("Protégé en écriture : seule la personne le passe en stable"));
         }
         self.db.run("update artefacts set stable_version=version where id=?", [id])?;
+        self.stable_changed(id, int(&a, "version"))?;
+        self.announce(&a, by.unwrap_or(HUMAN))?;
         self.knowledge_auto(text(&a, "project"), ""); // le changelog du Space Knowledge suit
         let mission = text(&a, "mission_id").to_string();
         if mission.is_empty() {
@@ -192,6 +195,21 @@ impl App {
         self.db.run("insert into mission_events(mission_id,ts,event,by_agent,reason) values(?,?,?,?,?)", params![mission, now(), "promoted_to_stable", by.unwrap_or(HUMAN), detail])?;
         let open = self.db.one("select 1 from artefacts where mission_id=? and deleted=0 and (stable_version is null or stable_version<>version)", [&mission])?;
         Ok(if open.is_some() { None } else { Some(mission) })
+    }
+
+    /// La version validée est annoncée à son Space et à ceux qui la lient et ont encore le droit de la lire.
+    fn announce(&self, a: &crate::db::Row, by: &str) -> Result<()> {
+        let (project, space, path) = (text(a, "project"), text(a, "space"), text(a, "path"));
+        let mut to = BTreeSet::new();
+        for link in self.used_by(text(a, "id"))? {
+            let other = text(&link, "space").to_string();
+            if other != space && !self.hidden(project, &other, space, path, "")? {
+                to.insert(other);
+            }
+        }
+        let to = std::iter::once(space.to_string()).chain(to).collect();
+        self.publish_event(crate::styx::Event { project, kind: "artefact.stable", space, to, refs: vec![crate::styx::reference(a, 0, "")], sender: by, mission: text(a, "mission_id"),
+            data: serde_json::json!({}), key: format!("stable:{}:{}", text(a, "id"), int(a, "version")) })
     }
 
     pub fn facts(&self, id: &str, retired: bool) -> Result<Vec<Row>> {
@@ -221,7 +239,11 @@ impl App {
         }
         self.db.run("insert into facts(artefact_id,name,value,author,human,ts,status,confirmed_by) values(?,?,?,?,?,?,?,?) on conflict(artefact_id,name) do update set value=excluded.value, author=excluded.author, human=excluded.human, ts=excluded.ts, status=excluded.status, confirmed_by=excluded.confirmed_by, proposal=null, proposal_by=null, note=null",
             params![id, name, value, author, human, now(), if human { "stable" } else { "en-cours" }, human.then_some(author)])?;
-        self.db.run("insert into fact_history(artefact_id,name,value,author,ts) values(?,?,?,?,?)", params![id, name, value, author, now()])
+        self.db.run("insert into fact_history(artefact_id,name,value,author,ts) values(?,?,?,?,?)", params![id, name, value, author, now()])?;
+        if let Some(before) = old.as_ref().map(|o| text(o, "value")).filter(|v| *v != value) {
+            self.fact_changed(id, name, before, value)?;
+        }
+        Ok(())
     }
 
     fn fact(&self, id: &str, name: &str) -> Result<Row> {
@@ -249,6 +271,9 @@ impl App {
                 self.db.run("update facts set value=?, status='stable', confirmed_by=?, proposal=null, proposal_by=null, ts=? where artefact_id=? and name=?", params![value, by, now(), id, name])?;
                 if !proposal.is_empty() {
                     self.db.run("insert into fact_history(artefact_id,name,value,author,ts) values(?,?,?,?,?)", params![id, name, value, producer, now()])?;
+                    if proposal != text(&f, "value") {
+                        self.fact_changed(id, name, text(&f, "value"), value)?;
+                    }
                 }
                 Ok(())
             }
@@ -261,13 +286,17 @@ impl App {
                     Err(refused("Ce fact est confirmé : seule la personne peut le retirer"))
                 }
             }
-            "retire" => self.db.run("update facts set status='retired', proposal=null, proposal_by=null, note=? where artefact_id=? and name=?",
-                params![why.chars().take(300).collect::<String>(), id, name]),
+            "retire" => {
+                self.db.run("update facts set status='retired', proposal=null, proposal_by=null, note=? where artefact_id=? and name=?",
+                    params![why.chars().take(300).collect::<String>(), id, name])?;
+                self.fact_changed(id, name, text(&f, "value"), "(retiré : obsolète)")
+            }
             _ => {
                 if status != "retired" {
                     return Err(refused("Ce fact n'est pas retiré"));
                 }
-                self.db.run("update facts set status='stable', confirmed_by=?, note=null where artefact_id=? and name=?", params![by, id, name])
+                self.db.run("update facts set status='stable', confirmed_by=?, note=null where artefact_id=? and name=?", params![by, id, name])?;
+                self.fact_changed(id, name, "(retiré : obsolète)", text(&f, "value"))
             }
         }
     }
@@ -282,15 +311,19 @@ impl App {
 
     /// Un lien est un pointeur vers un identifiant, jamais une copie.
     pub fn link(&self, project: &str, space: &str, target: &str, mode: &str, author: &str) -> Result<String> {
+        self.link_fact(project, space, target, mode, None, author)
+    }
+
+    pub fn link_fact(&self, project: &str, space: &str, target: &str, mode: &str, fact: Option<&str>, author: &str) -> Result<String> {
         let a = self.artefact(target)?.filter(|a| text(a, "project") == project).ok_or_else(|| refused("Artefact inconnu dans ce projet"))?;
         let pinned = (mode == "figé").then(|| Some(int(&a, "stable_version")).filter(|v| *v > 0).unwrap_or_else(|| int(&a, "version")));
-        if let Some(old) = self.db.one("select id from links where project=? and space=? and target=? and coalesce(fact,'')=''", params![project, space, target])? {
+        if let Some(old) = self.db.one("select id from links where project=? and space=? and target=? and coalesce(fact,'')=?", params![project, space, target, fact.unwrap_or_default()])? {
             let id = text(&old, "id").to_string();
             self.db.run("update links set mode=?, version=? where id=?", params![mode, pinned, id])?;
             return Ok(id);
         }
         let id = format!("lien_{}", uid());
-        self.db.run("insert into links values(?,?,?,?,?,?,?,?,?)", params![id, project, space, target, None::<String>, mode, pinned, author, now()])?;
+        self.db.run("insert into links values(?,?,?,?,?,?,?,?,?)", params![id, project, space, target, fact, mode, pinned, author, now()])?;
         Ok(id)
     }
 }

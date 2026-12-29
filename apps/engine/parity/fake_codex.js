@@ -37,6 +37,13 @@ if (prompt.includes('Tu es ONE') && prompt.includes('Conçois le projet')) {
   if (!done('write_file')) answer = call('write_file', { path: 'hello.md', content: bad ? 'salut' : 'bonjour à tous, voir {{hello.md#titre}}' })
   else if (!done('set_fact')) answer = call('set_fact', { path: 'hello.md', name: 'titre', value: 'Accueil' })
   else answer = final('hello.md est écrit.')
+} else if (prompt.includes('Tu es TWO-') && asked.includes('EN-PLAN')) {
+  if (!done('plan_work')) answer = call('plan_work', { steps: [
+    { id: 'a', space: 'coding', task: 'Écris hello.md, un mot d’accueil.' },
+    { id: 'b', space: 'office', task: 'Reprends le mot d’accueil dans hello.md.', after: ['a'], needs: [{ space: 'coding', what: 'hello.md' }, { space: 'coding', what: 'titre' }] },
+  ] })
+  else if (!done('harness_graph')) answer = call('harness_graph', {})
+  else answer = final('Plan suivi.')
 } else if (prompt.includes('Tu es TWO-')) {
   if (!done('list_space_files')) answer = call('list_space_files', { space: 'coding' })
   else if (!done('delegate')) answer = call('delegate', { space: 'coding', task: 'Écris hello.md, un mot d’accueil.' })

@@ -39,6 +39,7 @@ impl App {
             return Ok(Err("fichier ou fact protégé".into()));
         }
         if name.is_empty() {
+            self.record_read(text(&artefact, "id"), int(&artefact, "version"), None)?;
             return Ok(Ok(Found::File(artefact)));
         }
         let fact = self.facts(text(&artefact, "id"), true)?.into_iter().find(|f| text(f, "name") == name);
@@ -47,7 +48,10 @@ impl App {
                 let note = text(&f, "note");
                 Err(format!("fact « {name} » retiré, il est obsolète : {}", if note.is_empty() { "plus à jour" } else { note }))
             }
-            Some(f) => Ok(Found::Fact(text(&f, "value").to_string())),
+            Some(f) => {
+                self.record_read(text(&artefact, "id"), int(&artefact, "version"), Some(name))?;
+                Ok(Found::Fact(text(&f, "value").to_string()))
+            }
             None => Err(format!("fact « {name} » inconnu dans « {path} »")),
         })
     }

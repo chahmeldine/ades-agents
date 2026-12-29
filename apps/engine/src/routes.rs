@@ -394,7 +394,11 @@ async fn post_artefact(State(app): State<Shared>, headers: HeaderMap, Query(q): 
         "stable" => {
             if let Some(mission) = app.promote(&id, None)? {
                 let app = app.clone();
-                tokio::task::spawn_blocking(move || app.validated(&mission)).await.map_err(|_| refused("Erreur interne"))??;
+                tokio::task::spawn_blocking(move || {
+                    app.validated(&mission)?;
+                    crate::plans::on_mission_done(&app, &mission); // si la mission faisait partie d'un plan, la suite repart
+                    Ok::<_, Error>(())
+                }).await.map_err(|_| refused("Erreur interne"))??;
             }
         }
         "restore" => {
@@ -1249,6 +1253,14 @@ async fn docs_page(State(app): State<Shared>, axum::extract::Path((token, path))
     docs_response(&app, &token, &path)
 }
 
+async fn get_graph(State(app): State<Shared>, Query(q): Query<ProjectQuery>) -> Result<Json<Value>> {
+    Ok(Json(app.graph(&q.project)?.into()))
+}
+
+async fn get_stale(State(app): State<Shared>, Query(q): Query<ProjectQuery>) -> Result<Json<Value>> {
+    Ok(Json(app.stale_listing(&q.project, None)?.into()))
+}
+
 pub fn routes() -> Router<Shared> {
     Router::new()
         .route("/api/health", get(health))
@@ -1304,6 +1316,8 @@ pub fn routes() -> Router<Shared> {
         .route("/docs/{token}", get(docs_root))
         .route("/docs/{token}/", get(docs_home))
         .route("/docs/{token}/{*path}", get(docs_page))
+        .route("/api/ui/graph", get(get_graph))
+        .route("/api/ui/stale", get(get_stale))
         .route("/api/ui/one", post(post_one))
         .route("/api/ui/create", post(post_create))
         .route("/api/ui/brief", post(post_brief))

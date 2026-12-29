@@ -93,6 +93,10 @@ impl App {
             }
         }
         let shown = self.render(project, space, &content)?.0;
+        if pinned.is_none() {
+            // Un lien figé a choisi sa version ; sinon, si la source change, on sait ce qui est touché.
+            self.record_read(&id, version, None)?;
+        }
         let state = if stable { "stable" } else { "en-cours, pas encore validé par l’utilisateur" };
         let mut head = format!("[{id} · {path} · version {version} · {state}]");
         if !facts.is_empty() {
@@ -144,7 +148,12 @@ pub fn artefact_tools<'a>(app: &'a App, project: &'a str, key: &'a str, folder: 
         for a in store.in_space()? {
             let facts: Map<String, Value> = app.facts(text(&a, "id"), false)?.iter().map(|f| (text(f, "name").to_string(), f["value"].clone())).collect();
             let status = if int(&a, "stable_version") == int(&a, "version") { "stable" } else { "en-cours" };
-            artefacts.push(json!({ "id": a["id"], "path": a["path"], "type": a["type"], "version": a["version"], "statut": status, "facts": facts }));
+            let mut entry = json!({ "id": a["id"], "path": a["path"], "type": a["type"], "version": a["version"], "statut": status, "facts": facts });
+            let late = app.stale_reasons(text(&a, "id"), Some(key))?;
+            if !late.is_empty() {
+                entry["à_revoir"] = json!(late);
+            }
+            artefacts.push(entry);
         }
         let mut links = Vec::new();
         for link in app.links_from(project, key)? {
