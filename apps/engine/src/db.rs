@@ -33,7 +33,7 @@ impl Db {
     pub fn all(&self, sql: &str, params: impl Params) -> Result<Vec<Row>> {
         let conn = self.conn();
         let mut statement = conn.prepare(sql)?;
-        let names: Vec<String> = statement.column_names().iter().map(|n| n.to_string()).collect();
+        let names: Vec<String> = statement.column_names().map(str::to_string).collect();
         let mut rows = statement.query(params)?;
         let mut out = Vec::new();
         while let Some(row) = rows.next()? {

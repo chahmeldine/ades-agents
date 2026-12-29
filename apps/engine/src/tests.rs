@@ -10,12 +10,12 @@ fn temp(name: &str) -> PathBuf {
     dir
 }
 
-async fn call(data: &PathBuf, method: &str, uri: &str, host: &str, origin: Option<&str>, body: &str) -> (StatusCode, String) {
+async fn call(data: &std::path::Path, method: &str, uri: &str, host: &str, origin: Option<&str>, body: &str) -> (StatusCode, String) {
     let mut req = Request::builder().method(method).uri(uri).header("host", host).header("content-type", "application/json");
     if let Some(o) = origin {
         req = req.header("origin", o);
     }
-    let res = router(App::new(data.clone(), data.join("workspace"), OsString::new()).unwrap()).oneshot(req.body(Body::from(body.to_string())).unwrap()).await.unwrap();
+    let res = router(App::new(data.to_path_buf(), data.join("workspace"), OsString::new()).unwrap()).oneshot(req.body(Body::from(body.to_string())).unwrap()).await.unwrap();
     let status = res.status();
     let bytes = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
     (status, String::from_utf8_lossy(&bytes).into_owned())

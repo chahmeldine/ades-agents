@@ -315,7 +315,7 @@ impl Files<'_> {
             if entry.is_dir() {
                 continue;
             }
-            let name = entry.name().split(['\\', '/']).filter(|s| !matches!(*s, "" | "." | "..")).map(|s| bad.replace_all(s, "_").into_owned()).collect::<Vec<_>>().join("/");
+            let name = entry.name().map_err(|_| refused("Archive illisible"))?.split(['\\', '/']).filter(|s| !matches!(*s, "" | "." | "..")).map(|s| bad.replace_all(s, "_").into_owned()).collect::<Vec<_>>().join("/");
             if name.is_empty() || IGNORED.is_match(&name) || ZIP_SECRET.is_match(&name) || entry.size() > 25_000_000 || files >= 600 || total + entry.size() > 200_000_000 {
                 skipped += 1;
                 continue;

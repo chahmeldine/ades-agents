@@ -70,6 +70,18 @@ jobs:
         if: always()
         with: { name: "reports-${{ matrix.app }}", path: reports/, retention-days: 30, if-no-files-found: ignore }
 
+  moteur: # le moteur Rust de l'application bureau : compilation sans avertissement, tests, failles connues
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p apps/demo/.output/public   # l'interface embarquée ; ses tests sont dans « verify »
+      - run: cargo clippy --locked -p ades-engine --all-targets -- -D warnings
+        working-directory: apps
+      - run: cargo test --locked -p ades-engine
+        working-directory: apps
+      - run: cargo install --locked cargo-audit@0.23.0 && cargo audit
+        working-directory: apps
+
   e2e:
     runs-on: ubuntu-latest
     steps:
@@ -93,7 +105,7 @@ jobs:
         with: { name: reports-e2e, path: reports/, retention-days: 30, if-no-files-found: ignore }
 
   docs:
-    needs: [verify, e2e]
+    needs: [verify, moteur, e2e]
     # Uniquement en mode strict, sur push, quand tout est vert. Pousse docs/STATUS.md.
     if: github.event_name == 'push' && vars.CI_STRICT != '0'
     runs-on: ubuntu-latest

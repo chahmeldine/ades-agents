@@ -34,6 +34,9 @@
   },
   "overrides": {
     "tar": "^8.1.9",
-    "dompurify": "^3.4.19"
+    "dompurify": "^3.4.19",
+    "domutils": "^4.1.2",
+    "parse5": "^8.1.1",
+    "node-forge": "^1.6.0"
   }
 }

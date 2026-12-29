@@ -188,7 +188,7 @@ impl App {
         let before = text(&before, "id").to_string();
         let event = |name: &str, reason: &str| self.db.run("insert into mission_events(mission_id,ts,event,by_agent,reason) values(?,?,?,?,?)", params![mission, now(), name, agent, reason]);
         event("snapshot", &before)?;
-        let names: Vec<String> = archive.file_names().map(str::to_string).collect();
+        let names: Vec<String> = archive.file_names().map(|n| n.map(|n| n.into_owned())).collect::<std::result::Result<_, _>>().map_err(zip_error)?;
         for s in &have {
             let folder = self.files().space_dir(project, s)?;
             let mut found = Vec::new();
