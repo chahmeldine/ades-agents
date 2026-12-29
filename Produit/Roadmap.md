@@ -15,8 +15,8 @@ Decided on 29 December 2026. This page lists what V1 must do, and what already e
 
 | # | Feature | Today |
 |---|---|---|
-| 1 | Desktop application | not built: ADÈS installs with Docker |
-| 2 | Subscription detection | partial: only the ChatGPT connection through Codex is detected |
+| 1 | Desktop application | started, in Rust: it installs and opens, but most of the engine is not ported yet |
+| 2 | Subscription detection | in the desktop application: Claude Code and Codex; Antigravity is only reported as installed or not |
 | 3 | Using subscriptions | partial: ChatGPT through Codex, API keys; no Claude Code, no Antigravity |
 | 4 | Spend and tokens | partial: tokens and cost per mission and per project; no global page |
 | 5 | Model selector | partial: a model per level and a choice in the conversation; no per-agent setting |

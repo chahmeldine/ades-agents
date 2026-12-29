@@ -82,3 +82,10 @@
 - **Fait** : `knowledge.py` (collecte, sources VitePress par rubrique, publication), `wiki.py` (liens `[[…]]`, graphe), routes `knowledge/{graph,links,site,publish,published}`, `human.publish_docs` (Vercel, framework vitepress), table `docs_sites`, éditeur Markdown, bande Knowledge (bouton Publier, liens, graphe).
 - **FIVE et SIX** (idée du 19 déc., branche `docs/decision-onebot-timeshot`, pas encore fusionnée) : SIX est le Worker, sans modèle, et il porte le nom de son Space (`SIX-Knowledge`) ; ses missions ont le niveau `six` et pour vérificateur le THREE du Space. FIVE est assignable dans le Store (niveau `five`) mais rien ne l'appelle encore : `onebot.five` n'est branché nulle part. Pas tranché : « jamais de saut » entre FOURTH, FIVE et SIX ; la collecte appelle SIX directement depuis THREE.
 - **Pas fait** : Vercel essayé avec un vrai compte (réponse simulée), adresse d'ADÈS essayée de bout en bout derrière la porte Docker (le code de la porte est seulement vérifié à la syntaxe), retrait d'une documentation publiée, suggestion de fichiers à la frappe de `[[`. Interface vérifiée seulement par compilation des composants, pas rendue dans un navigateur.
+
+## Application de bureau : Rust et Tauri (29 déc. 2026)
+
+- **Décision de Cherif** : un vrai logiciel installé sous Windows, macOS et Linux, **écrit en Rust**. Pas d'Electron, pas de Python.
+- **Écartés** : Electron avec le moteur Python embarqué (commencé, puis retiré à sa demande) ; une coquille Tauri lançant le moteur Python (garde Python).
+- **Conséquence** : le moteur `apps/api` (environ 9 000 lignes, 83 routes) est à porter dans `apps/engine`. Mêmes adresses et mêmes fichiers de données ; une route pas encore portée répond 501. La version Docker reste en Python jusqu'à la fin du portage.
+- **Détection** : on interroge l'outil officiel (`claude auth status`, `codex login status`) et on ne garde que le code de sortie ; aucun jeton lu. Antigravity : pas de commande connue, état « non vérifiable ». Binaire `agy` supposé, pas essayé sur une vraie installation.

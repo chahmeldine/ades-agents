@@ -1,0 +1,160 @@
+//! Le moteur d'ADÈS : sert l'interface et l'API, sur cette machine seulement.
+//!
+//! Portage en cours depuis `apps/api` (Python) : mêmes adresses, mêmes fichiers de données.
+//! Une route pas encore portée répond 501 et le dit.
+
+pub mod subscriptions;
+
+use axum::{
+    extract::{Request, State},
+    http::{header, Method, StatusCode, Uri},
+    middleware::{self, Next},
+    response::{IntoResponse, Redirect, Response},
+    routing::{any, get},
+    Json, Router,
+};
+use serde_json::{json, Value};
+use std::{ffi::OsString, fs, io, net::SocketAddr, path::PathBuf, sync::Arc};
+
+#[derive(rust_embed::Embed)]
+#[folder = "../demo/.output/public"]
+struct Interface;
+
+pub struct App {
+    pub data: PathBuf,
+    pub path: OsString,
+}
+
+type Shared = Arc<App>;
+
+fn fail(status: StatusCode, message: &str) -> Response {
+    (status, Json(json!({ "statusCode": status.as_u16(), "message": message }))).into_response()
+}
+
+fn local_host(host: &str) -> bool {
+    let (name, port) = match host.rsplit_once(':') {
+        Some((n, p)) => (n, Some(p)),
+        None => (host, None),
+    };
+    matches!(name, "127.0.0.1" | "localhost") && port.is_none_or(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// Comme le moteur Python : seul `localhost` répond, et une écriture doit venir de la page d'ADÈS.
+fn allowed(req: &Request) -> bool {
+    let value = |k: header::HeaderName| req.headers().get(k).and_then(|v| v.to_str().ok());
+    let host = value(header::HOST).unwrap_or_default();
+    let writes = !matches!(*req.method(), Method::GET | Method::HEAD);
+    let elsewhere = writes && value(header::ORIGIN).is_some_and(|o| o.split_once("://").map(|(_, h)| h) != Some(host));
+    local_host(host) && !elsewhere
+}
+
+async fn gate(req: Request, next: Next) -> Response {
+    if !allowed(&req) {
+        return fail(StatusCode::FORBIDDEN, "Origine refusée");
+    }
+    next.run(req).await
+}
+
+async fn read_projects(State(app): State<Shared>) -> Response {
+    match fs::read_to_string(app.data.join("projects.json")) {
+        Ok(text) => match serde_json::from_str::<Value>(&text) {
+            Ok(v) => Json(v).into_response(),
+            Err(_) => fail(StatusCode::BAD_REQUEST, "projects.json est illisible"),
+        },
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Json(json!({})).into_response(),
+        Err(e) => fail(StatusCode::BAD_REQUEST, &e.to_string()),
+    }
+}
+
+/// Écrit à côté puis renomme : une coupure ne laisse jamais un fichier à moitié écrit.
+fn write_json(file: PathBuf, value: &Value) -> io::Result<()> {
+    if let Some(dir) = file.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    let tmp = file.with_extension("part");
+    fs::write(&tmp, serde_json::to_vec(value)?)?;
+    fs::rename(tmp, file)
+}
+
+async fn save_projects(State(app): State<Shared>, Json(state): Json<serde_json::Map<String, Value>>) -> Response {
+    match write_json(app.data.join("projects.json"), &Value::Object(state)) {
+        Ok(()) => Json(json!({ "ok": true })).into_response(),
+        Err(e) => fail(StatusCode::BAD_REQUEST, &e.to_string()),
+    }
+}
+
+fn chosen(app: &App) -> Option<Vec<String>> {
+    let text = fs::read_to_string(app.data.join("subscriptions.json")).ok()?;
+    serde_json::from_value(serde_json::from_str::<Value>(&text).ok()?["allowed"].clone()).ok()
+}
+
+async fn get_subscriptions(State(app): State<Shared>) -> Response {
+    let allowed = chosen(&app);
+    Json(json!({ "tools": subscriptions::detect(&app.path).await, "allowed": allowed })).into_response()
+}
+
+#[derive(serde::Deserialize)]
+struct Allowed {
+    allowed: Vec<String>,
+}
+
+async fn post_subscriptions(State(app): State<Shared>, Json(a): Json<Allowed>) -> Response {
+    if !a.allowed.iter().all(|id| subscriptions::TOOLS.iter().any(|t| t.id == id)) {
+        return fail(StatusCode::BAD_REQUEST, "Outil inconnu");
+    }
+    match write_json(app.data.join("subscriptions.json"), &json!({ "allowed": a.allowed })) {
+        Ok(()) => Json(json!({ "ok": true })).into_response(),
+        Err(e) => fail(StatusCode::BAD_REQUEST, &e.to_string()),
+    }
+}
+
+async fn not_ported() -> Response {
+    fail(StatusCode::NOT_IMPLEMENTED, "Pas encore disponible dans cette version d'ADÈS")
+}
+
+fn asset(path: &str) -> Option<Response> {
+    let file = Interface::get(path)?;
+    let kind = mime_guess::from_path(path).first_or_octet_stream();
+    Some(([(header::CONTENT_TYPE, kind.as_ref().to_string())], file.data.into_owned()).into_response())
+}
+
+async fn interface(State(app): State<Shared>, uri: Uri) -> Response {
+    let path = uri.path().trim_start_matches('/');
+    // Première arrivée : on choisit ses abonnements avant tout projet.
+    if path.is_empty() && chosen(&app).is_none() {
+        return Redirect::temporary("/welcome").into_response();
+    }
+    if path == "welcome" {
+        let page = include_str!("welcome.html");
+        return ([(header::CONTENT_TYPE, "text/html; charset=utf-8")], page).into_response();
+    }
+    let found = if path.is_empty() { None } else { asset(path) };
+    found
+        .or_else(|| asset(&format!("{}/index.html", path.trim_end_matches('/'))))
+        .or_else(|| path.is_empty().then(|| asset("index.html")).flatten())
+        .unwrap_or_else(|| fail(StatusCode::NOT_FOUND, "Introuvable"))
+}
+
+pub fn router(app: App) -> Router {
+    Router::new()
+        .route("/api/ui/projects", get(read_projects).post(save_projects))
+        .route("/api/ui/subscriptions", get(get_subscriptions).post(post_subscriptions))
+        .route("/api/{*rest}", any(not_ported))
+        .fallback(get(interface))
+        .layer(middleware::from_fn(gate))
+        .with_state(Arc::new(app))
+}
+
+/// Démarre le moteur sur `127.0.0.1`. Le port préféré garde les réglages de l'interface ; sinon un port libre.
+pub async fn serve(app: App, preferred: u16) -> io::Result<(SocketAddr, impl std::future::Future<Output = io::Result<()>>)> {
+    let listener = match tokio::net::TcpListener::bind(("127.0.0.1", preferred)).await {
+        Ok(l) => l,
+        Err(_) => tokio::net::TcpListener::bind(("127.0.0.1", 0)).await?,
+    };
+    let address = listener.local_addr()?;
+    let routes = router(app);
+    Ok((address, async move { axum::serve(listener, routes).await }))
+}
+
+#[cfg(test)]
+mod tests;
