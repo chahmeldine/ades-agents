@@ -15,7 +15,7 @@ async fn call(data: &PathBuf, method: &str, uri: &str, host: &str, origin: Optio
     if let Some(o) = origin {
         req = req.header("origin", o);
     }
-    let res = router(App { data: data.clone(), path: OsString::new() }).oneshot(req.body(Body::from(body.to_string())).unwrap()).await.unwrap();
+    let res = router(App::new(data.clone(), data.join("workspace"), OsString::new()).unwrap()).oneshot(req.body(Body::from(body.to_string())).unwrap()).await.unwrap();
     let status = res.status();
     let bytes = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
     (status, String::from_utf8_lossy(&bytes).into_owned())
@@ -69,4 +69,58 @@ async fn l_etat_vient_du_code_de_sortie() {
     assert_eq!(state_of(&tool("non", Some(&[])), &path).await, Sub::NotConnected);
     assert_eq!(state_of(&tool("oui", None), &path).await, Sub::Unknown);
     assert_eq!(state_of(&tool("absent", Some(&[])), &path).await, Sub::NotInstalled);
+}
+
+const HOST: &str = "localhost";
+
+#[tokio::test]
+async fn un_space_ecrit_versionne_renomme_et_jette() {
+    let d = temp("fichiers");
+    let space = r#"{"project":"p1","projectName":"Orbite","space":"coding","spaceName":"Application web","type":"Coding","specs":"Simple"}"#;
+    let (status, body) = call(&d, "POST", "/api/ui/space", HOST, None, space).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let folder = d.join("workspace/Orbite/Application web");
+    assert!(fs::read_to_string(folder.join("SPACE.md")).unwrap().contains("## Objectif et règles\nSimple"));
+
+    let q = "project=p1&space=coding";
+    for content in ["un", "deux"] {
+        let body = format!(r#"{{"path":"a.md","content":"{content}"}}"#);
+        assert_eq!(call(&d, "POST", &format!("/api/ui/write?{q}"), HOST, None, &body).await.0, StatusCode::OK);
+    }
+    assert_eq!(call(&d, "GET", &format!("/api/ui/text?{q}&path=a.md"), HOST, None, "").await.1, r#"{"text":"deux"}"#);
+    let fresh = call(&d, "POST", &format!("/api/ui/write?{q}"), HOST, None, r#"{"path":"a.md","content":"x","fresh":true}"#).await;
+    assert_eq!(fresh.1, r#"{"path":"a (2).md"}"#);
+
+    assert_eq!(call(&d, "POST", &format!("/api/ui/move?{q}"), HOST, None, r#"{"from":"a.md","to":"docs/b.md"}"#).await.0, StatusCode::OK);
+    assert_eq!(call(&d, "POST", &format!("/api/ui/trash?{q}"), HOST, None, r#"{"path":"docs"}"#).await.0, StatusCode::OK);
+    assert!(!folder.join("docs").exists());
+
+    let db = db::Db::open(&d).unwrap();
+    let a = db.one("select * from artefacts where path='docs/b.md'", []).unwrap().unwrap();
+    assert_eq!((db::int(&a, "deleted"), db::int(&a, "version")), (1, 2)); // la première version est toujours gardée
+}
+
+#[tokio::test]
+async fn rien_ne_sort_du_space() {
+    let d = temp("sortie");
+    let q = "project=p1&space=coding";
+    for path in ["../dehors.txt", "/etc/passwd", ".env", "x/.git/config", "C:/x", "a/../../b"] {
+        let body = serde_json::json!({ "path": path, "content": "x" }).to_string();
+        let (status, message) = call(&d, "POST", &format!("/api/ui/write?{q}"), HOST, None, &body).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{path} : {message}");
+    }
+    assert_eq!(call(&d, "GET", "/api/ui/files?project=..&space=x", HOST, None, "").await.0, StatusCode::BAD_REQUEST);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn un_lien_symbolique_ne_sort_pas_du_space() {
+    let d = temp("lien");
+    let folder = d.join("files/p1/coding");
+    fs::create_dir_all(&folder).unwrap();
+    std::os::unix::fs::symlink("/etc", folder.join("dehors")).unwrap();
+    std::os::unix::fs::symlink("/tmp/absent-ades", folder.join("casse")).unwrap();
+    for path in ["dehors/passwd", "casse"] {
+        assert!(files::inside(&folder, path).is_err(), "{path}");
+    }
 }

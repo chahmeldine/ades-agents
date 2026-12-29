@@ -3,6 +3,11 @@
 //! Portage en cours depuis `apps/api` (Python) : mêmes adresses, mêmes fichiers de données.
 //! Une route pas encore portée répond 501 et le dit.
 
+mod artefacts;
+mod db;
+mod error;
+mod files;
+mod routes;
 pub mod subscriptions;
 
 use axum::{
@@ -13,6 +18,7 @@ use axum::{
     routing::{any, get},
     Json, Router,
 };
+use error::fail;
 use serde_json::{json, Value};
 use std::{ffi::OsString, fs, io, net::SocketAddr, path::PathBuf, sync::Arc};
 
@@ -22,14 +28,20 @@ struct Interface;
 
 pub struct App {
     pub data: PathBuf,
+    /// Les dossiers des projets, ceux que la personne ouvre elle-même.
+    pub workspace: PathBuf,
     pub path: OsString,
+    db: db::Db,
+}
+
+impl App {
+    pub fn new(data: PathBuf, workspace: PathBuf, path: OsString) -> io::Result<App> {
+        let db = db::Db::open(&data).map_err(|e| io::Error::other(format!("base de données : {e:?}")))?;
+        Ok(App { data, workspace, path, db })
+    }
 }
 
 type Shared = Arc<App>;
-
-fn fail(status: StatusCode, message: &str) -> Response {
-    (status, Json(json!({ "statusCode": status.as_u16(), "message": message }))).into_response()
-}
 
 fn local_host(host: &str) -> bool {
     let (name, port) = match host.rsplit_once(':') {
@@ -139,8 +151,10 @@ pub fn router(app: App) -> Router {
     Router::new()
         .route("/api/ui/projects", get(read_projects).post(save_projects))
         .route("/api/ui/subscriptions", get(get_subscriptions).post(post_subscriptions))
+        .merge(routes::routes())
         .route("/api/{*rest}", any(not_ported))
         .fallback(get(interface))
+        .layer(axum::extract::DefaultBodyLimit::max(500_000_000))
         .layer(middleware::from_fn(gate))
         .with_state(Arc::new(app))
 }

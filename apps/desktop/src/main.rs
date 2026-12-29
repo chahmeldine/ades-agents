@@ -16,7 +16,9 @@ fn main() {
         }))
         .setup(|app| {
             let data = app.path().app_data_dir()?.join("data");
-            let engine = App { data, path: user_path() };
+            // Les dossiers des projets, là où le moteur Python les met aussi : ~/Acrom.
+            let workspace = app.path().home_dir()?.join("Acrom");
+            let engine = App::new(data, workspace, user_path())?;
             let (address, serving) = tauri::async_runtime::block_on(ades_engine::serve(engine, PORT))?;
             tauri::async_runtime::spawn(serving);
             let url = format!("http://{address}/").parse()?;
