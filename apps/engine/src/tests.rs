@@ -196,3 +196,20 @@ async fn un_secret_range_ne_ressort_pas() {
     let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
     assert_eq!(app.vault().unwrap().get("MA_CLE", Some("p1")).unwrap().as_deref(), Some("tres-secret-123"));
 }
+
+/// Un apprentissage n'est appliqué qu'après relecture puis validation ; la recherche ne sort pas du périmètre.
+#[test]
+fn la_memoire_retrouve_dans_son_perimetre() {
+    let d = temp("memoire");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let space = |key: &str, locked: bool| crate::agents::Space { key: key.into(), name: key.into(), r#type: "Office".into(), protect: (locked, locked), ..Default::default() };
+    let spaces = [space("ouvert", false), space("ferme", true)];
+    for s in &spaces {
+        let folder = app.files().space_dir("p1", &s.key).unwrap();
+        fs::write(folder.join("note.md"), format!("La livraison du colis {} est prévue jeudi.", s.key)).unwrap();
+    }
+    let seen = app.context_pack("p1", &spaces, "quand la livraison ?", "ouvert").unwrap();
+    assert!(seen.contains("colis ouvert") && !seen.contains("colis ferme"), "{seen}");
+    assert!(app.context_pack("p1", &spaces, "quand la livraison ?", "ferme").unwrap().contains("colis ferme"));
+    assert!(app.recall("p1", "ouvert", "livraison", "m1").unwrap().is_empty());
+}

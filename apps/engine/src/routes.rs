@@ -812,6 +812,45 @@ async fn post_connect(State(app): State<Shared>, Payload(d): Payload<ConnectIn>)
     work(move || Ok(Json(json!({ "message": app.connect_tool(&d.tool, &d.method, &d.url, &d.value)? })))).await
 }
 
+#[derive(Deserialize)]
+struct Project {
+    project: String,
+    #[serde(default)]
+    status: String,
+}
+
+async fn get_memory(State(app): State<Shared>, Query(q): Query<Project>) -> Result<Json<Value>> {
+    work(move || Ok(Json(app.learnings(&q.project, &q.status)?.into()))).await
+}
+
+#[derive(Deserialize)]
+struct MemoryIn {
+    id: String,
+    action: String,
+    #[serde(default)]
+    rule: String,
+    #[serde(default)]
+    why: String,
+}
+
+/// Valider, retirer ou corriger un apprentissage : un geste de la personne, depuis la page seulement.
+async fn post_memory(State(app): State<Shared>, Query(q): Query<Project>, headers: HeaderMap, Payload(d): Payload<MemoryIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    bounded(&d.id, 40)?;
+    bounded(&d.rule, 500)?;
+    bounded(&d.why, 300)?;
+    if app.db.one("select 1 from memory_entries where id=? and project=?", [&d.id, &q.project])?.is_none() {
+        return Err(refused("Apprentissage inconnu dans ce projet"));
+    }
+    match d.action.as_str() {
+        "approve" => app.approve(&d.id, HUMAN)?,
+        "retire" => app.retire(&d.id, HUMAN, if d.why.is_empty() { "retiré par la personne" } else { &d.why })?,
+        "revise" => app.revise(&d.id, &d.rule, HUMAN, &d.why)?,
+        _ => return Err(refused("Requête invalide")),
+    }
+    Ok(Json(json!({ "ok": true })))
+}
+
 pub fn routes() -> Router<Shared> {
     Router::new()
         .route("/api/health", get(health))
@@ -838,6 +877,7 @@ pub fn routes() -> Router<Shared> {
         .route("/api/modelcard/keep", post(post_keep))
         .route("/api/tools", get(get_tools))
         .route("/api/tools/connect", post(post_connect))
+        .route("/api/ui/memory", get(get_memory).post(post_memory))
         .route("/api/ui/one", post(post_one))
         .route("/api/ui/create", post(post_create))
         .route("/api/ui/brief", post(post_brief))

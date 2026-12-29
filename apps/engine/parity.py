@@ -75,6 +75,9 @@ def scenario(c: httpx.Client, source: str) -> list:
     agents(c, do)
     one(c, do, source)
     store(c, do)
+    for project in ("p1", "p2", "orbite"):
+        do("GET", f"/api/ui/memory?project={project}")
+    do("POST", "/api/ui/memory?project=p1", json={"id": "mem_inconnu", "action": "approve"}, headers={"origin": str(c.base_url).rstrip("/")})
     return seen
 
 

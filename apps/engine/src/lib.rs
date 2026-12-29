@@ -12,6 +12,7 @@ mod error;
 mod files;
 mod history;
 mod llm;
+mod memory;
 mod one;
 mod protection;
 mod refs;

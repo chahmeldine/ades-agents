@@ -21,7 +21,7 @@ pub fn type_of(path: &str) -> &'static str {
     TYPES.iter().find(|(rx, _)| rx.is_match(path)).map_or("fichier", |(_, t)| t)
 }
 
-fn tracked(path: &str) -> bool {
+pub(crate) fn tracked(path: &str) -> bool {
     path != "SPACE.md" && !path.split('/').any(|part| part.starts_with('.'))
 }
 
