@@ -180,3 +180,19 @@ esac
     assert_eq!(missions[0]["status"], "done");
     assert_eq!(missions[0]["usage"][0]["model"], "sonnet");
 }
+
+/// Le coffre local : la valeur n'apparaît ni dans les réponses ni en clair sur le disque, et se relit côté serveur.
+#[tokio::test]
+async fn un_secret_range_ne_ressort_pas() {
+    let d = temp("coffre");
+    let ours = Some("http://localhost");
+    let secret = r#"{"key":"MA_CLE","value":"tres-secret-123","project":"p1"}"#;
+    assert_eq!(call(&d, "POST", "/api/vault", "localhost", None, secret).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(call(&d, "POST", "/api/vault", "localhost", ours, secret).await.0, StatusCode::OK);
+    let (status, listed) = call(&d, "GET", "/api/vault", "localhost", None, "").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(listed.contains("MA_CLE") && !listed.contains("tres-secret-123"), "{listed}");
+    assert!(!String::from_utf8_lossy(&fs::read(d.join("vault.enc")).unwrap()).contains("tres-secret-123"));
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    assert_eq!(app.vault().unwrap().get("MA_CLE", Some("p1")).unwrap().as_deref(), Some("tres-secret-123"));
+}

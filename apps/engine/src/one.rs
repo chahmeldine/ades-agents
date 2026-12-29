@@ -518,7 +518,7 @@ impl App {
             return Err(refused("Adresse de dépôt refusée"));
         }
         let mut extra = Vec::new();
-        if let Some(token) = std::env::var("GITHUB_TOKEN").ok().filter(|t| !t.is_empty()) {
+        if let Ok(token) = self.server_secret("GITHUB_TOKEN") {
             let basic = base64::engine::general_purpose::STANDARD.encode(format!("x-access-token:{token}"));
             extra = vec![("GIT_CONFIG_COUNT", "1".into()), ("GIT_CONFIG_KEY_0", "http.https://github.com/.extraheader".into()), ("GIT_CONFIG_VALUE_0", format!("AUTHORIZATION: basic {basic}"))];
         }

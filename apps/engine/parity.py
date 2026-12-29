@@ -74,7 +74,45 @@ def scenario(c: httpx.Client, source: str) -> list:
     do("GET", f"/api/ui/files?{Q}")
     agents(c, do)
     one(c, do, source)
+    store(c, do)
     return seen
+
+
+def store(c: httpx.Client, do) -> None:
+    """Le Vault et le Store de modèles. Sans réseau vers les fournisseurs : les deux moteurs le disent pareil."""
+    origin = {"origin": str(c.base_url).rstrip("/")}
+    do("GET", "/api/vault")
+    do("POST", "/api/vault", json={"key": "DEEPSEEK_API_KEY", "value": "faux-1"})
+    do("POST", "/api/vault", json={"key": "DEEPSEEK_API_KEY", "value": "faux-1"}, headers=origin)
+    do("POST", "/api/vault", json={"key": "STRIPE_KEY", "value": "faux-2", "project": "p2"}, headers=origin)
+    do("POST", "/api/vault", json={"key": "minuscule", "value": "x"}, headers=origin)
+    do("GET", "/api/vault")
+    do("GET", "/api/vault/infisical")
+    do("GET", "/api/models")
+    do("GET", "/api/models?view=catalog&open=open&kinds=conversation,inconnu")
+    jev = {"id": "jev/jev", "name": "Jev", "publisher": "jev", "open": False, "hf": "", "context": 0, "priceIn": None, "priceOut": None, "source": "Jev", "kind": "decision"}
+    for publisher in ("jev", "openai", "deepseek"):
+        do("POST", "/api/models/options", json={"model": {**jev, "publisher": publisher, "source": "OpenRouter"}})
+    do("POST", "/api/models/activate", json={"model": {**jev, "source": "OpenRouter"}, "method": "openrouter"})
+    do("POST", "/api/models/assign", json={"level": "two", "model": jev})
+    do("POST", "/api/models/assign", json={"level": "two", "model": None})
+    do("POST", "/api/models/deactivate", json={"id": "jev/jev"})
+    do("POST", "/api/modelcard", json={"url": "https://exemple.org/org/modele"})
+    do("POST", "/api/modelcard/keep", json={"url": "https://huggingface.co/org/modele"})
+    do("POST", "/api/tools/connect", json={"tool": "Été Cloud!", "method": "api", "url": "", "value": ""})
+    do("POST", "/api/tools/connect", json={"tool": "Été Cloud!", "method": "api", "url": "", "value": "faux-3"})
+    do("POST", "/api/tools/connect", json={"tool": "Serveur", "method": "mcp", "url": "http://non", "value": ""})
+    do("POST", "/api/tools/connect", json={"tool": "Figma", "method": "none", "url": "", "value": ""})
+    do("GET", "/api/tools")
+    do("GET", "/api/vault")
+
+
+def secrets_of(data: Path) -> dict:
+    """Le coffre local, ouvert avec la bibliothèque du moteur Python : les deux moteurs gardent le même format."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    b = (data / "vault.enc").read_bytes()
+    return json.loads(AESGCM((data / "vault.key").read_bytes()).decrypt(b[:12], b[28:] + b[12:28], None))
 
 
 def one(c: httpx.Client, do, source: str) -> None:
@@ -150,10 +188,12 @@ def normalize(value, root: str):
     if isinstance(value, dict):
         if value.get("event") == "output_schema":
             value = {**value, "reason": None}  # le contrat coupé à 300 caractères ; il est comparé entier dans les preuves
-        clocks = {"sig", "at", "ts", "ms", "seconds", "since_start_s", "created_at", "ended_at", "started_at", "verified_at", "validated_at"}
+        clocks = {"sig", "at", "created_at", "ts", "ms", "seconds", "since_start_s", "created_at", "ended_at", "started_at", "verified_at", "validated_at"}
         return {k: (None if v is None else 0) if k in clocks or (k == "size" and value.get("folder")) else normalize(v, root) for k, v in value.items()}
     if isinstance(value, list):
         return [normalize(v, root) for v in value]
+    if value in ("Aucune session ChatGPT trouvée.", "Aucun abonnement connecté et autorisé : voir l'écran « Tes abonnements »."):
+        return "PAS DE SESSION"  # différence voulue : le moteur Rust n'utilise qu'un abonnement choisi par la personne
     if isinstance(value, str):
         if value[:1] in "{[":  # du JSON rangé en texte : seuls les espaces diffèrent d'un moteur à l'autre
             try:
@@ -175,7 +215,7 @@ def state(root: Path) -> dict:
     rows = db.execute("select a.path,a.type,a.version,a.deleted,v.version,v.hash,v.author from artefacts a left join artefact_versions v on v.artefact_id=a.id order by 1,4,5").fetchall()
     facts = db.execute("select a.path,f.name,f.value,f.author,f.status,f.confirmed_by,f.proposal from facts f join artefacts a on a.id=f.artefact_id order by 1,2").fetchall()
     reviews = db.execute("select attempt,verdict,reason,files,criteria from reviews order by rowid").fetchall()
-    return {"files": files, "versions": [list(r) for r in rows], "facts": [list(r) for r in facts], "reviews": [normalize([*r[:3], json.loads(r[3]), json.loads(r[4])], str(root)) for r in reviews]}
+    return {"files": files, "versions": [list(r) for r in rows], "vault": secrets_of(root / "data"), "facts": [list(r) for r in facts], "reviews": [normalize([*r[:3], json.loads(r[3]), json.loads(r[4])], str(root)) for r in reviews]}
 
 
 def run(command: list, port: int, extra: dict, source: str) -> tuple:
@@ -183,7 +223,7 @@ def run(command: list, port: int, extra: dict, source: str) -> tuple:
         root = Path(tmp).resolve()
         (root / "data").mkdir()
         (root / "data" / "subscriptions.json").write_text('{"allowed":["codex"]}')  # le moteur Rust n'utilise qu'un abonnement choisi
-        env = {**os.environ, "ACROM_DATA": str(root / "data"), "ACROM_WORKSPACE": str(root / "ws"), "ACROM_LOOKOUT_SECONDS": "0",
+        env = {**os.environ, "ACROM_DATA": str(root / "data"), "ACROM_WORKSPACE": str(root / "ws"), "ACROM_LOOKOUT_SECONDS": "0", "CODEX_HOME": str(root / "codex"),
                "ACROM_CODEX_JS": str(APPS / "engine" / "parity" / "fake_codex.js"), **extra}
         p = subprocess.Popen(command, env=env, cwd=APPS / "api", stdout=subprocess.DEVNULL)
         try:

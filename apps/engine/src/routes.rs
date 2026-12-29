@@ -600,6 +600,218 @@ async fn post_import(State(app): State<Shared>, Payload(d): Payload<ImportIn>) -
     Ok(Json(work(move || app.import_project(&d.id, &d.name, &d.path, &d.answers)).await?))
 }
 
+async fn get_vault(State(app): State<Shared>) -> Result<Json<Value>> {
+    work(move || {
+        let v = app.vault()?;
+        let mut projects = serde_json::Map::new();
+        for p in v.projects()? {
+            let keys = v.keys(Some(&p))?;
+            if !keys.is_empty() {
+                projects.insert(p, keys.into());
+            }
+        }
+        Ok(Json(json!({ "name": v.name(), "keys": v.keys(None)?, "projects": projects })))
+    }).await
+}
+
+#[derive(Deserialize)]
+struct SecretIn {
+    key: String,
+    value: String,
+    #[serde(default)]
+    project: Option<String>,
+}
+
+/// Saisie par la personne : la valeur va au coffre et n'est jamais renvoyée.
+async fn post_vault(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<SecretIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    let name = regex::Regex::new(r"^[A-Z][A-Z0-9_]{0,63}$").expect("expression fixe");
+    bounded(&d.value, 4000)?;
+    if !name.is_match(&d.key) || d.value.is_empty() {
+        return Err(refused("Requête invalide"));
+    }
+    if let Some(p) = &d.project {
+        id_like(p, true)?;
+    }
+    work(move || {
+        app.vault()?.put(&d.key, &d.value, d.project.as_deref())?;
+        app.forget_access();
+        Ok(Json(json!({ "ok": true })))
+    }).await
+}
+
+fn infisical(app: &Shared) -> Result<Json<Value>> {
+    let name = app.vault()?.name();
+    Ok(Json(json!({ "connected": name == "Infisical", "managed": name == "OpenBao" })))
+}
+
+async fn get_infisical(State(app): State<Shared>) -> Result<Json<Value>> {
+    infisical(&app)
+}
+
+#[derive(Deserialize)]
+struct InfisicalIn {
+    action: String,
+    #[serde(default, rename = "clientId")]
+    client_id: String,
+    #[serde(default, rename = "clientSecret")]
+    client_secret: String,
+    #[serde(default, rename = "projectId")]
+    project_id: String,
+}
+
+async fn post_infisical(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<InfisicalIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    bounded(&d.client_id, 200)?;
+    bounded(&d.client_secret, 500)?;
+    bounded(&d.project_id, 200)?;
+    work(move || {
+        match d.action.as_str() {
+            "connect" => app.connect_infisical(d.client_id.trim(), d.client_secret.trim(), d.project_id.trim())?,
+            "disconnect" => app.disconnect_infisical()?,
+            _ => return Err(refused("Requête invalide")),
+        }
+        app.forget_access();
+        infisical(&app)
+    }).await
+}
+
+#[derive(Deserialize)]
+struct CatalogQuery {
+    #[serde(default)]
+    q: String,
+    #[serde(default)]
+    open: String,
+    #[serde(default)]
+    kinds: String,
+    #[serde(default)]
+    view: String,
+}
+
+const KINDS: [&str; 7] = ["conversation", "image", "video", "voix", "decision", "embeddings", "monde"];
+
+async fn get_models(State(app): State<Shared>, Query(q): Query<CatalogQuery>) -> Result<Json<Value>> {
+    work(move || {
+        let needle: String = q.q.chars().take(80).collect();
+        let openness = if ["open", "proprietary"].contains(&q.open.as_str()) { q.open.as_str() } else { "all" };
+        let kinds: Vec<String> = q.kinds.split(',').filter(|k| KINDS.contains(k)).map(str::to_string).collect();
+        Ok(Json(app.catalog(&needle, openness, &kinds, if q.view == "catalog" { "catalog" } else { "mine" })?))
+    }).await
+}
+
+/// La fiche d'un modèle envoyée par l'écran, vérifiée avant usage.
+fn sheet(m: &Value) -> Result<()> {
+    let shaped = ["id", "name", "publisher", "hf", "source", "kind"].iter().all(|k| m[*k].as_str().is_some_and(|v| v.chars().count() <= 200))
+        && m["open"].is_boolean() && KINDS.contains(&m["kind"].as_str().unwrap_or_default());
+    if shaped { Ok(()) } else { Err(refused("Requête invalide")) }
+}
+
+#[derive(Deserialize)]
+struct OptionsIn {
+    model: Value,
+}
+
+async fn post_options(State(app): State<Shared>, Payload(d): Payload<OptionsIn>) -> Result<Json<Value>> {
+    sheet(&d.model)?;
+    work(move || Ok(Json(app.options(&d.model)?.into()))).await
+}
+
+#[derive(Deserialize)]
+struct ActivateIn {
+    model: Value,
+    method: String,
+}
+
+async fn post_activate(State(app): State<Shared>, Payload(d): Payload<ActivateIn>) -> Result<Json<Value>> {
+    sheet(&d.model)?;
+    work(move || Ok(Json(json!({ "message": app.activate(&d.model, &d.method)? })))).await
+}
+
+#[derive(Deserialize)]
+struct AddIn {
+    models: Vec<Value>,
+    method: String,
+}
+
+async fn post_add(State(app): State<Shared>, Payload(d): Payload<AddIn>) -> Result<Json<Value>> {
+    if d.models.is_empty() || d.models.len() > 100 || !["api", "openrouter", "huggingface"].contains(&d.method.as_str()) {
+        return Err(refused("Requête invalide"));
+    }
+    d.models.iter().try_for_each(sheet)?;
+    work(move || Ok(Json(json!({ "message": app.add_family(&d.models, &d.method)? })))).await
+}
+
+#[derive(Deserialize)]
+struct AssignIn {
+    level: String,
+    model: Option<Value>,
+}
+
+async fn post_assign(State(app): State<Shared>, Payload(d): Payload<AssignIn>) -> Result<Json<Value>> {
+    if !["one", "two", "three", "four", "five"].contains(&d.level.as_str()) {
+        return Err(refused("Requête invalide"));
+    }
+    d.model.as_ref().map_or(Ok(()), sheet)?;
+    work(move || Ok(Json(json!({ "message": app.assign(&d.level, d.model.as_ref())? })))).await
+}
+
+#[derive(Deserialize)]
+struct IdIn {
+    id: String,
+}
+
+async fn post_deactivate(State(app): State<Shared>, Payload(d): Payload<IdIn>) -> Result<Json<Value>> {
+    app.deactivate(&d.id)?;
+    Ok(Json(json!({ "ok": true })))
+}
+
+#[derive(Deserialize)]
+struct UrlIn {
+    url: String,
+}
+
+impl UrlIn {
+    fn checked(self) -> Result<String> {
+        bounded(&self.url, 300)?;
+        if self.url.chars().count() < 10 {
+            return Err(refused("Requête invalide"));
+        }
+        Ok(self.url)
+    }
+}
+
+async fn post_modelcard(State(app): State<Shared>, Payload(d): Payload<UrlIn>) -> Result<Json<Value>> {
+    let url = d.checked()?;
+    work(move || Ok(Json(app.analyse(&url)?))).await
+}
+
+async fn post_keep(State(app): State<Shared>, Payload(d): Payload<UrlIn>) -> Result<Json<Value>> {
+    let url = d.checked()?;
+    Ok(Json(json!({ "message": app.keep_model(&url)? })))
+}
+
+async fn get_tools(State(app): State<Shared>) -> Result<Json<Value>> {
+    Ok(Json(app.connections()?.into()))
+}
+
+#[derive(Deserialize)]
+struct ConnectIn {
+    tool: String,
+    method: String,
+    url: String,
+    value: String,
+}
+
+async fn post_connect(State(app): State<Shared>, Payload(d): Payload<ConnectIn>) -> Result<Json<Value>> {
+    bounded(&d.tool, 60)?;
+    bounded(&d.url, 300)?;
+    bounded(&d.value, 4000)?;
+    if d.tool.is_empty() || !["mcp", "api", "token", "none"].contains(&d.method.as_str()) {
+        return Err(refused("Requête invalide"));
+    }
+    work(move || Ok(Json(json!({ "message": app.connect_tool(&d.tool, &d.method, &d.url, &d.value)? })))).await
+}
+
 pub fn routes() -> Router<Shared> {
     Router::new()
         .route("/api/health", get(health))
@@ -614,6 +826,18 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/trash", post(trash))
         .route("/api/ui/upload", post(upload))
         .route("/api/ui/chat", get(chat).post(post_chat))
+        .route("/api/vault", get(get_vault).post(post_vault))
+        .route("/api/vault/infisical", get(get_infisical).post(post_infisical))
+        .route("/api/models", get(get_models))
+        .route("/api/models/options", post(post_options))
+        .route("/api/models/activate", post(post_activate))
+        .route("/api/models/add", post(post_add))
+        .route("/api/models/assign", post(post_assign))
+        .route("/api/models/deactivate", post(post_deactivate))
+        .route("/api/modelcard", post(post_modelcard))
+        .route("/api/modelcard/keep", post(post_keep))
+        .route("/api/tools", get(get_tools))
+        .route("/api/tools/connect", post(post_connect))
         .route("/api/ui/one", post(post_one))
         .route("/api/ui/create", post(post_create))
         .route("/api/ui/brief", post(post_brief))

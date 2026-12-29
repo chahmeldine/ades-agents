@@ -11,10 +11,10 @@ The engine is being ported from `../api` (Python). The Docker version still runs
 
 | Ported | Not ported yet (those routes answer 501) |
 |---|---|
-| Projects list, subscription detection | Model store, Vault |
+| Projects list, subscription detection | Skills |
 | ONE: talk, create a project, brief, import a folder or GitHub repository | Memory, learning, skills, TWO multi-step plans |
 | Spaces, files, versions, trash, upload | Lookout, Styx, knowledge, snapshots |
-| Models: Claude Code, Codex, API key in the environment | Voice, sync, publishing, terminal |
+| Models: Claude Code, Codex, API key from the Vault. Model store, tool connections, Vault (local, Infisical, OpenBao) | Voice, sync, publishing, terminal |
 | Agents: TWO, THREE, FOURTH, verification, FIVE judge, resume after restart | Preview, table view, reading PDF, Word and Excel |
 | Missions history, facts, links, "stable" validation, protection | |
 

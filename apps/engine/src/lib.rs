@@ -15,9 +15,11 @@ mod llm;
 mod one;
 mod protection;
 mod refs;
+mod store;
 mod routes;
 pub mod subscriptions;
 mod tools;
+mod vault;
 
 use axum::{
     extract::{Request, State},
@@ -43,12 +45,14 @@ pub struct App {
     db: db::Db,
     /// Les discussions où un agent travaille.
     busy: Mutex<HashSet<String>>,
+    vault: Mutex<Option<Arc<vault::Vault>>>,
+    store_cache: Mutex<store::Cache>,
 }
 
 impl App {
     pub fn new(data: PathBuf, workspace: PathBuf, path: OsString) -> io::Result<App> {
         let db = db::Db::open(&data).map_err(|e| io::Error::other(format!("base de données : {e:?}")))?;
-        Ok(App { data, workspace, path, db, busy: Mutex::default() })
+        Ok(App { data, workspace, path, db, busy: Mutex::default(), vault: Mutex::default(), store_cache: Mutex::default() })
     }
 }
 

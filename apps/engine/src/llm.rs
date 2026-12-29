@@ -168,8 +168,8 @@ fn s<'a>(choice: &'a Value, key: &str) -> &'a str {
     choice[key].as_str().unwrap_or_default()
 }
 
-/// Un fournisseur appelé par sa clé. La clé vient de l'environnement tant que le Vault n'est pas porté.
-fn api(choice: Value) -> Result<Ask> {
+/// Un fournisseur appelé par sa clé, lue dans le Vault au moment de l'appel et jamais ailleurs.
+fn api(app: &App, choice: Value) -> Result<Ask> {
     let id = s(&choice, "id").to_string();
     let bare = id.split_once('/').map_or(id.as_str(), |(_, b)| b).to_string();
     let local = std::env::var("ACROM_OLLAMA_URL").ok().filter(|u| !u.is_empty()).unwrap_or_else(|| "http://127.0.0.1:11434".into());
@@ -187,6 +187,7 @@ fn api(choice: Value) -> Result<Ask> {
         }
     };
     let name = s(&choice, "name").to_string();
+    let secret = key.map(|k| app.server_secret(k)).transpose()?;
     let price = |k: &str| choice[k].as_f64().unwrap_or(0.0);
     let (price_in, price_out) = (price("priceIn"), price("priceOut"));
     Ok(Box::new(move |prompt, images| {
@@ -202,8 +203,7 @@ fn api(choice: Value) -> Result<Ask> {
         }
         let client = reqwest::blocking::Client::builder().timeout(Duration::from_secs(300)).build().map_err(|e| e.to_string())?;
         let mut request = client.post(format!("{url}/chat/completions")).json(&json!({ "model": model, "messages": [{ "role": "user", "content": content }] }));
-        if let Some(key) = key {
-            let secret = std::env::var(key).ok().filter(|v| !v.is_empty()).ok_or(format!("Accès absent : {key}"))?;
+        if let Some(secret) = &secret {
             request = request.bearer_auth(secret);
         }
         let response = request.send().map_err(|e| format!("{name} : {e}"))?;
@@ -237,36 +237,51 @@ pub fn picked(id: Option<&str>, name: Option<&str>) -> Option<Value> {
     Some(json!({ "id": id, "name": name.unwrap_or(id), "publisher": publisher, "method": "choisi" }))
 }
 
+/// Le modèle d'un choix : par l'abonnement de son éditeur, sinon par sa clé.
+pub fn ask_for(app: &App, choice: &Value) -> Result<Ask> {
+    let method = s(choice, "method");
+    if method == "abonnement" || method == "choisi" {
+        let id = s(choice, "id");
+        let (publisher, model) = id.split_once('/').unwrap_or(("", id));
+        return match tool_for(publisher, &app.allowed()) {
+            Some("codex") => Ok(codex(app.path.clone(), Some(model.to_string()))),
+            Some(_) => Ok(claude(app.path.clone(), model.replace('.', "-"))),
+            None if method == "abonnement" => Err(refused(format!("L'abonnement pour « {id} » n'est pas autorisé dans ADÈS"))),
+            None => {
+                let mut object = choice.as_object().cloned().unwrap_or_else(Map::new);
+                object.insert("method".into(), "api".into());
+                api(app, object.into())
+            }
+        };
+    }
+    api(app, choice.clone())
+}
+
 /// Le modèle choisi dans la discussion, sinon celui du niveau dans le Store, sinon un abonnement autorisé.
 pub fn ask_level(app: &App, level: &str, pick: Option<&Value>) -> Result<Ask> {
-    let allowed = app.allowed();
     let choice = match pick {
         Some(p) => Some(p.clone()),
         None => app.db.one("select choice from levels where level=?", [level])?.and_then(|r| serde_json::from_str(crate::db::text(&r, "choice")).ok()),
     };
-    let path = app.path.clone();
-    if let Some(mut choice) = choice.filter(Value::is_object) {
-        let method = s(&choice, "method").to_string();
-        if method == "abonnement" || method == "choisi" {
-            let id = s(&choice, "id").to_string();
-            let (publisher, model) = id.split_once('/').unwrap_or(("", &id));
-            match tool_for(publisher, &allowed) {
-                Some("codex") => return Ok(codex(path, Some(model.to_string()))),
-                Some(_) => return Ok(claude(path, model.replace('.', "-"))),
-                None if method == "abonnement" => return Err(refused(format!("L'abonnement pour « {id} » n'est pas autorisé dans ADÈS"))),
-                None => {
-                    let mut object = choice.as_object().cloned().unwrap_or_else(Map::new);
-                    object.insert("method".into(), "api".into());
-                    choice = Value::from(object);
-                }
-            }
-        }
-        return api(choice);
+    if let Some(choice) = choice.filter(Value::is_object) {
+        return ask_for(app, &choice);
     }
+    let (allowed, path) = (app.allowed(), app.path.clone());
     match ["codex", "claude"].into_iter().find(|t| allowed.iter().any(|a| a == t)) {
         Some("codex") => Ok(codex(path, None)),
         Some(_) => Ok(claude(path, claude_weight(level).into())),
         None => Err(refused("Aucun abonnement autorisé : choisis-en un sur l'écran « Tes abonnements », ou un modèle avec une clé API.")),
+    }
+}
+
+impl App {
+    /// Vrai si la personne a autorisé cet abonnement et que l'outil officiel dit être connecté.
+    pub fn subscribed(&self, id: &str) -> bool {
+        let Some(tool) = crate::subscriptions::TOOLS.iter().find(|t| t.id == id && self.allowed().iter().any(|a| a == id)) else { return false };
+        let (Some(program), Some(args)) = (find(tool.binary, &self.path), tool.status) else { return false };
+        let mut command = Command::new(program);
+        command.args(args).env("PATH", &self.path);
+        matches!(run(command, ""), Ok((Some(0), _)))
     }
 }
 
