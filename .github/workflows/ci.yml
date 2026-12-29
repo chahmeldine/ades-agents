@@ -74,7 +74,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir -p apps/demo/.output/public   # l'interface embarquée ; ses tests sont dans « verify »
+      # L’interface est embarquée dans le moteur ; une page témoin suffit, ses tests sont dans « verify ».
+      - run: mkdir -p apps/demo/.output/public && echo "<!doctype html>" > apps/demo/.output/public/index.html
       - run: cargo clippy --locked -p ades-engine --all-targets -- -D warnings
         working-directory: apps
       - run: cargo test --locked -p ades-engine
