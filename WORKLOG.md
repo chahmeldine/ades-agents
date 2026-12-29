@@ -96,3 +96,9 @@
 - **LangGraph remplacé** par les mêmes étapes écrites dans le code, enregistrées après chacune dans la table `engine_missions` (reprise après coupure, attente d'une réponse). Une mission ouverte par le moteur Python ne se reprend pas dans le moteur Rust.
 - **Claude Code comme modèle** : `claude -p` avec outils, MCP, réglages et commandes coupés ; alias par poids (opus, opus, sonnet, haiku). Codex garde le modèle par défaut du forfait, comme en Python.
 - **Contrôle** : `apps/engine/parity.py` compare les deux moteurs (59 requêtes, missions comprises, faux Codex).
+
+## Portage du moteur, fin des écrans courants (29 déc. 2026)
+Mémoire, apprentissages, compétences, points de restauration, voix, OneBot, tableur, Word, PDF, aperçu, relecture et terminal sont portés.
+- Office sans Python : `calamine` et `rust_xlsxwriter` pour Excel, `pdf-extract` pour le PDF, lecture et écriture Word par le moteur lui-même (les images d'un .docx réécrit ne sont pas reprises ; l'original est gardé).
+- Coffre local : même format de fichier que le moteur Python (AES-256-GCM par la bibliothèque `aes-gcm`), les clés déjà saisies restent lisibles.
+- Une sandbox Tartaros demandée (`ADES_SANDBOX_KEY`) n'étant pas portée, le terminal refuse au lieu de lancer la commande sur la machine.

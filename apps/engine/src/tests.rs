@@ -259,3 +259,33 @@ fn onebot_attend_la_personne() {
     crate::onebot::resolve(&app, out["pending"][0]["id"].as_str().unwrap(), true).unwrap();
     assert!(!folder.join("note.md").exists());
 }
+
+/// Word : ce que l'éditeur envoie se relit ; l'original est gardé. Le terminal reste dans le Space.
+#[test]
+fn word_et_terminal() {
+    let d = temp("office");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let folder = app.files().space_dir("p1", "s1").unwrap();
+    let html = "<h1>Titre &amp; co</h1><p>Un <strong>mot</strong> fort.</p><ul><li>un</li><li>deux</li></ul><table><tr><th>A</th></tr><tr><td></td></tr></table><img src=\"http://exemple.org/x.png\">";
+    crate::office::write_docx(&app.files(), &folder, "note.docx", html).unwrap();
+    let back = crate::office::docx_html(&folder.join("note.docx")).unwrap();
+    assert!(back.contains("<h1>Titre &amp; co</h1>") && back.contains("<strong>mot</strong>") && back.contains("<li>deux</li>") && back.contains("<table><tr><td>"), "{back}");
+    crate::office::write_docx(&app.files(), &folder, "note.docx", "<p>Neuf</p>").unwrap();
+    assert!(folder.join(".originaux/note.docx").exists());
+    assert_eq!(crate::office::extract(&folder.join("note.docx")).unwrap().trim(), "Neuf");
+    #[cfg(unix)]
+    {
+        crate::term::exec("p1|s1", &folder, "cd /").unwrap();
+        crate::term::exec("p1|s1", &folder, "echo bonjour; exit 3").unwrap();
+        for _ in 0..100 {
+            if crate::term::state("p1|s1", &folder).unwrap()["running"] == false {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        let shown = crate::term::state("p1|s1", &folder).unwrap();
+        let out = shown["output"].as_str().unwrap();
+        assert!(out.contains("Dossier introuvable") && out.contains("bonjour") && out.contains("(code 3)"), "{out}");
+        assert_eq!(shown["cwd"], "");
+    }
+}

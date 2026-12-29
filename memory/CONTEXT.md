@@ -6,4 +6,4 @@ ACROM porte le nom public ADÈS et reste un OS agentique. La [nomenclature](../A
 
 Ce qui marche et ce qui reste : `Architecture/comment-ca-marche.md`, dernière section.
 
-29 décembre 2026. Application de bureau en Rust (`apps/engine`, `apps/desktop`) : installable, moteur en cours de portage depuis `apps/api` (fichiers, modèles, agents, missions, ONE, Store de modèles et Vault portés ; mémoire, compétences et le reste non). Voir `apps/desktop/README.md`.
+29 décembre 2026. Application de bureau en Rust (`apps/engine`, `apps/desktop`) : installable, moteur en cours de portage depuis `apps/api` (presque tout est porté ; restent Knowledge, plans de TWO, Lookout, Styx, mise en ligne, synchronisation, images vers Claude Code). Voir `apps/desktop/README.md`.

@@ -80,6 +80,7 @@ def scenario(c: httpx.Client, source: str) -> list:
     do("POST", "/api/ui/memory?project=p1", json={"id": "mem_inconnu", "action": "approve"}, headers={"origin": str(c.base_url).rstrip("/")})
     points(c, do)
     onebot(c, do)
+    screens(c, do)
     return seen
 
 
@@ -94,6 +95,26 @@ def points(c: httpx.Client, do) -> None:
     do("POST", "/api/ui/restore", json={"project": "p1", "id": "pt_inconnu"}, headers=origin)
     do("POST", "/api/skills/save", json={"url": "https://exemple.org/a/b", "content": "---\nname: essai\ndescription: pour voir\n---\nTexte."})
     do("POST", "/api/skills/save", json={"url": "https://github.com/org/depot", "content": "---\nname: Mon Essai !\ndescription: pour voir\n---\nTexte."})
+
+
+def screens(c: httpx.Client, do) -> None:
+    """Tableur, aperçu, relecture et terminal."""
+    origin = {"origin": str(c.base_url).rstrip("/"), "x-acrom": "terminal"}
+    q = "project=p1&space=s1"
+    sheets = [{"name": "Comptes", "rows": [["Nom", "Total"], ["A", "12"], ["=B2", "3.5"]]}]
+    do("POST", f"/api/ui/table?{q}", json={"path": "comptes.xlsx", "sheets": sheets})
+    do("GET", f"/api/ui/table?{q}&path=comptes.xlsx")
+    do("POST", f"/api/ui/table?{q}", json={"path": "liste.csv", "sheets": sheets, "fresh": True})
+    do("GET", f"/api/ui/table?{q}&path=liste.csv")
+    do("GET", f"/api/ui/text?{q}&path=comptes.xlsx")
+    do("GET", f"/api/ui/table?{q}&path=absent.csv")
+    do("GET", "/api/ui/preview/p1/s1/liste.csv")
+    do("GET", f"/api/ui/rendered?{q}&path=liste.csv")
+    do("POST", "/api/ui/review?project=p1", json={"spaces": [{"key": "s1", "name": "Notes", "type": "Office"}]})
+    do("GET", f"/api/ui/term?{q}")
+    do("POST", f"/api/ui/term?{q}", json={"command": "cd .."}, headers=origin)
+    do("POST", f"/api/ui/term?{q}", json={"command": "clear"}, headers=origin)
+    do("POST", f"/api/ui/term?{q}", json={"command": "ls"})
 
 
 def onebot(c: httpx.Client, do) -> None:
@@ -239,13 +260,13 @@ def state(root: Path) -> dict:
     """Ce qui reste sur le disque et dans la base."""
     import sqlite3
 
-    files = {p.relative_to(root / "ws").as_posix(): normalize(p.read_bytes().decode("utf-8", "replace"), str(root))
+    files = {p.relative_to(root / "ws").as_posix(): "(classeur)" if p.suffix == ".xlsx" else normalize(p.read_bytes().decode("utf-8", "replace"), str(root))
              for p in sorted((root / "ws").rglob("*")) if p.is_file() and ".corbeille" not in p.parts}
     db = sqlite3.connect(root / "data" / "acrom.db")
     rows = db.execute("select a.path,a.type,a.version,a.deleted,v.version,v.hash,v.author from artefacts a left join artefact_versions v on v.artefact_id=a.id order by 1,4,5").fetchall()
     facts = db.execute("select a.path,f.name,f.value,f.author,f.status,f.confirmed_by,f.proposal from facts f join artefacts a on a.id=f.artefact_id order by 1,2").fetchall()
     reviews = db.execute("select attempt,verdict,reason,files,criteria from reviews order by rowid").fetchall()
-    return {"files": files, "versions": [list(r) for r in rows], "vault": secrets_of(root / "data"), "facts": [list(r) for r in facts], "reviews": [normalize([*r[:3], json.loads(r[3]), json.loads(r[4])], str(root)) for r in reviews]}
+    return {"files": files, "versions": [[*r[:5], "(classeur)" if r[0].endswith(".xlsx") else r[5], r[6]] for r in rows], "vault": secrets_of(root / "data"), "facts": [list(r) for r in facts], "reviews": [normalize([*r[:3], json.loads(r[3]), json.loads(r[4])], str(root)) for r in reviews]}
 
 
 def run(command: list, port: int, extra: dict, source: str) -> tuple:

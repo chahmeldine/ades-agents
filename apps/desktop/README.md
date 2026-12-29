@@ -11,12 +11,15 @@ The engine is being ported from `../api` (Python). The Docker version still runs
 
 | Ported | Not ported yet (those routes answer 501) |
 |---|---|
-| Projects list, subscription detection | Skills |
-| ONE: talk, create a project, brief, import a folder or GitHub repository | Memory, learning, skills, TWO multi-step plans |
-| Spaces, files, versions, trash, upload | Lookout, Styx, knowledge, snapshots |
-| Models: Claude Code, Codex, API key from the Vault. Model store, tool connections, Vault (local, Infisical, OpenBao) | Voice, sync, publishing, terminal |
-| Agents: TWO, THREE, FOURTH, verification, FIVE judge, resume after restart | Preview, table view, reading PDF, Word and Excel |
-| Missions history, facts, links, "stable" validation, protection | |
+| Projects list, subscription detection | Knowledge pages and their publishing |
+| ONE and OneBot: talk, act, create a project, brief, import a folder or GitHub repository | TWO multi-step plans, Lookout, Styx |
+| Spaces, files, versions, trash, upload, restore points | Publishing online, self-hosted sync |
+| Models: Claude Code, Codex, API key from the Vault. Model store, tool connections, skills, Vault (local, Infisical, OpenBao) | Images sent to Claude Code, semantic search (Qdrant, Meilisearch), Tartaros sandbox |
+| Agents: TWO, THREE, FOURTH, verification, FIVE judge, project memory, learning, resume after restart | |
+| Missions history, facts, links, "stable" validation, protection, review | |
+| Preview, table view, reading and writing Word and Excel, reading PDF, terminal, voice | |
+
+Word documents rewritten by the Rust engine keep titles, paragraphs, bold, italic, underline, lists and tables, not images. The first original is kept in `.originaux`.
 
 Images attached to a message are not sent to Claude Code yet. Only the subscriptions chosen on the first
 screen are used.

@@ -12,7 +12,7 @@ use axum::{
 use base64::Engine;
 use serde::{de::DeserializeOwned, Deserialize};
 use serde_json::{json, Value};
-use std::{fs, path::{Path, PathBuf}};
+use std::{fs, path::PathBuf};
 
 /// Un corps JSON ; toute forme inattendue donne la même réponse que le moteur Python.
 pub struct Payload<T>(pub T);
@@ -123,20 +123,7 @@ async fn raw(State(app): State<Shared>, Query(q): Query<InSpace>) -> Result<Resp
 }
 
 /// Le texte d'un fichier. PDF, Word et Excel ne sont pas encore portés.
-pub fn extract(full: &Path) -> Result<String> {
-    let ext = full.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-    if matches!(ext.as_str(), "pdf" | "docx" | "xlsx") {
-        return Err(Error::Refused(format!("La lecture des fichiers .{ext} n'est pas encore disponible dans cette version d'ADÈS")));
-    }
-    if matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "gif" | "webp") {
-        return Ok("(image : joins-la au message pour que je la voie)".into());
-    }
-    let bytes = fs::read(full)?;
-    if bytes.iter().take(4000).any(|b| *b == 0) {
-        return Ok("(fichier binaire, illisible en texte)".into());
-    }
-    Ok(String::from_utf8_lossy(&bytes).into_owned())
-}
+pub use crate::office::extract;
 
 async fn text(State(app): State<Shared>, Query(q): Query<InSpace>) -> Result<Json<Value>> {
     let text: String = extract(&app.full(&q)?)?.chars().take(200_000).collect();
@@ -1000,6 +987,184 @@ async fn post_validate(State(app): State<Shared>, headers: HeaderMap, Payload(d)
     work(move || Ok(Json(onebot::resolve(&app, &d.id, d.ok)?))).await
 }
 
+const LIVE: [&str; 10] = ["html", "htm", "css", "js", "mjs", "json", "svg", "txt", "md", "csv"];
+
+fn web_type(ext: &str) -> &'static str {
+    match ext {
+        "png" => "image/png", "jpg" | "jpeg" => "image/jpeg", "gif" => "image/gif", "webp" => "image/webp", "svg" => "image/svg+xml", "pdf" => "application/pdf",
+        "html" => "text/html; charset=utf-8", "css" => "text/css; charset=utf-8", "js" | "mjs" => "text/javascript; charset=utf-8",
+        "json" => "application/json", "woff2" => "font/woff2", "ico" => "image/x-icon", _ => "text/plain; charset=utf-8",
+    }
+}
+
+fn served(bytes: Vec<u8>, kind: &'static str, sandbox: &'static str) -> Response {
+    let mut res = Body::from(bytes).into_response();
+    let headers = res.headers_mut();
+    headers.insert(header::CONTENT_TYPE, header::HeaderValue::from_static(kind));
+    headers.insert(header::X_CONTENT_TYPE_OPTIONS, header::HeaderValue::from_static("nosniff"));
+    headers.insert(header::CACHE_CONTROL, header::HeaderValue::from_static("no-store"));
+    headers.insert(header::CONTENT_SECURITY_POLICY, header::HeaderValue::from_static(sandbox));
+    res
+}
+
+/// Le fichier avec ses références résolues : le logo ou une mention changent ici, le site suit. Toujours dans un bac à sable.
+fn live(app: &Shared, project: &str, space: &str, path: &str, sandbox: &'static str) -> Result<Response> {
+    let full = files::inside(&app.files().space_dir(project, space)?, path)?;
+    let meta = fs::metadata(&full)?;
+    if !meta.is_file() {
+        return Err(refused("Pas un fichier"));
+    }
+    let ext = full.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let mut bytes = fs::read(&full)?;
+    if LIVE.contains(&ext.as_str()) {
+        if let Ok(source) = std::str::from_utf8(&bytes) {
+            bytes = app.render(project, space, source)?.0.into_bytes();
+        }
+    }
+    Ok(served(bytes, web_type(&ext), sandbox))
+}
+
+const PREVIEW: &str = "sandbox allow-scripts allow-forms allow-modals";
+
+async fn preview(State(app): State<Shared>, axum::extract::Path((project, space, path)): axum::extract::Path<(String, String, String)>) -> Result<Response> {
+    live(&app, &project, &space, if path.is_empty() { "index.html" } else { &path }, PREVIEW)
+}
+
+async fn rendered(State(app): State<Shared>, Query(q): Query<InSpace>) -> Result<Response> {
+    live(&app, &q.project, &q.space, &q.path, "sandbox")
+}
+
+/// Le fichier cité par une référence : sa version stable, le brouillon tant qu'aucune n'est validée.
+async fn asset(State(app): State<Shared>, Query(q): Query<InSpace>) -> Result<Response> {
+    let full = app.full(&q)?;
+    let a = app.store(&q.project, &q.space).adopt(&q.path, &full)?.ok_or(Error::Missing)?;
+    let version = match crate::db::int(&a, "stable_version") {
+        0 => crate::db::int(&a, "version"),
+        stable => stable,
+    };
+    let ext = full.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let kind = if ["png", "jpg", "jpeg", "gif", "webp", "svg", "pdf"].contains(&ext.as_str()) { web_type(&ext) } else { "application/octet-stream" };
+    Ok(served(app.content_of(text_of(&a, "id"), version)?, kind, "sandbox"))
+}
+
+async fn docx_html(State(app): State<Shared>, Query(q): Query<InSpace>) -> Result<Json<Value>> {
+    let full = app.full(&q)?;
+    work(move || Ok(Json(json!({ "html": crate::office::docx_html(&full)? })))).await
+}
+
+async fn get_table(State(app): State<Shared>, Query(q): Query<InSpace>) -> Result<Json<Value>> {
+    let full = app.full(&q)?;
+    if !full.exists() {
+        return Err(Error::Missing);
+    }
+    work(move || Ok(Json(json!({ "sheets": crate::office::read_table(&full)? })))).await
+}
+
+#[derive(Deserialize)]
+struct Sheet {
+    name: String,
+    rows: Vec<Vec<String>>,
+}
+
+#[derive(Deserialize)]
+struct TableIn {
+    path: String,
+    #[serde(default)]
+    fresh: bool,
+    sheets: Vec<Sheet>,
+}
+
+async fn post_table(State(app): State<Shared>, Query(q): Query<Space>, Payload(d): Payload<TableIn>) -> Result<Json<Value>> {
+    bounded(&d.path, 300)?;
+    if d.sheets.len() > 30 || d.sheets.iter().any(|s| s.rows.len() > 5000 || s.name.chars().count() > 60) {
+        return Err(refused("Requête invalide"));
+    }
+    work(move || {
+        let folder = app.folder(&q)?;
+        let path = if d.fresh { files::free_path(&folder, &d.path)? } else { d.path };
+        let sheets: Vec<(String, Vec<Vec<String>>)> = d.sheets.into_iter().map(|s| (s.name, s.rows)).collect();
+        crate::office::write_table(&app.files(), &folder, &path, &sheets)?;
+        Ok(Json(json!({ "path": path })))
+    }).await
+}
+
+#[derive(Deserialize)]
+struct DocxIn {
+    path: String,
+    #[serde(default)]
+    fresh: bool,
+    html: String,
+}
+
+async fn post_docx(State(app): State<Shared>, Query(q): Query<Space>, Payload(d): Payload<DocxIn>) -> Result<Json<Value>> {
+    bounded(&d.path, 300)?;
+    bounded(&d.html, 5_000_000)?;
+    work(move || {
+        let folder = app.folder(&q)?;
+        let path = if d.fresh { files::free_path(&folder, &d.path)? } else { d.path };
+        crate::office::write_docx(&app.files(), &folder, &path, &d.html)?;
+        Ok(Json(json!({ "path": path })))
+    }).await
+}
+
+async fn get_term(State(app): State<Shared>, Query(q): Query<Space>) -> Result<Json<Value>> {
+    Ok(Json(crate::term::state(&format!("{}|{}", q.project, q.space), &app.folder(&q)?)?))
+}
+
+#[derive(Deserialize)]
+struct TermIn {
+    #[serde(default)]
+    command: String,
+    #[serde(default)]
+    stop: bool,
+}
+
+/// Le terminal : geste de la personne seulement, avec l'en-tête propre à l'interface.
+async fn post_term(State(app): State<Shared>, Query(q): Query<Space>, headers: HeaderMap, Payload(d): Payload<TermIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    if headers.get("x-acrom").and_then(|v| v.to_str().ok()) != Some("terminal") {
+        return Err(Error::Forbidden("Geste réservé à l'interface d'ADÈS".into()));
+    }
+    bounded(&d.command, 2000)?;
+    let (key, folder) = (format!("{}|{}", q.project, q.space), app.folder(&q)?);
+    if d.stop {
+        crate::term::stop(&key);
+    } else if !d.command.trim().is_empty() {
+        crate::term::exec(&key, &folder, &d.command)?;
+    }
+    Ok(Json(crate::term::state(&key, &folder)?))
+}
+
+#[derive(Deserialize)]
+struct SpaceRef {
+    key: String,
+    name: String,
+    r#type: String,
+}
+
+#[derive(Deserialize)]
+struct ReviewIn {
+    spaces: Vec<SpaceRef>,
+}
+
+#[derive(Deserialize)]
+struct ReviewQuery {
+    project: String,
+    #[serde(default)]
+    space: String,
+}
+
+/// Ce qui attend la personne : facts à confirmer, éléments obsolètes.
+async fn review(State(app): State<Shared>, Query(q): Query<ReviewQuery>, Payload(d): Payload<ReviewIn>) -> Result<Json<Value>> {
+    if d.spaces.len() > 40 {
+        return Err(refused("Requête invalide"));
+    }
+    work(move || {
+        let spaces: Vec<(String, String, String)> = d.spaces.into_iter().map(|s| (s.key, s.name, s.r#type)).collect();
+        Ok(Json(app.review(&q.project, &spaces, &q.space)?))
+    }).await
+}
+
 pub fn routes() -> Router<Shared> {
     Router::new()
         .route("/api/health", get(health))
@@ -1039,6 +1204,14 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/onebot/mode", post(post_mode))
         .route("/api/ui/onebot/say", post(post_say))
         .route("/api/ui/onebot/validate", post(post_validate))
+        .route("/api/ui/preview/{project}/{space}/{*path}", get(preview))
+        .route("/api/ui/rendered", get(rendered))
+        .route("/api/ui/asset", get(asset))
+        .route("/api/ui/html", get(docx_html))
+        .route("/api/ui/table", get(get_table).post(post_table).layer(axum::extract::DefaultBodyLimit::max(20_000_000)))
+        .route("/api/ui/docx", post(post_docx).layer(axum::extract::DefaultBodyLimit::max(6_000_000)))
+        .route("/api/ui/term", get(get_term).post(post_term))
+        .route("/api/ui/review", post(review))
         .route("/api/ui/one", post(post_one))
         .route("/api/ui/create", post(post_create))
         .route("/api/ui/brief", post(post_brief))
