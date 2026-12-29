@@ -178,7 +178,13 @@ impl App {
 
     pub(crate) fn status(&self, mission: &str, status: &str, ended: bool, summary: Option<&str>) -> Result<()> {
         self.db.run("update missions set status=?, ended_at=coalesce(?, ended_at), summary=coalesce(?, summary) where id=?",
-            params![status, ended.then(now), summary, mission])
+            params![status, ended.then(now), summary, mission])?;
+        if status == "done" {
+            if let Some(m) = self.db.one("select project_id, agent_name from missions where id=?", [mission])? {
+                self.knowledge_auto(crate::db::text(&m, "project_id"), crate::db::text(&m, "agent_name"));
+            }
+        }
+        Ok(())
     }
 
     fn cost(&self, mission: &str, r: &llm::Outcome, agent: &str, attempt: i64, step: &str, since: Instant) -> Result<()> {

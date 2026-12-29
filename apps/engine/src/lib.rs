@@ -11,6 +11,7 @@ mod db;
 mod error;
 mod files;
 mod history;
+mod knowledge;
 mod llm;
 mod memory;
 mod one;
@@ -28,6 +29,7 @@ mod term;
 mod tools;
 mod vault;
 mod voice;
+mod wiki;
 
 use axum::{
     extract::{Request, State},

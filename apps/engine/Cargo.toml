@@ -29,6 +29,7 @@ pdf-extract = "0.12.1"
 quick-xml = "0.43.0"
 scraper = "0.29.0"
 csv = "1.4.0"
+pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }

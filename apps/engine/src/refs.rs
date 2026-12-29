@@ -21,9 +21,9 @@ enum Found {
 }
 
 impl App {
-    fn lookup(&self, project: &str, here: &str, space: Option<&str>, path: &str, name: &str) -> Result<std::result::Result<Found, String>> {
+    fn lookup(&self, project: &str, here: &str, reader: &str, space: Option<&str>, path: &str, name: &str) -> Result<std::result::Result<Found, String>> {
         let space = space.unwrap_or(here);
-        if space != here && self.locked(project, space, false, "", "")? {
+        if space != reader && self.locked(project, space, false, "", "")? {
             return Ok(Err("Space protégé".into()));
         }
         let store = self.store(project, space);
@@ -35,7 +35,7 @@ impl App {
             }
         }
         let Some(artefact) = artefact else { return Ok(Err(format!("fichier « {path} » inconnu dans « {space} »"))) };
-        if self.hidden(project, here, space, text(&artefact, "path"), name)? {
+        if self.hidden(project, reader, space, text(&artefact, "path"), name)? {
             return Ok(Err("fichier ou fact protégé".into()));
         }
         if name.is_empty() {
@@ -63,6 +63,11 @@ impl App {
 
     /// Le texte avec les valeurs d'aujourd'hui, et les références qui ne mènent à rien.
     pub fn render(&self, project: &str, here: &str, source: &str) -> Result<(String, Vec<String>)> {
+        self.render_as(project, here, source, here)
+    }
+
+    /// Même chose pour un lecteur précis ; un lecteur vide ne possède aucun Space (publication).
+    pub fn render_as(&self, project: &str, here: &str, source: &str, reader: &str) -> Result<(String, Vec<String>)> {
         let mut broken = Vec::new();
         let mut out = String::new();
         let mut last = 0;
@@ -75,7 +80,7 @@ impl App {
                 out.push_str(all.as_str()); // pas une référence d'ADÈS
                 continue;
             }
-            match self.lookup(project, here, space, path, name)? {
+            match self.lookup(project, here, reader, space, path, name)? {
                 Ok(Found::Fact(value)) => out.push_str(&value),
                 Ok(Found::File(a)) => out.push_str(&self.quoted_file(&a)),
                 Err(why) => {

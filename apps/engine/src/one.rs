@@ -53,7 +53,7 @@ fn pretty(v: &Value) -> Result<String> {
     Ok(String::from_utf8_lossy(&out).into_owned())
 }
 
-fn slug(s: &str) -> String {
+pub(crate) fn slug(s: &str) -> String {
     let bare: String = s.nfd().filter(|c| !is_combining_mark(*c)).collect::<String>().to_lowercase();
     let mut out = String::new();
     for c in bare.chars() {
@@ -69,6 +69,13 @@ fn slug(s: &str) -> String {
 
 fn escape(v: &Value) -> String {
     plain(v).replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&#x27;")
+}
+
+/// Le nom d'un projet et ses Spaces (identifiant, nom, type).
+pub(crate) type Outline = (String, Vec<(String, String, String)>);
+
+pub(crate) fn project_of(app: &App, id: &str) -> Result<Option<Outline>> {
+    Ok(known(app)?.into_iter().find(|p| p.id == id).map(|p| (p.name, p.spaces.into_iter().map(|s| (s.key, s.name, s.r#type)).collect())))
 }
 
 /// Les vrais projets (ceux de la maquette n'en sont pas).

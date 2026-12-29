@@ -81,6 +81,7 @@ def scenario(c: httpx.Client, source: str) -> list:
     points(c, do)
     onebot(c, do)
     screens(c, do)
+    knowledge(c, do)
     return seen
 
 
@@ -115,6 +116,31 @@ def screens(c: httpx.Client, do) -> None:
     do("POST", f"/api/ui/term?{q}", json={"command": "cd .."}, headers=origin)
     do("POST", f"/api/ui/term?{q}", json={"command": "clear"}, headers=origin)
     do("POST", f"/api/ui/term?{q}", json={"command": "ls"})
+
+
+def knowledge(c: httpx.Client, do) -> None:
+    """Le Space Knowledge : liens, collecte, publication."""
+    origin = {"origin": str(c.base_url).rstrip("/")}
+    do("POST", "/api/ui/projects", json={"pNew": [{"id": "p9", "name": "Savoir", "blurb": "", "spaces": ["knowledge", "office", "finance"]}]})
+    do("POST", "/api/ui/write?project=p9&space=knowledge", json={"path": "index.md", "content": "# Accueil\nVoir [[Guide du produit]] et [[Absent]]. Prix : {{office:tarifs.md#prix}}\n<script>x</script> [piege](javascript:alert(1))"})
+    do("POST", "/api/ui/write?project=p9&space=knowledge", json={"path": "guides/guide-du-produit.md", "content": "# Guide du produit\n[[index|Retour]] token=sk-abcdefghijklmnop"})
+    do("POST", "/api/ui/write?project=p9&space=office", json={"path": "tarifs.md", "content": "prix : 12 €"})
+    do("POST", "/api/ui/write?project=p9&space=finance", json={"path": "comptes.md", "content": "secret"})
+    do("GET", "/api/ui/knowledge/graph?project=p9")
+    do("GET", "/api/ui/knowledge/links?project=p9&path=index.md")
+    do("GET", "/api/ui/knowledge/links?project=p9&path=rien.md")
+    do("GET", "/api/ui/knowledge/graph?project=p1")
+    do("GET", "/api/ui/knowledge/published?project=p9")
+    do("POST", "/api/ui/knowledge/publish", json={"project": "p9"})
+    done = c.post("/api/ui/knowledge/publish", json={"project": "p9"}, headers=origin)
+    token = done.json().get("token", "")
+    do("GET", "/api/ui/knowledge/site?project=p9")
+    do("GET", "/docs/inconnu-inconnu-inconnu/")
+    do("GET", "/api/ui/missions?project=p9")
+    page = c.get(f"/docs/{token}/")
+    assert page.status_code == 200 and "<script>" not in page.text and 'href="javascript' not in page.text, page.text
+    assert c.get(f"/docs/{token}/guides/guide-du-produit").status_code == 200
+    assert "comptes" not in c.get(f"/docs/{token}/").text
 
 
 def onebot(c: httpx.Client, do) -> None:

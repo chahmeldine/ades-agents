@@ -183,6 +183,7 @@ impl App {
             return Err(refused("Protégé en écriture : seule la personne le passe en stable"));
         }
         self.db.run("update artefacts set stable_version=version where id=?", [id])?;
+        self.knowledge_auto(text(&a, "project"), ""); // le changelog du Space Knowledge suit
         let mission = text(&a, "mission_id").to_string();
         if mission.is_empty() {
             return Ok(None);

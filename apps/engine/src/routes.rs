@@ -476,7 +476,9 @@ async fn post_protection(State(app): State<Shared>, headers: HeaderMap, Payload(
         app.db.run("delete from protection where project=? and space=? and path=? and fact=?", rusqlite::params![d.project, d.space, d.path, d.fact])?;
         return Ok(Json(json!({ "project": d.project, "space": d.space, "path": d.path, "fact": d.fact, "read": false, "write": false })));
     }
-    Ok(Json(app.set_protection(&d.project, &d.space, d.read, d.write, &d.path, &d.fact)?))
+    let out = app.set_protection(&d.project, &d.space, d.read, d.write, &d.path, &d.fact)?;
+    app.knowledge_auto(&d.project, "");
+    Ok(Json(out))
 }
 
 /// Un travail long et bloquant (modèle, git, disque) hors du fil qui sert les requêtes.
@@ -1165,6 +1167,88 @@ async fn review(State(app): State<Shared>, Query(q): Query<ReviewQuery>, Payload
     }).await
 }
 
+const NO_KNOWLEDGE: &str = "Ce projet n'a pas de Space Knowledge";
+
+fn knowledge_of(app: &Shared, project: &str) -> Result<String> {
+    app.knowledge_space(project)?.ok_or_else(|| Error::NotFound(NO_KNOWLEDGE.into()))
+}
+
+#[derive(Deserialize)]
+struct PageQuery {
+    project: String,
+    #[serde(default)]
+    path: String,
+}
+
+async fn knowledge_graph(State(app): State<Shared>, Query(q): Query<PageQuery>) -> Result<Json<Value>> {
+    let space = knowledge_of(&app, &q.project)?;
+    Ok(Json(crate::wiki::scan(&app, &q.project, &space)?))
+}
+
+async fn knowledge_links(State(app): State<Shared>, Query(q): Query<PageQuery>) -> Result<Json<Value>> {
+    let space = knowledge_of(&app, &q.project)?;
+    Ok(Json(crate::wiki::link_page(&app, &q.project, &space, &q.path)?))
+}
+
+async fn knowledge_published(State(app): State<Shared>, Query(q): Query<PageQuery>) -> Result<Json<Value>> {
+    Ok(Json(app.published(&q.project)?))
+}
+
+async fn knowledge_site(State(app): State<Shared>, Query(q): Query<PageQuery>) -> Result<Json<Value>> {
+    knowledge_of(&app, &q.project)?;
+    Ok(Json(app.knowledge_site(&q.project)?))
+}
+
+#[derive(Deserialize)]
+struct KnowledgeIn {
+    project: String,
+    #[serde(default)]
+    target: String,
+}
+
+async fn knowledge_publish(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<KnowledgeIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    let vercel = match d.target.as_str() {
+        "vercel" => true,
+        "" | "acrom" => false,
+        _ => return Err(refused("Requête invalide")),
+    };
+    work(move || {
+        knowledge_of(&app, &d.project)?;
+        Ok(Json(app.publish_docs(&d.project, vercel)?))
+    }).await
+}
+
+/// La documentation publiée, en lecture seule, à qui connaît l'adresse.
+fn docs_response(app: &Shared, token: &str, path: &str) -> Result<Response> {
+    let token_ok = token.len() >= 16 && token.len() <= 64 && token.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+    let page = if token_ok { app.render_public(token, path)? } else { None };
+    let (status, kind, body) = match page {
+        Some(html) => (axum::http::StatusCode::OK, "text/html; charset=utf-8", html),
+        None => (axum::http::StatusCode::NOT_FOUND, "text/plain; charset=utf-8", "Introuvable".to_string()),
+    };
+    Ok((status, [
+        (header::CONTENT_TYPE, kind),
+        (header::CONTENT_SECURITY_POLICY, "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"),
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+        (header::REFERRER_POLICY, "no-referrer"),
+        (header::X_FRAME_OPTIONS, "DENY"),
+        (header::CACHE_CONTROL, "no-store"),
+    ], body).into_response())
+}
+
+async fn docs_root(axum::extract::Path(token): axum::extract::Path<String>) -> axum::response::Redirect {
+    axum::response::Redirect::temporary(&format!("/docs/{}/", crate::knowledge::quote(&token)))
+}
+
+async fn docs_home(State(app): State<Shared>, axum::extract::Path(token): axum::extract::Path<String>) -> Result<Response> {
+    docs_response(&app, &token, "")
+}
+
+async fn docs_page(State(app): State<Shared>, axum::extract::Path((token, path)): axum::extract::Path<(String, String)>) -> Result<Response> {
+    docs_response(&app, &token, &path)
+}
+
 pub fn routes() -> Router<Shared> {
     Router::new()
         .route("/api/health", get(health))
@@ -1212,6 +1296,14 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/docx", post(post_docx).layer(axum::extract::DefaultBodyLimit::max(6_000_000)))
         .route("/api/ui/term", get(get_term).post(post_term))
         .route("/api/ui/review", post(review))
+        .route("/api/ui/knowledge/graph", get(knowledge_graph))
+        .route("/api/ui/knowledge/links", get(knowledge_links))
+        .route("/api/ui/knowledge/site", get(knowledge_site))
+        .route("/api/ui/knowledge/published", get(knowledge_published))
+        .route("/api/ui/knowledge/publish", post(knowledge_publish))
+        .route("/docs/{token}", get(docs_root))
+        .route("/docs/{token}/", get(docs_home))
+        .route("/docs/{token}/{*path}", get(docs_page))
         .route("/api/ui/one", post(post_one))
         .route("/api/ui/create", post(post_create))
         .route("/api/ui/brief", post(post_brief))
