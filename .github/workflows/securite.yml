@@ -114,8 +114,7 @@ jobs:
       packages: write
       id-token: write
     env:
-      # Paquet à part : ghcr.io/propriétaire/depot existe déjà et refuse l’écriture à ce dépôt.
-      IMAGE: ghcr.io/${{ github.repository }}/serveur
+      IMAGE: ghcr.io/${{ github.repository }}
       SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
