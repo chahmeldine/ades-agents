@@ -52,6 +52,9 @@ pub struct Turn {
     pub files: Vec<String>,
     pub folder: String,
     pub model: Option<Value>,
+    /// Qui demande, quand ce n'est pas la personne (ONE), et la mission d'où vient la demande.
+    pub by: Option<String>,
+    pub parent: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -165,7 +168,7 @@ impl App {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn create_mission(&self, project: &str, level: &str, agent: &str, requester: &str, task: &str, verifier: Option<&str>, parent: Option<&str>) -> Result<String> {
+    pub(crate) fn create_mission(&self, project: &str, level: &str, agent: &str, requester: &str, task: &str, verifier: Option<&str>, parent: Option<&str>) -> Result<String> {
         let id = uid();
         self.db.run("insert into missions(id,project_id,parent_id,level,agent_name,executor,verifier,requester,task,status,created_at) values(?,?,?,?,?,?,?,?,?,?,?)",
             params![id, project, parent, level, agent, agent, verifier, requester, task, "doing", now()])?;
@@ -173,7 +176,7 @@ impl App {
         Ok(id)
     }
 
-    fn status(&self, mission: &str, status: &str, ended: bool, summary: Option<&str>) -> Result<()> {
+    pub(crate) fn status(&self, mission: &str, status: &str, ended: bool, summary: Option<&str>) -> Result<()> {
         self.db.run("update missions set status=?, ended_at=coalesce(?, ended_at), summary=coalesce(?, summary) where id=?",
             params![status, ended.then(now), summary, mission])
     }
@@ -597,7 +600,7 @@ impl App {
 
     fn two(&self, t: &Turn, key: &str, task: &str, images: &[String]) -> Result<()> {
         let two = format!("TWO-{}", t.project_name);
-        let mission = self.create_mission(&t.project, "two", &two, HUMAN, &cut(&t.text, 200), None, None)?;
+        let mission = self.create_mission(&t.project, "two", &two, t.by.as_deref().unwrap_or(HUMAN), &cut(&t.text, 200), None, t.parent.as_deref())?;
         let inbox = self.files().space_dir(&t.project, "projet")?;
         let find = |k: &str| -> Result<&Space> { t.spaces.iter().find(|x| x.key == k).ok_or_else(|| refused("Space inconnu")) };
         let readable = |k: &str| -> Result<PathBuf> {
@@ -785,7 +788,7 @@ pub fn start(app: &Arc<App>, mut t: Turn) -> Result<()> {
         let history = app.db.all("select role,text from chat where project_id=? and kind='message' order by id desc limit 12", [&key])?;
         let past = history.iter().rev().map(|m| format!("{} : {}", text(m, "role"), cut(text(m, "text"), 1500))).collect::<Vec<_>>().join("\n");
         let clip = if t.files.is_empty() { String::new() } else { format!("\n📎 {}", t.files.join(", ")) };
-        app.say(&key, HUMAN, &format!("{}{clip}", t.text), "message")?;
+        app.say(&key, t.by.as_deref().unwrap_or(HUMAN), &format!("{}{clip}", t.text), "message")?;
         Ok(past)
     })();
     let past = match prepared {

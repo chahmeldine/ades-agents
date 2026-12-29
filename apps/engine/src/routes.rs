@@ -1,6 +1,6 @@
 //! Les routes des Spaces, des fichiers et de la discussion. Mêmes adresses et mêmes réponses que `main.py`.
 
-use crate::{agents::{self, Turn}, artefacts::HUMAN, db::{text as text_of, Row}, error::{refused, Error, Result}, files::{self, Files}, llm, Shared};
+use crate::{agents::{self, Turn}, artefacts::HUMAN, db::{text as text_of, Row}, error::{refused, Error, Result}, files::{self, Files}, llm, one, Shared};
 use axum::{
     body::Body,
     extract::{FromRequest, Multipart, Query, Request, State},
@@ -325,7 +325,7 @@ async fn post_chat(State(app): State<Shared>, Payload(d): Payload<ChatIn>) -> Re
     let turn = Turn {
         model: llm::picked(d.model.as_deref(), d.model_name.as_deref()),
         spaces: d.spaces.into_iter().map(|s| agents::Space { key: s.key, name: s.name, r#type: s.r#type, specs: s.specs, agent: s.agent, protect: (false, false) }).collect(),
-        project: d.project, project_name: d.project_name, space: d.space, text: d.text, files: d.files, folder: d.folder.unwrap_or_default(),
+        project: d.project, project_name: d.project_name, space: d.space, text: d.text, files: d.files, folder: d.folder.unwrap_or_default(), by: None, parent: None,
     };
     tokio::task::spawn_blocking(move || agents::start(&app, turn)).await.map_err(|_| refused("Erreur interne"))??;
     Ok(Json(json!({ "ok": true })))
@@ -492,6 +492,114 @@ async fn post_protection(State(app): State<Shared>, headers: HeaderMap, Payload(
     Ok(Json(app.set_protection(&d.project, &d.space, d.read, d.write, &d.path, &d.fact)?))
 }
 
+/// Un travail long et bloquant (modèle, git, disque) hors du fil qui sert les requêtes.
+async fn work<T: Send + 'static>(job: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+    tokio::task::spawn_blocking(job).await.map_err(|_| refused("Erreur interne"))?
+}
+
+#[derive(Deserialize)]
+struct Chosen {
+    #[serde(default)]
+    model: Option<String>,
+    #[serde(default, rename = "modelName")]
+    model_name: Option<String>,
+}
+
+impl Chosen {
+    fn picked(&self) -> Result<Option<Value>> {
+        let shape = regex::Regex::new(r"^[a-z0-9-]+/[A-Za-z0-9._:-]{1,100}$").expect("expression fixe");
+        if self.model.as_deref().is_some_and(|m| !shape.is_match(m)) {
+            return Err(refused("Requête invalide"));
+        }
+        bounded(self.model_name.as_deref().unwrap_or_default(), 80)?;
+        Ok(llm::picked(self.model.as_deref(), self.model_name.as_deref()))
+    }
+}
+
+fn id_like(value: &str, tilde: bool) -> Result<()> {
+    if value.is_empty() || value.len() > 40 || !value.chars().all(|c| c.is_ascii_alphanumeric() || "_-".contains(c) || (tilde && c == '~')) {
+        return Err(refused("Requête invalide"));
+    }
+    Ok(())
+}
+
+#[derive(Deserialize)]
+struct OneIn {
+    #[serde(flatten)]
+    chosen: Chosen,
+    messages: Vec<one::Message>,
+}
+
+async fn post_one(State(app): State<Shared>, Payload(d): Payload<OneIn>) -> Result<Json<Value>> {
+    let model = d.chosen.picked()?;
+    if d.messages.len() > 40 || d.messages.iter().any(|m| m.text.chars().count() > 8000) {
+        return Err(refused("Requête invalide"));
+    }
+    Ok(Json(json!({ "reply": work(move || one::reply(&app, &d.messages, model)).await? })))
+}
+
+#[derive(Deserialize)]
+struct CreateIn {
+    #[serde(flatten)]
+    chosen: Chosen,
+    id: String,
+    name: String,
+    conversation: Vec<String>,
+}
+
+async fn post_create(State(app): State<Shared>, Payload(d): Payload<CreateIn>) -> Result<Json<Value>> {
+    let model = d.chosen.picked()?;
+    id_like(&d.id, false)?;
+    bounded(&d.name, 60)?;
+    if d.name.is_empty() || d.conversation.len() > 40 {
+        return Err(refused("Requête invalide"));
+    }
+    Ok(Json(work(move || app.create_project(&d.id, &d.name, &d.conversation, model)).await?))
+}
+
+#[derive(Deserialize)]
+struct BriefIn {
+    id: String,
+    since: String,
+}
+
+async fn post_brief(State(app): State<Shared>, Payload(d): Payload<BriefIn>) -> Result<Json<Value>> {
+    bounded(&d.id, 40)?;
+    bounded(&d.since, 60)?;
+    Ok(Json(work(move || app.fill_brief(&d.id, &d.since)).await?))
+}
+
+#[derive(Deserialize)]
+struct ScanIn {
+    path: String,
+}
+
+async fn post_scan(State(app): State<Shared>, Payload(d): Payload<ScanIn>) -> Result<Json<Value>> {
+    if d.path.chars().count() < 3 {
+        return Err(refused("Requête invalide"));
+    }
+    bounded(&d.path, 300)?;
+    Ok(Json(work(move || app.scan_project(&d.path)).await?))
+}
+
+#[derive(Deserialize)]
+struct ImportIn {
+    id: String,
+    name: String,
+    path: String,
+    answers: Vec<String>,
+}
+
+async fn post_import(State(app): State<Shared>, Payload(d): Payload<ImportIn>) -> Result<Json<Value>> {
+    id_like(&d.id, true)?;
+    bounded(&d.name, 60)?;
+    bounded(&d.path, 300)?;
+    if d.name.is_empty() || d.path.chars().count() < 3 || d.answers.len() > 20 {
+        return Err(refused("Requête invalide"));
+    }
+    Ok(Json(work(move || app.import_project(&d.id, &d.name, &d.path, &d.answers)).await?))
+}
+
 pub fn routes() -> Router<Shared> {
     Router::new()
         .route("/api/health", get(health))
@@ -506,6 +614,11 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/trash", post(trash))
         .route("/api/ui/upload", post(upload))
         .route("/api/ui/chat", get(chat).post(post_chat))
+        .route("/api/ui/one", post(post_one))
+        .route("/api/ui/create", post(post_create))
+        .route("/api/ui/brief", post(post_brief))
+        .route("/api/ui/import-scan", post(post_scan))
+        .route("/api/ui/import", post(post_import))
         .route("/api/ui/missions", get(missions))
         .route("/api/ui/protection", get(get_protection).post(post_protection))
         .route("/api/ui/artefact", get(get_artefact).post(post_artefact))

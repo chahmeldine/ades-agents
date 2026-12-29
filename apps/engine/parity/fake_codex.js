@@ -8,7 +8,26 @@ const call = (tool, args) => JSON.stringify({ tool, args })
 const final = text => JSON.stringify({ final: text })
 
 let answer = final('rien')
-if (prompt.includes('Tu es FIVE-Juge')) {
+const project = {
+  name: 'Carnet', blurb: 'Des recettes partagées', brief: '# Objectif\nPartager des recettes.',
+  stack: { front: 'Nuxt', back: 'Node', raison: 'Simple <et> "clair"' },
+  docs: { 'SPECIFICATIONS.md': 'Pages.', 'DEPLOIEMENT.md': 'Cloner.', '.cache é.md': 'x' },
+  design: { colors: { primary: '#112233', text: '#FFFFFF' }, fonts: { title: 'Space Grotesk' }, radius: 8, voice: 'Chaleureux' },
+  pages: ['Accueil', 'Recettes à l’écran', 'À propos'].map((name, i) => ({ name, title: `Titre ${i} & <b> assez long pour passer sur deux lignes dans la maquette mobile`, subtitle: 'Une phrase', cta: 'Voir', sections: [1, 2, 3].map(n => ({ title: `S${n}`, text: "L'essentiel. ".repeat(9) })) })),
+  api: [{ method: 'get', path: '/api/recettes', description: 'Liste' }],
+}
+if (prompt.includes('Tu es ONE') && prompt.includes('Conçois le projet')) {
+  answer = JSON.stringify(project)
+} else if (prompt.includes('Tu remplis le Brief')) {
+  answer = JSON.stringify({ brief: { obj: 'Partager' }, vocabulaire: [['recette', 'plat']], specs: {} })
+} else if (prompt.includes('Dis en deux phrases courtes')) {
+  answer = JSON.stringify({ intro: 'Un site.', questions: ['A ?', 'B ?', 'C ?'] })
+} else if (prompt.includes('Rédige le Brief du projet')) {
+  answer = JSON.stringify({ brief: '## Objectif\nImporter.', blurb: 'Site importé' })
+} else if (prompt.includes('Tu es ONE')) {
+  if (prompt.includes('Ses projets')) answer = prompt.includes('TRANSMETS') ? call('send_to_two', { project: 'p2', task: 'Fais un mot d’accueil.' }) : final('Voici où en sont tes projets.')
+  else answer = JSON.stringify({ reply: 'Pour qui est-ce ?' })
+} else if (prompt.includes('Tu es FIVE-Juge')) {
   answer = final(JSON.stringify({ criteria: [{ id: 'ton', verdict: 'PASS', evidence: 'lu dans hello.md' }] }))
 } else if (prompt.includes('Tu VÉRIFIES')) {
   answer = done('read_file') ? final('{"ok":true,"reason":"conforme"}') : call('read_file', { path: 'hello.md' })

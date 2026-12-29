@@ -1,15 +1,15 @@
 # Reprise (29 déc. 2026)
 
 ## Fait
-- Moteur Rust : projets, abonnements, Spaces et fichiers, modèles (Claude Code, Codex, clé API d'environnement), TWO, THREE, FOURTH, vérification, FIVE, missions, facts, liens, « stable », protection.
+- Moteur Rust : projets, abonnements, Spaces et fichiers, modèles (Claude Code, Codex, clé API d'environnement), TWO, THREE, FOURTH, vérification, FIVE, missions, facts, liens, « stable », protection, ONE (discussion, création, import, brief).
 
 ## Vérifié
-- `cargo test -p ades-engine` : 10 tests. `engine/parity.py` : 59 requêtes, 0 écart avec le moteur Python.
+- `cargo test -p ades-engine` : 10 tests. `engine/parity.py` : 74 requêtes, 0 écart avec le moteur Python.
 - Une mission réelle avec le Claude Code officiel : écrite, vérifiée, passée en stable.
 - Non essayé : Codex réel avec le moteur Rust, appel par clé API, l'interface graphique sur ces nouvelles routes, les installateurs (ceux envoyés datent d'avant le portage).
 
 ## Reste
-- ONE (créer un projet depuis une description, brief, import), puis Store de modèles et Vault, puis mémoire et apprentissages, plans de TWO, lookout, Styx, knowledge, instantanés, aperçu, PDF/Word/Excel, voix, sync, publication, terminal.
+- Store de modèles et Vault, puis mémoire et apprentissages, plans de TWO, lookout, Styx, knowledge, instantanés, aperçu, PDF/Word/Excel, voix, sync, publication, terminal.
 - Images non envoyées à Claude Code. Signature Windows et macOS. Refaire les installateurs.
 
 ## En attente de Cherif

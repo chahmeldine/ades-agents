@@ -11,11 +11,12 @@ The engine is being ported from `../api` (Python). The Docker version still runs
 
 | Ported | Not ported yet (those routes answer 501) |
 |---|---|
-| Projects list, subscription detection | ONE (creating a project from a description, brief, import) |
-| Spaces, files, versions, trash, upload | Model store, Vault |
-| Models: Claude Code, Codex, API key in the environment | Memory, learning, skills, TWO multi-step plans |
-| Agents: TWO, THREE, FOURTH, verification, FIVE judge, resume after restart | Lookout, Styx, knowledge, snapshots, voice, sync, publishing, terminal |
-| Missions history, facts, links, "stable" validation, protection | Preview, table view, reading PDF, Word and Excel |
+| Projects list, subscription detection | Model store, Vault |
+| ONE: talk, create a project, brief, import a folder or GitHub repository | Memory, learning, skills, TWO multi-step plans |
+| Spaces, files, versions, trash, upload | Lookout, Styx, knowledge, snapshots |
+| Models: Claude Code, Codex, API key in the environment | Voice, sync, publishing, terminal |
+| Agents: TWO, THREE, FOURTH, verification, FIVE judge, resume after restart | Preview, table view, reading PDF, Word and Excel |
+| Missions history, facts, links, "stable" validation, protection | |
 
 Images attached to a message are not sent to Claude Code yet. Only the subscriptions chosen on the first
 screen are used.

@@ -33,7 +33,7 @@ fn claude_weight(level: &str) -> &'static str {
 const SAFE_ENV: [&str; 14] = ["PATH", "Path", "SystemRoot", "ComSpec", "TEMP", "TMP", "APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME", "USER", "LOGNAME", "CODEX_HOME", "CLAUDE_CONFIG_DIR"];
 
 /// Environnement d'un programme lancé par ADÈS : le strict nécessaire, aucun secret.
-fn safe(command: &mut Command, path: &OsString) {
+pub(crate) fn safe(command: &mut Command, path: &OsString) {
     command.env_clear();
     for key in SAFE_ENV {
         if let Some(value) = std::env::var_os(key) {

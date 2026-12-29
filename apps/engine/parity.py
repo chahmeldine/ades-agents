@@ -32,7 +32,7 @@ def archive() -> bytes:
     return out.getvalue()
 
 
-def scenario(c: httpx.Client) -> list:
+def scenario(c: httpx.Client, source: str) -> list:
     seen = []
 
     def do(method, url, **kw):
@@ -45,6 +45,7 @@ def scenario(c: httpx.Client) -> list:
 
     do("GET", "/api/health")
     do("GET", "/api/ui/projects")
+    do("POST", "/api/ui/one", json={"messages": [{"me": True, "text": "Un site de recettes"}]})
     do("POST", "/api/ui/projects", json={"pNew": [{"id": "p1", "name": "Orbite"}]})
     do("GET", "/api/ui/projects")
     do("POST", "/api/ui/space", json=SPACE)
@@ -72,7 +73,39 @@ def scenario(c: httpx.Client) -> list:
     do("POST", "/api/ui/space", json={**SPACE, "spaceName": "Site", "brief": None})
     do("GET", f"/api/ui/files?{Q}")
     agents(c, do)
+    one(c, do, source)
     return seen
+
+
+def one(c: httpx.Client, do, source: str) -> None:
+    """ONE : créer un projet, pré-remplir son Brief, importer un dossier, transmettre à un TWO."""
+    do("POST", "/api/ui/create", json={"id": "p4", "name": "Carnet", "conversation": ["Un site de recettes"]})
+    do("POST", "/api/ui/brief", json={"id": "p4", "since": ""})
+    do("POST", "/api/ui/brief", json={"id": "inconnu", "since": ""})
+    do("POST", "/api/ui/import-scan", json={"path": source})
+    do("POST", "/api/ui/import-scan", json={"path": source + "/absent"})
+    do("POST", "/api/ui/import", json={"id": "p5", "name": "Ancien", "path": source, "answers": ["Des clients"]})
+    do("POST", "/api/ui/create", json={"id": "../x", "name": "n", "conversation": []})
+    do("POST", "/api/ui/projects", json={"pNew": [{"id": "p2", "name": "Orbite", "spaces": ["coding"]}], "spSpec": {"p2|coding": {"obj": "Simple."}}})
+    do("POST", "/api/ui/one", json={"messages": [{"me": True, "text": "Où en sont mes projets ?"}]})
+    do("POST", "/api/ui/one", json={"messages": [{"me": True, "text": "TRANSMETS à Orbite"}]})
+    for _ in range(300):
+        if not c.get("/api/ui/chat?project=p2").json()["busy"]:
+            break
+        time.sleep(0.1)
+    do("GET", "/api/ui/chat?project=p2")
+    do("GET", "/api/ui/files?project=p4&space=coding")
+    do("GET", "/api/ui/files?project=p5&space=legal")
+    do("GET", "/api/ui/missions")
+
+
+def fixture(root: Path) -> None:
+    """Un petit projet existant à importer, avec un fichier de secrets qui ne doit ni être copié ni lu."""
+    for path, text in {"package.json": json.dumps({"dependencies": {"nuxt": "3"}, "scripts": {"dev": "nuxt"}}), "README.md": "# Ancien\nPar ici token=sk-abcdefghijklmnop",
+                       ".env": "API_KEY=valeur-secrete\nexport AUTRE=1", "pages/index.vue": "<p/>", "docs/cgv.md": "Conditions", "logo.svg": "<svg/>",
+                       "node_modules/x/index.js": "non"}.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(text, "utf-8")
 
 
 def turn(c: httpx.Client, do, space: str, text: str) -> None:
@@ -117,7 +150,7 @@ def normalize(value, root: str):
     if isinstance(value, dict):
         if value.get("event") == "output_schema":
             value = {**value, "reason": None}  # le contrat coupé à 300 caractères ; il est comparé entier dans les preuves
-        clocks = {"at", "ts", "ms", "seconds", "since_start_s", "created_at", "ended_at", "started_at", "verified_at", "validated_at"}
+        clocks = {"sig", "at", "ts", "ms", "seconds", "since_start_s", "created_at", "ended_at", "started_at", "verified_at", "validated_at"}
         return {k: (None if v is None else 0) if k in clocks or (k == "size" and value.get("folder")) else normalize(v, root) for k, v in value.items()}
     if isinstance(value, list):
         return [normalize(v, root) for v in value]
@@ -145,7 +178,7 @@ def state(root: Path) -> dict:
     return {"files": files, "versions": [list(r) for r in rows], "facts": [list(r) for r in facts], "reviews": [normalize([*r[:3], json.loads(r[3]), json.loads(r[4])], str(root)) for r in reviews]}
 
 
-def run(command: list, port: int, extra: dict) -> tuple:
+def run(command: list, port: int, extra: dict, source: str) -> tuple:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
         (root / "data").mkdir()
@@ -162,7 +195,7 @@ def run(command: list, port: int, extra: dict) -> tuple:
                         break
                     except httpx.TransportError:
                         time.sleep(0.1)
-                answers = [normalize(a, str(root)) for a in scenario(c)]
+                answers = [normalize(a, str(root)) for a in scenario(c, source)]
             return answers, state(root)
         finally:
             p.terminate()
@@ -171,8 +204,11 @@ def run(command: list, port: int, extra: dict) -> tuple:
 
 def main() -> None:
     subprocess.run(["cargo", "build", "-q", "-p", "ades-engine", "--example", "serve"], cwd=APPS, check=True)
-    py = run([sys.executable, "-m", "uvicorn", "acrom.main:app", "--port", "47411", "--log-level", "critical"], 47411, {})
-    rs = run([str(APPS / "target/debug/examples/serve")], 47412, {"ADES_PORT": "47412"})
+    with tempfile.TemporaryDirectory() as tmp:
+        source = Path(tmp).resolve() / "ancien"
+        fixture(source)
+        py = run([sys.executable, "-m", "uvicorn", "acrom.main:app", "--port", "47411", "--log-level", "critical"], 47411, {}, str(source))
+        rs = run([str(APPS / "target/debug/examples/serve")], 47412, {"ADES_PORT": "47412"}, str(source))
     wrong = 0
     for a, b in zip(py[0], rs[0]):
         if a != b:
