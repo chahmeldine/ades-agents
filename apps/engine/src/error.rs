@@ -10,6 +10,7 @@ pub enum Error {
     /// Un fichier absent.
     Missing,
     NotFound(String),
+    Forbidden(String),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -28,6 +29,7 @@ impl IntoResponse for Error {
             Error::Refused(m) => fail(StatusCode::BAD_REQUEST, &m),
             Error::Missing => fail(StatusCode::NOT_FOUND, "Fichier introuvable"),
             Error::NotFound(m) => fail(StatusCode::NOT_FOUND, &m),
+            Error::Forbidden(m) => fail(StatusCode::FORBIDDEN, &m),
         }
     }
 }

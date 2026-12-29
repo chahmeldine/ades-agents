@@ -1,4 +1,5 @@
-"""Envoie la même suite de requêtes au moteur Python et au moteur Rust, et compare réponses et fichiers.
+"""Envoie la même suite de requêtes au moteur Python et au moteur Rust, et compare réponses, fichiers et base.
+Les agents y parlent à un faux Codex (parity/fake_codex.js) : missions complètes, sans modèle réel.
 
 Usage, depuis apps/ : <python avec les dépendances de apps/api> engine/parity.py
 """
@@ -70,17 +71,64 @@ def scenario(c: httpx.Client) -> list:
     do("GET", "/api/busy")
     do("POST", "/api/ui/space", json={**SPACE, "spaceName": "Site", "brief": None})
     do("GET", f"/api/ui/files?{Q}")
+    agents(c, do)
     return seen
+
+
+def turn(c: httpx.Client, do, space: str, text: str) -> None:
+    """Un message dans la discussion, puis on attend la fin du tour."""
+    body = {"project": "p2", "projectName": "Orbite", "space": space, "text": text, "files": [],
+            "spaces": [{"key": "coding", "name": "Application web", "type": "Coding", "specs": "Simple."}]}
+    do("POST", "/api/ui/chat", json=body)
+    url = f"/api/ui/chat?project=p2{'&space=' + space if space else ''}"
+    for _ in range(300):
+        if not c.get(url).json()["busy"]:
+            break
+        time.sleep(0.1)
+    do("GET", url)
+
+
+def agents(c: httpx.Client, do) -> None:
+    q = "project=p2&space=coding"
+    origin = {"origin": str(c.base_url).rstrip("/")}
+    turn(c, do, "coding", "Écris un mot d'accueil.")
+    do("GET", f"/api/ui/artefact?{q}&path=hello.md")
+    turn(c, do, "coding", "SEULEMENT REPONDRE : qu'y a-t-il ?")
+    turn(c, do, "coding", "QUESTION : écris un mot.")
+    turn(c, do, "coding", "Un ton chaleureux.")
+    turn(c, do, "coding", "RATE puis corrige.")
+    turn(c, do, "coding", "Écris un mot, à valider avant.")
+    do("POST", f"/api/ui/fact?{q}", json={"path": "hello.md", "name": "titre", "action": "confirm"}, headers=origin)
+    do("POST", f"/api/ui/artefact?{q}", json={"path": "hello.md", "action": "stable"}, headers=origin)
+    do("POST", f"/api/ui/artefact?{q}", json={"path": "hello.md", "action": "stable"})
+    do("POST", f"/api/ui/artefact?{q}", json={"path": "hello.md", "action": "fact", "name": "titre", "value": "Bienvenue"}, headers=origin)
+    do("POST", f"/api/ui/artefact?{q}", json={"path": "hello.md", "action": "restore", "version": 1}, headers=origin)
+    turn(c, do, "coding", "Écris encore.")
+    turn(c, do, "", "Fais un mot d'accueil.")
+    do("POST", "/api/ui/protection", json={"project": "p2", "space": "coding", "write": True}, headers=origin)
+    do("GET", "/api/ui/protection?project=p2")
+    turn(c, do, "coding", "Écris sous protection.")
+    do("GET", f"/api/ui/artefact?{q}&path=hello.md")
+    do("GET", "/api/ui/missions")
 
 
 def normalize(value, root: str):
     """Ce qui change d'un lancement à l'autre : les dates, les tailles de dossiers et l'emplacement temporaire."""
     if isinstance(value, dict):
-        return {k: 0 if k == "at" or (k == "size" and value.get("folder")) else normalize(v, root) for k, v in value.items()}
+        if value.get("event") == "output_schema":
+            value = {**value, "reason": None}  # le contrat coupé à 300 caractères ; il est comparé entier dans les preuves
+        clocks = {"at", "ts", "ms", "seconds", "since_start_s", "created_at", "ended_at", "started_at", "verified_at", "validated_at"}
+        return {k: (None if v is None else 0) if k in clocks or (k == "size" and value.get("folder")) else normalize(v, root) for k, v in value.items()}
     if isinstance(value, list):
         return [normalize(v, root) for v in value]
     if isinstance(value, str):
-        return re.sub(r"\d\d/\d\d/\d{4} \d\d:\d\d:\d\d", "DATE", value.replace(root, "ROOT"))
+        if value[:1] in "{[":  # du JSON rangé en texte : seuls les espaces diffèrent d'un moteur à l'autre
+            try:
+                return normalize(json.loads(value), root)
+            except ValueError:
+                pass
+        value = re.sub(r"\d\d/\d\d/\d{4} \d\d:\d\d:\d\d|\d{4}-\d\d-\d\dT[\d:.]+(Z|\+00:00)|\d{4}-\d\d-\d\d \d\d:\d\d(:\d\d)?", "DATE", value.replace(root, "ROOT"))
+        return re.sub(r"(?<![0-9a-f])[0-9a-f]{8}(?![0-9a-f])", "ID", value)
     return value
 
 
@@ -92,13 +140,18 @@ def state(root: Path) -> dict:
              for p in sorted((root / "ws").rglob("*")) if p.is_file() and ".corbeille" not in p.parts}
     db = sqlite3.connect(root / "data" / "acrom.db")
     rows = db.execute("select a.path,a.type,a.version,a.deleted,v.version,v.hash,v.author from artefacts a left join artefact_versions v on v.artefact_id=a.id order by 1,4,5").fetchall()
-    return {"files": files, "versions": [list(r) for r in rows]}
+    facts = db.execute("select a.path,f.name,f.value,f.author,f.status,f.confirmed_by,f.proposal from facts f join artefacts a on a.id=f.artefact_id order by 1,2").fetchall()
+    reviews = db.execute("select attempt,verdict,reason,files,criteria from reviews order by rowid").fetchall()
+    return {"files": files, "versions": [list(r) for r in rows], "facts": [list(r) for r in facts], "reviews": [normalize([*r[:3], json.loads(r[3]), json.loads(r[4])], str(root)) for r in reviews]}
 
 
 def run(command: list, port: int, extra: dict) -> tuple:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
-        env = {**os.environ, "ACROM_DATA": str(root / "data"), "ACROM_WORKSPACE": str(root / "ws"), "ACROM_LOOKOUT_SECONDS": "0", **extra}
+        (root / "data").mkdir()
+        (root / "data" / "subscriptions.json").write_text('{"allowed":["codex"]}')  # le moteur Rust n'utilise qu'un abonnement choisi
+        env = {**os.environ, "ACROM_DATA": str(root / "data"), "ACROM_WORKSPACE": str(root / "ws"), "ACROM_LOOKOUT_SECONDS": "0",
+               "ACROM_CODEX_JS": str(APPS / "engine" / "parity" / "fake_codex.js"), **extra}
         p = subprocess.Popen(command, env=env, cwd=APPS / "api", stdout=subprocess.DEVNULL)
         try:
             base = f"http://127.0.0.1:{port}"
@@ -124,7 +177,9 @@ def main() -> None:
     for a, b in zip(py[0], rs[0]):
         if a != b:
             wrong += 1
-            print(f"≠ {a[0]}\n  python {a[1]} {json.dumps(a[2], ensure_ascii=False)[:400]}\n  rust   {b[1]} {json.dumps(b[2], ensure_ascii=False)[:400]}")
+            x, y = json.dumps(a[2], ensure_ascii=False, sort_keys=True), json.dumps(b[2], ensure_ascii=False, sort_keys=True)
+            at = next((i for i, (m, n) in enumerate(zip(x, y)) if m != n), min(len(x), len(y)))
+            print(f"≠ {a[0]} (au caractère {at})\n  python {a[1]} {x[max(0, at - 200):at + 300]}\n  rust   {b[1]} {y[max(0, at - 200):at + 300]}")
     for key in py[1]:
         if py[1][key] != rs[1][key]:
             wrong += 1

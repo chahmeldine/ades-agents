@@ -89,3 +89,10 @@
 - **Écartés** : Electron avec le moteur Python embarqué (commencé, puis retiré à sa demande) ; une coquille Tauri lançant le moteur Python (garde Python).
 - **Conséquence** : le moteur `apps/api` (environ 9 000 lignes, 83 routes) est à porter dans `apps/engine`. Mêmes adresses et mêmes fichiers de données ; une route pas encore portée répond 501. La version Docker reste en Python jusqu'à la fin du portage.
 - **Détection** : on interroge l'outil officiel (`claude auth status`, `codex login status`) et on ne garde que le code de sortie ; aucun jeton lu. Antigravity : pas de commande connue, état « non vérifiable ». Binaire `agy` supposé, pas essayé sur une vraie installation.
+
+## Portage du moteur, tranche agents (29 déc. 2026)
+
+- **Fait** : modèles, chaîne TWO → THREE → FOURTH → vérification → FIVE, missions, facts, liens, « stable », protection en Rust.
+- **LangGraph remplacé** par les mêmes étapes écrites dans le code, enregistrées après chacune dans la table `engine_missions` (reprise après coupure, attente d'une réponse). Une mission ouverte par le moteur Python ne se reprend pas dans le moteur Rust.
+- **Claude Code comme modèle** : `claude -p` avec outils, MCP, réglages et commandes coupés ; alias par poids (opus, opus, sonnet, haiku). Codex garde le modèle par défaut du forfait, comme en Python.
+- **Contrôle** : `apps/engine/parity.py` compare les deux moteurs (59 requêtes, missions comprises, faux Codex).

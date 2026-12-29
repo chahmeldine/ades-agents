@@ -3,12 +3,20 @@
 //! Portage en cours depuis `apps/api` (Python) : mêmes adresses, mêmes fichiers de données.
 //! Une route pas encore portée répond 501 et le dit.
 
+mod agents;
 mod artefacts;
+mod canvas;
+mod contract;
 mod db;
 mod error;
 mod files;
+mod history;
+mod llm;
+mod protection;
+mod refs;
 mod routes;
 pub mod subscriptions;
+mod tools;
 
 use axum::{
     extract::{Request, State},
@@ -20,7 +28,7 @@ use axum::{
 };
 use error::fail;
 use serde_json::{json, Value};
-use std::{ffi::OsString, fs, io, net::SocketAddr, path::PathBuf, sync::Arc};
+use std::{collections::HashSet, ffi::OsString, fs, io, net::SocketAddr, path::PathBuf, sync::{Arc, Mutex}};
 
 #[derive(rust_embed::Embed)]
 #[folder = "../demo/.output/public"]
@@ -32,12 +40,14 @@ pub struct App {
     pub workspace: PathBuf,
     pub path: OsString,
     db: db::Db,
+    /// Les discussions où un agent travaille.
+    busy: Mutex<HashSet<String>>,
 }
 
 impl App {
     pub fn new(data: PathBuf, workspace: PathBuf, path: OsString) -> io::Result<App> {
         let db = db::Db::open(&data).map_err(|e| io::Error::other(format!("base de données : {e:?}")))?;
-        Ok(App { data, workspace, path, db })
+        Ok(App { data, workspace, path, db, busy: Mutex::default() })
     }
 }
 
@@ -95,6 +105,13 @@ async fn save_projects(State(app): State<Shared>, Json(state): Json<serde_json::
     }
 }
 
+impl App {
+    /// Les abonnements que la personne autorise ADÈS à utiliser.
+    fn allowed(&self) -> Vec<String> {
+        chosen(self).unwrap_or_default()
+    }
+}
+
 fn chosen(app: &App) -> Option<Vec<String>> {
     let text = fs::read_to_string(app.data.join("subscriptions.json")).ok()?;
     serde_json::from_value(serde_json::from_str::<Value>(&text).ok()?["allowed"].clone()).ok()
@@ -148,6 +165,10 @@ async fn interface(State(app): State<Shared>, uri: Uri) -> Response {
 }
 
 pub fn router(app: App) -> Router {
+    build(Arc::new(app))
+}
+
+fn build(app: Shared) -> Router {
     Router::new()
         .route("/api/ui/projects", get(read_projects).post(save_projects))
         .route("/api/ui/subscriptions", get(get_subscriptions).post(post_subscriptions))
@@ -156,7 +177,7 @@ pub fn router(app: App) -> Router {
         .fallback(get(interface))
         .layer(axum::extract::DefaultBodyLimit::max(500_000_000))
         .layer(middleware::from_fn(gate))
-        .with_state(Arc::new(app))
+        .with_state(app)
 }
 
 /// Démarre le moteur sur `127.0.0.1`. Le port préféré garde les réglages de l'interface ; sinon un port libre.
@@ -166,7 +187,11 @@ pub async fn serve(app: App, preferred: u16) -> io::Result<(SocketAddr, impl std
         Err(_) => tokio::net::TcpListener::bind(("127.0.0.1", 0)).await?,
     };
     let address = listener.local_addr()?;
-    let routes = router(app);
+    let app = Arc::new(app);
+    if let Err(e) = agents::resume_interrupted(&app) {
+        eprintln!("reprise des missions : {e:?}");
+    }
+    let routes = build(app);
     Ok((address, async move { axum::serve(listener, routes).await }))
 }
 

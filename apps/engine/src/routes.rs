@@ -1,10 +1,10 @@
 //! Les routes des Spaces, des fichiers et de la discussion. Mêmes adresses et mêmes réponses que `main.py`.
 
-use crate::{error::{refused, Error, Result}, files::{self, Files}, Shared};
+use crate::{agents::{self, Turn}, artefacts::HUMAN, db::{text as text_of, Row}, error::{refused, Error, Result}, files::{self, Files}, llm, Shared};
 use axum::{
     body::Body,
     extract::{FromRequest, Multipart, Query, Request, State},
-    http::header,
+    http::{header, HeaderMap},
     response::{IntoResponse, Response},
     routing::{get, post},
     Json, Router,
@@ -123,7 +123,7 @@ async fn raw(State(app): State<Shared>, Query(q): Query<InSpace>) -> Result<Resp
 }
 
 /// Le texte d'un fichier. PDF, Word et Excel ne sont pas encore portés.
-fn extract(full: &Path) -> Result<String> {
+pub fn extract(full: &Path) -> Result<String> {
     let ext = full.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     if matches!(ext.as_str(), "pdf" | "docx" | "xlsx") {
         return Err(Error::Refused(format!("La lecture des fichiers .{ext} n'est pas encore disponible dans cette version d'ADÈS")));
@@ -265,9 +265,8 @@ struct ChatQuery {
 
 async fn chat(State(app): State<Shared>, Query(q): Query<ChatQuery>) -> Result<Json<Value>> {
     let key = format!("ui:{}:{}", q.project, if q.space.is_empty() { "two" } else { &q.space });
-    let messages = app.db.all("select id,role,kind,text from chat where project_id=? order by id", [key])?;
-    // `busy` reste faux tant que les agents ne sont pas portés.
-    Ok(Json(json!({ "busy": false, "messages": messages })))
+    let messages = app.db.all("select id,role,kind,text from chat where project_id=? order by id", [&key])?;
+    Ok(Json(json!({ "busy": app.is_busy(&key), "messages": messages })))
 }
 
 async fn health() -> Json<Value> {
@@ -276,6 +275,221 @@ async fn health() -> Json<Value> {
 
 async fn busy(State(app): State<Shared>) -> Result<Json<Value>> {
     Ok(Json(json!({ "busy": app.db.one("select 1 from missions where status='doing' limit 1", [])?.is_some() })))
+}
+
+#[derive(Deserialize)]
+struct ChatSpace {
+    key: String,
+    name: String,
+    r#type: String,
+    specs: String,
+    #[serde(default)]
+    agent: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct ChatIn {
+    #[serde(default)]
+    model: Option<String>,
+    #[serde(default, rename = "modelName")]
+    model_name: Option<String>,
+    project: String,
+    #[serde(rename = "projectName")]
+    project_name: String,
+    space: String,
+    spaces: Vec<ChatSpace>,
+    text: String,
+    files: Vec<String>,
+    #[serde(default)]
+    folder: Option<String>,
+}
+
+async fn post_chat(State(app): State<Shared>, Payload(d): Payload<ChatIn>) -> Result<Json<Value>> {
+    let project = regex::Regex::new(r"^[A-Za-z0-9_~-]{1,40}$").expect("expression fixe");
+    let model = regex::Regex::new(r"^[a-z0-9-]+/[A-Za-z0-9._:-]{1,100}$").expect("expression fixe");
+    if !project.is_match(&d.project) || d.model.as_deref().is_some_and(|m| !model.is_match(m)) || d.text.is_empty() || d.spaces.len() > 60 || d.files.len() > 10 {
+        return Err(refused("Requête invalide"));
+    }
+    bounded(&d.project_name, 60)?;
+    bounded(&d.space, 40)?;
+    bounded(&d.text, 8000)?;
+    bounded(d.model_name.as_deref().unwrap_or_default(), 80)?;
+    bounded(d.folder.as_deref().unwrap_or_default(), 300)?;
+    for s in &d.spaces {
+        bounded(&s.key, 40)?;
+        bounded(&s.name, 60)?;
+        bounded(&s.r#type, 30)?;
+        bounded(&s.specs, 6000)?;
+        bounded(s.agent.as_deref().unwrap_or_default(), 80)?;
+    }
+    let turn = Turn {
+        model: llm::picked(d.model.as_deref(), d.model_name.as_deref()),
+        spaces: d.spaces.into_iter().map(|s| agents::Space { key: s.key, name: s.name, r#type: s.r#type, specs: s.specs, agent: s.agent, protect: (false, false) }).collect(),
+        project: d.project, project_name: d.project_name, space: d.space, text: d.text, files: d.files, folder: d.folder.unwrap_or_default(),
+    };
+    tokio::task::spawn_blocking(move || agents::start(&app, turn)).await.map_err(|_| refused("Erreur interne"))??;
+    Ok(Json(json!({ "ok": true })))
+}
+
+async fn missions(State(app): State<Shared>) -> Result<Json<Value>> {
+    Ok(Json(app.missions()?.into()))
+}
+
+/// Pour les gestes réservés à la personne : la requête doit venir de la page d'ADÈS.
+fn from_page(headers: &HeaderMap) -> Result<()> {
+    let value = |k: header::HeaderName| headers.get(k).and_then(|v| v.to_str().ok());
+    let origin = value(header::ORIGIN).and_then(|o| o.split_once("://")).map(|(_, h)| h);
+    if origin.is_none() || origin != value(header::HOST) {
+        return Err(Error::Forbidden("Geste réservé à l'interface d'Acrom".into()));
+    }
+    Ok(())
+}
+
+async fn get_artefact(State(app): State<Shared>, Query(q): Query<InSpace>) -> Result<Json<Value>> {
+    let full = app.full(&q)?;
+    if !full.exists() {
+        return Err(Error::NotFound("Fichier introuvable".into()));
+    }
+    let Some(a) = app.store(&q.project, &q.space).adopt(&q.path, &full)? else { return Ok(Json(Value::Null)) };
+    let named = |link: &Row| -> Result<Value> {
+        let target = app.artefact(text_of(link, "target"))?.unwrap_or_default();
+        let part = |k: &str| target.get(k).cloned().unwrap_or_else(|| "".into());
+        Ok(json!({ "id": link["id"], "mode": link["mode"], "version": link["version"], "space": part("space"), "path": part("path"), "from": link["space"] }))
+    };
+    let id = text_of(&a, "id").to_string();
+    let others = app.db.all("select id,space,path from artefacts where project=? and space<>? and deleted=0 and version>0 order by space,path limit 500", rusqlite::params![q.project, q.space])?;
+    let links = app.links_from(&q.project, &q.space)?.iter().map(named).collect::<Result<Vec<_>>>()?;
+    let used = app.used_by(&id)?.iter().map(named).collect::<Result<Vec<_>>>()?;
+    let mut out = a.clone();
+    out.insert("stable".into(), (a.get("stable_version").and_then(Value::as_i64) == a.get("version").and_then(Value::as_i64)).into());
+    out.insert("versions".into(), json!(app.versions(&id)?));
+    out.insert("facts".into(), json!(app.facts(&id, false)?));
+    out.insert("links".into(), links.into());
+    out.insert("usedBy".into(), used.into());
+    out.insert("others".into(), json!(others));
+    Ok(Json(out.into()))
+}
+
+#[derive(Deserialize)]
+struct ArtefactIn {
+    path: String,
+    action: String,
+    #[serde(default)]
+    version: Option<i64>,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    value: String,
+    #[serde(default)]
+    target: String,
+    #[serde(default)]
+    mode: Option<String>,
+}
+
+/// Valider, restaurer, fixer un fact, relier : gestes de la personne, depuis la page seulement.
+async fn post_artefact(State(app): State<Shared>, headers: HeaderMap, Query(q): Query<Space>, Payload(d): Payload<ArtefactIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    bounded(&d.path, 300)?;
+    bounded(&d.name, 80)?;
+    bounded(&d.value, 4000)?;
+    bounded(&d.target, 60)?;
+    let mode = d.mode.unwrap_or_else(|| "vivant".into());
+    if !["stable", "restore", "fact", "unfact", "link", "unlink"].contains(&d.action.as_str()) || !["vivant", "figé"].contains(&mode.as_str()) {
+        return Err(refused("Requête invalide"));
+    }
+    let folder = app.folder(&q)?;
+    let full = files::inside(&folder, &d.path)?;
+    let store = app.store(&q.project, &q.space);
+    let Some(a) = store.adopt(&d.path, &full)? else { return Err(refused("Fichier introuvable")) };
+    store.record_write(&d.path, &full, HUMAN, None, || Ok(()))?; // ce qui est validé est ce qui est sur le disque
+    let id = text_of(&a, "id").to_string();
+    match d.action.as_str() {
+        "stable" => {
+            if let Some(mission) = app.promote(&id, None)? {
+                let app = app.clone();
+                tokio::task::spawn_blocking(move || app.validated(&mission)).await.map_err(|_| refused("Erreur interne"))??;
+            }
+        }
+        "restore" => {
+            let bytes = app.content_of(&id, d.version.unwrap_or(0))?;
+            app.files().save_as(&folder, &d.path, &bytes, "Toi (restauration)", None)?;
+        }
+        "fact" => app.set_fact(&id, &d.name, &d.value, HUMAN)?,
+        "unfact" => app.db.run("delete from facts where artefact_id=? and name=?", rusqlite::params![id, d.name])?,
+        "link" => {
+            app.link(&q.project, &q.space, &d.target, &mode, HUMAN)?;
+        }
+        _ => app.db.run("delete from links where id=? and project=? and space=?", rusqlite::params![d.target, q.project, q.space])?,
+    }
+    Ok(Json(json!({ "ok": true })))
+}
+
+#[derive(Deserialize)]
+struct FactIn {
+    path: String,
+    name: String,
+    action: String,
+    #[serde(default)]
+    why: String,
+}
+
+async fn post_fact(State(app): State<Shared>, headers: HeaderMap, Query(q): Query<Space>, Payload(d): Payload<FactIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    bounded(&d.path, 300)?;
+    bounded(&d.name, 80)?;
+    bounded(&d.why, 300)?;
+    if !["confirm", "reject", "retire", "restore"].contains(&d.action.as_str()) {
+        return Err(refused("Requête invalide"));
+    }
+    let a = app.store(&q.project, &q.space).find(&d.path)?.ok_or_else(|| refused("Fichier introuvable"))?;
+    let why = if d.why.is_empty() { "retiré par la personne" } else { &d.why };
+    app.decide_fact(text_of(&a, "id"), &d.name, &d.action, why, HUMAN)?;
+    Ok(Json(json!({ "ok": true })))
+}
+
+#[derive(Deserialize)]
+struct ProjectQuery {
+    project: String,
+}
+
+const TYPES: [&str; 10] = ["Office", "Knowledge", "Coding", "Design", "Image", "3D", "Movie", "Audio", "Communication", "Custom"];
+
+async fn get_protection(State(app): State<Shared>, Query(q): Query<ProjectQuery>) -> Result<Json<Value>> {
+    Ok(Json(json!({ "items": app.protections(&q.project)?, "types": TYPES })))
+}
+
+#[derive(Deserialize)]
+struct ProtectIn {
+    #[serde(default = "default_project")]
+    project: String,
+    space: String,
+    #[serde(default)]
+    path: String,
+    #[serde(default)]
+    fact: String,
+    #[serde(default)]
+    read: bool,
+    #[serde(default)]
+    write: bool,
+}
+
+fn default_project() -> String {
+    "orbite".into()
+}
+
+/// Seule la personne règle la protection, depuis l'interface : un agent ne peut pas lever la sienne.
+async fn post_protection(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<ProtectIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    bounded(&d.path, 300)?;
+    bounded(&d.fact, 80)?;
+    if d.space.is_empty() || d.space.len() > 40 || !d.space.chars().all(|c| c.is_ascii_alphanumeric() || "_~-".contains(c)) {
+        return Err(refused("Requête invalide"));
+    }
+    if !d.read && !d.write && !(d.path.is_empty() && d.fact.is_empty()) {
+        app.db.run("delete from protection where project=? and space=? and path=? and fact=?", rusqlite::params![d.project, d.space, d.path, d.fact])?;
+        return Ok(Json(json!({ "project": d.project, "space": d.space, "path": d.path, "fact": d.fact, "read": false, "write": false })));
+    }
+    Ok(Json(app.set_protection(&d.project, &d.space, d.read, d.write, &d.path, &d.fact)?))
 }
 
 pub fn routes() -> Router<Shared> {
@@ -291,5 +505,9 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/move", post(rename))
         .route("/api/ui/trash", post(trash))
         .route("/api/ui/upload", post(upload))
-        .route("/api/ui/chat", get(chat))
+        .route("/api/ui/chat", get(chat).post(post_chat))
+        .route("/api/ui/missions", get(missions))
+        .route("/api/ui/protection", get(get_protection).post(post_protection))
+        .route("/api/ui/artefact", get(get_artefact).post(post_artefact))
+        .route("/api/ui/fact", post(post_fact))
 }

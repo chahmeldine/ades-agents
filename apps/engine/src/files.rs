@@ -151,6 +151,11 @@ impl Files<'_> {
     }
 
     pub fn save(&self, folder: &Path, p: &str, bytes: &[u8]) -> Result<()> {
+        self.save_as(folder, p, bytes, HUMAN, None)
+    }
+
+    /// Écrit au nom d'un agent, dans le cadre d'une mission.
+    pub fn save_as(&self, folder: &Path, p: &str, bytes: &[u8], author: &str, mission: Option<&str>) -> Result<()> {
         let full = inside(folder, p)?;
         if let Some(parent) = full.parent() {
             fs::create_dir_all(parent)?;
@@ -159,7 +164,7 @@ impl Files<'_> {
             Some((project, space)) => {
                 let path = relative(&resolve(folder)?, &full);
                 let store = Store { db: self.db, data: self.data, project: &project, space: &space };
-                store.record_write(&path, &full, HUMAN, || fs::write(&full, bytes))
+                store.record_write(&path, &full, author, mission, || fs::write(&full, bytes))
             }
             None => Ok(fs::write(full, bytes)?),
         }

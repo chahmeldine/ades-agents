@@ -51,3 +51,5 @@ create table if not exists lookout_triggers(id text primary key, project text, t
 create unique index if not exists lookout_open on lookout_triggers(target, cause) where closed_at is null;
 create table if not exists plans(id text primary key, project text, mission text, status text, ctx text, created_at text);
 create table if not exists plan_steps(plan text, id text, space text, task text, needs text, after text, mission text, status text, note text, primary key(plan, id));
+-- Moteur Rust : où en est chaque mission de Space, pour reprendre après une coupure ou une réponse de la personne.
+create table if not exists engine_missions(id text primary key, next text, state text);

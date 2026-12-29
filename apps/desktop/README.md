@@ -7,9 +7,18 @@ A native application for Windows, macOS and Linux, written in Rust (Tauri 2). No
 
 ## Status
 
-The engine is being ported from `../api` (Python). Ported: the project list, and subscription detection
-(Claude Code, Codex, Antigravity). **Every other route answers 501**: agents, missions, Spaces, Vault and
-history do not work in the desktop application yet. The Docker version still runs the Python engine.
+The engine is being ported from `../api` (Python). The Docker version still runs the Python engine.
+
+| Ported | Not ported yet (those routes answer 501) |
+|---|---|
+| Projects list, subscription detection | ONE (creating a project from a description, brief, import) |
+| Spaces, files, versions, trash, upload | Model store, Vault |
+| Models: Claude Code, Codex, API key in the environment | Memory, learning, skills, TWO multi-step plans |
+| Agents: TWO, THREE, FOURTH, verification, FIVE judge, resume after restart | Lookout, Styx, knowledge, snapshots, voice, sync, publishing, terminal |
+| Missions history, facts, links, "stable" validation, protection | Preview, table view, reading PDF, Word and Excel |
+
+Images attached to a message are not sent to Claude Code yet. Only the subscriptions chosen on the first
+screen are used.
 
 ## Build
 
@@ -21,6 +30,12 @@ cd apps/demo && npm ci && npx nuxt generate
 
 ```bash
 cd apps && cargo test -p ades-engine
+```
+
+Compare both engines on the same requests, agents included (a fake Codex answers, no real model):
+
+```bash
+cd apps && <python with apps/api requirements> engine/parity.py
 ```
 
 ```bash

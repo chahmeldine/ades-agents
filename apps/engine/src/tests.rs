@@ -41,7 +41,7 @@ async fn une_page_exterieure_est_refusee() {
 #[tokio::test]
 async fn une_route_pas_portee_le_dit() {
     let d = temp("portage");
-    assert_eq!(call(&d, "GET", "/api/ui/missions", "localhost", None, "").await.0, StatusCode::NOT_IMPLEMENTED);
+    assert_eq!(call(&d, "GET", "/api/ui/store-pas-porte", "localhost", None, "").await.0, StatusCode::NOT_IMPLEMENTED);
 }
 
 #[tokio::test]
@@ -123,4 +123,60 @@ async fn un_lien_symbolique_ne_sort_pas_du_space() {
     for path in ["dehors/passwd", "casse"] {
         assert!(files::inside(&folder, path).is_err(), "{path}");
     }
+}
+
+/// Une mission complète avec un faux « claude » : il répond selon le rôle lu dans la demande.
+#[cfg(unix)]
+#[tokio::test]
+async fn une_mission_va_jusqu_a_stable() {
+    use std::os::unix::fs::PermissionsExt;
+    let d = temp("mission");
+    let bin = d.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    let answers = [("verify", r#"{"final":"{\"ok\":true}"}"#), ("done", r#"{"final":"Fait."}"#),
+        ("write", r#"{"tool":"write_file","args":{"path":"a.md","content":"bonjour"}}"#), ("delegate", r#"{"tool":"delegate_fourth","args":{"task":"ecris","expected":["a.md"]}}"#)];
+    for (name, text) in answers {
+        fs::write(bin.join(name), serde_json::json!({ "result": text, "is_error": false, "usage": { "input_tokens": 3, "output_tokens": 2 } }).to_string()).unwrap();
+    }
+    let script = r#"#!/bin/sh
+here=$(dirname "$0")
+p=$(cat)
+case "$p" in
+  *"Tu VÉRIFIES"*) cat "$here/verify" ;;
+  *"Tu es FOURTH-Producteur"*) case "$p" in *'"tool":"write_file"'*) cat "$here/done" ;; *) cat "$here/write" ;; esac ;;
+  *) cat "$here/delegate" ;;
+esac
+"#;
+    let claude = bin.join("claude");
+    fs::write(&claude, script).unwrap();
+    fs::set_permissions(&claude, fs::Permissions::from_mode(0o755)).unwrap();
+    fs::write(d.join("subscriptions.json"), r#"{"allowed":["claude"]}"#).unwrap();
+    let path = std::env::join_paths([bin, PathBuf::from("/bin"), PathBuf::from("/usr/bin")]).unwrap();
+    let routes = router(App::new(d.clone(), d.join("workspace"), path).unwrap());
+    let send = |method: &str, uri: &str, body: &str| {
+        let req = Request::builder().method(method).uri(uri).header("host", "localhost").header("content-type", "application/json").body(Body::from(body.to_string())).unwrap();
+        let routes = routes.clone();
+        async move {
+            let res = routes.oneshot(req).await.unwrap();
+            let bytes = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+            serde_json::from_slice::<serde_json::Value>(&bytes).unwrap()
+        }
+    };
+    let chat = r#"{"project":"p","projectName":"Orbite","space":"coding","spaces":[{"key":"coding","name":"Web","type":"Coding","specs":""}],"text":"écris","files":[]}"#;
+    assert_eq!(send("POST", "/api/ui/chat", chat).await["ok"], true);
+    let mut talk = serde_json::Value::Null;
+    for _ in 0..200 {
+        talk = send("GET", "/api/ui/chat?project=p&space=coding", "").await;
+        if talk["busy"] == false {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    let last = talk["messages"].as_array().unwrap().last().unwrap()["text"].as_str().unwrap().to_string();
+    assert!(last.starts_with("C'est fait, et vérifié."), "{talk}");
+    let a = send("GET", "/api/ui/artefact?project=p&space=coding&path=a.md", "").await;
+    assert_eq!(a["stable"], true, "{a}");
+    let missions = send("GET", "/api/ui/missions", "").await;
+    assert_eq!(missions[0]["status"], "done");
+    assert_eq!(missions[0]["usage"][0]["model"], "sonnet");
 }
