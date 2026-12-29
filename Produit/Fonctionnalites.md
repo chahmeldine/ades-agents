@@ -321,6 +321,8 @@ Times are recorded in UTC to the millisecond and shown in local time.
 
 ## Planned
 
+The features decided for V1, with their current state, are in the [V1 roadmap](/produit/roadmap).
+
 | Feature | State |
 |---|---|
 | Fine-grained roles (TWO on a project, THREE on Spaces) | planned: self-hosting already has accounts, the ONE level and shared teams |
