@@ -16,4 +16,4 @@
 - Images d'un .docx réécrit non reprises. Signature Windows et macOS.
 
 ## En attente de Cherif
-- Valider l’exception zod de `.trivyignore`. Essai de l'installateur Windows, un Mac ou la CI pour macOS.
+- Essai de l'installateur Windows, un Mac ou la CI pour macOS.
