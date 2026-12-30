@@ -4,83 +4,129 @@
 
 # ADÈS
 
-**L’OS agentique pour faire travailler des agents IA sur tes projets, sous ta validation.**
+**The agentic OS for putting AI agents to work on your projects, under your approval.**
 
-ADÈS possède un moteur d’orchestration qui coordonne les agents, les Spaces et les missions.
+*Engineer the process, not just the product.*
+
+ADÈS has an orchestration engine that coordinates agents, Spaces and missions.
 
 ![Nuxt](https://img.shields.io/badge/Nuxt_3-7B6EF6) ![TypeScript](https://img.shields.io/badge/TypeScript-7B6EF6) ![FastAPI](https://img.shields.io/badge/FastAPI-7B6EF6) ![LangGraph](https://img.shields.io/badge/LangGraph-7B6EF6) ![SQLite](https://img.shields.io/badge/SQLite-7B6EF6)
 
-[Documentation](https://acrom-docs.vercel.app) · [Installer chez soi](https://acrom-docs.vercel.app/architecture/installer-chez-soi) · [Changelog](https://acrom-docs.vercel.app/produit/changelog)
+[Documentation](https://ades-agents-docs.vercel.app) · [Self-hosting](https://ades-agents-docs.vercel.app/architecture/installer-chez-soi) · [Changelog](https://ades-agents-docs.vercel.app/produit/changelog)
 
 </div>
 
-![Les projets dans ADÈS](docs/captures/projets.jpg)
+![Projects in ADÈS](docs/captures/projets.jpg)
 
-## Le problème
+## Install with one command
 
-Faire travailler des agents IA sur un vrai projet pose vite trois questions : qui a fait quoi, combien ça a coûté, et qu'est-ce qu'ils ont le droit de toucher. ADÈS répond par une organisation d'entreprise :
+```sh
+curl -fsSL https://ades-agents-docs.vercel.app/install.sh | sh
+```
 
-- une **hiérarchie d'agents** (ONE conseille, TWO dirige un projet, THREE dirige un Space, FOURTH exécute) ;
-- des **missions tracées** : agent, modèle, outils appelés, tokens, durée ;
-- une **validation** par un agent distinct du producteur, puis par l'humain ;
-- un **coffre** : un agent reçoit un droit d'usage d'un secret, jamais sa valeur.
+You need Docker and git (macOS, Linux, Windows with WSL). The command installs ADÈS into `~/ades` and opens it on `http://127.0.0.1:3000`; running it again updates. The repository is private for now: you need access to it (`gh auth login`). The application interface is in French. [Read the script](install.sh) · [Settings and server](Architecture/installer-chez-soi.md)
 
-## En images
+## What ADÈS is
 
-| Un projet découpé en Spaces | Chaque mission est tracée |
-|---|---|
-| ![Spaces d'un projet](docs/captures/spaces.jpg) | ![Historique des missions](docs/captures/historique.jpg) |
+You describe a project; agents split it into Spaces, produce, review each other; you approve. A single agent can produce. With ten of them on a real project, you need to know who did what, who may touch what, who reviewed it and what it costs. ADÈS answers with an organisation and a process.
 
-## Architecture
+## The philosophy: EnginOps and S.P.I.R.A.L.E
+
+[EnginOps](https://github.com/chahmeldine/Enginops) designs the process that produces, validates and maintains the deliverable. [S.P.I.R.A.L.E](https://github.com/chahmeldine/Spirale-framework) is its cycle. ADÈS is the agentic system that runs it.
+
+**S**pecification → **P**rescription → **I**teration → **R**eview → **A**pplication → **L**ookout → **E**volution
+
+Seven principles: understand before executing, make change explicit, progress without regressing, be able to redo and go back, prove before approving, automate while staying accountable, observe in order to adapt. Details: [EnginOps in ADÈS](Architecture/enginops-spirale.md).
+
+## The six agents
+
+![ONE at the top, one TWO per project, one THREE per Space, and in each Space FOURTH, FIVE and SIX agents](Architecture/assets/ades-logique.webp)
+
+| Agent | Role | Scope | Model |
+|---|---|---|---|
+| **ONE** | advises, creates projects | the account | MAX |
+| **TWO** | plans and distributes | one project | XL |
+| **THREE** | fixes the mission contract and supervises | one Space | L |
+| **FOURTH** | produces | one task | M |
+| **FIVE** | judges, with evidence | the criteria with no measurement | S |
+| **SIX** | measures and collects | one check | none: code |
+
+The number of eyes on the picture is the level. Details: [The agents](Architecture/les-agents.md).
+
+## One mission, end to end
+
+This diagram is the **target**; what is built is in the next table.
 
 ```mermaid
 flowchart TD
-    U[Personne] --> ONE[ONE · conseille, crée les projets]
-    ONE --> TWO[TWO · chef du projet]
-    TWO --> T1[THREE · Space Coding]
-    TWO --> T2[THREE · Space Design]
-    TWO --> T3[THREE · Space Documentation]
-    T1 --> F[FOURTH · exécutants]
-    F --> V[Vérification par un autre agent]
-    V --> H[Validation humaine]
-    T1 -. droit d'usage .-> B[Broker du Vault]
+  U["You"] --> ONE["ONE<br/>interface and intent"]
+  ONE --> TWO["TWO<br/>project plan"]
+  TWO --> C["Charon<br/>dispatch"]
+  C --> THREE["THREE<br/>supervises the Space"]
+  THREE --> FOUR["FOURTH<br/>candidate production"]
+  FOUR --> T["Tartaros<br/>execution"]
+  T --> M["Minos<br/>review"]
+  M --> EA["Éaque · SIX<br/>deterministic tests"]
+  M --> RH["Rhadamanthe · FIVE<br/>evaluation"]
+  EA --> V{"Verdict"}
+  RH --> V
+  V -->|FAIL| FOUR
+  V -->|INCONCLUSIVE| Q["Missing evidence or detail"]
+  Q --> THREE
+  V -->|PASS| H{"Approval required?"}
+  H -->|yes| HUM["You approve"]
+  H -->|no| A["Authorised application"]
+  HUM --> A
+  A --> MEM["Mnemosys<br/>artefact and evidence"]
+  ST["Styx<br/>exchanges and events"] -.-> C
+  SEC["Cerberus<br/>identity, access, rules"] -.-> T
+  SEC -.-> MEM
 ```
 
-## Lancer ADÈS 
+## The components
 
-Il faut Docker, rien d'autre. En local ou sur un VPS, c'est la même commande :
+| Component | Role | Today |
+|---|---|---|
+| **Styx** | Exchanges and events between agents and Spaces | Built, internal to the database |
+| **Charon** | Mission dispatch, tracking, retries | Built in the orchestrator, with resume after a stop; no separate service |
+| **Cerberus** | Who acts, on what, under which rules | Accounts and protections built; Identity, Access and Policy not yet formalised as three SIX |
+| **Mnemosys** | Memory and knowledge: Project → Space → Artefact → Fact | Built; Qdrant and Meilisearch search to be verified end to end |
+| **Tartaros** | Execution isolation and restore | Container per account or team, restore; sandbox prototype on the Coding terminal |
+| **Minos** | Evaluation and arbitration, with evidence | Built: contract, SIX, FIVE, three verdicts, evidence per attempt |
 
-```sh
-docker compose up -d   # http://127.0.0.1:3000
-```
+Details: [component names](Architecture/nomenclature.md).
 
-- [Comment ça marche](Architecture/comment-ca-marche.md) : l'architecture, les agents, les Spaces, le Vault, et ce qui reste à faire
-- [Nomenclature des composants](Architecture/nomenclature.md)
-- [Installer chez soi](Architecture/installer-chez-soi.md) : réglages, serveur, développement sans Docker
+## Not done yet
 
+- **Evolution**: no agent decides yet what follows a signal raised by Lookout.
+- **Cerberus**: Identity, Access and Policy are not yet three SIX agents.
+- **Tartaros**: FOURTH writes directly into the Space folder; only the terminal has a sandbox.
+- Some screens still show the dummy data of the prototype ([details](Produit/Fonctionnalites.md)).
 
-Une partie des écrans affiche encore les données factices du prototype. Le détail de ce qui est réel est dans [Fonctionnalités](Produit/Fonctionnalites.md).
+## Screenshots
+
+| A project split into Spaces | Every mission is traced |
+|---|---|
+| ![Spaces of a project](docs/captures/spaces.jpg) | ![Mission history](docs/captures/historique.jpg) |
 
 ## Documentation
 
-**En ligne : https://acrom-docs.vercel.app**
+**Online: https://ades-agents-docs.vercel.app**
 
-- [Présentation](Spec.md) · [Fonctionnalités](Produit/Fonctionnalites.md) · [Changelog](Produit/Changelog.md)
-- [Architecture](Architecture/Architecture.md) · [Historique des choix](Produit/Historique.md) · [Design](design/Design.system.md)
-- [Tests et CI](Architecture/tests.md)
+- [Overview](Spec.md) · [Features](Produit/Fonctionnalites.md) · [Changelog](Produit/Changelog.md)
+- [How it works](Architecture/comment-ca-marche.md) · [Architecture](Architecture/Architecture.md) · [Decision history](Produit/Historique.md) · [Design](design/Design.system.md)
+- [Tests and CI](Architecture/tests.md)
 
-La même documentation se lit en site (VitePress) :
+## Developing
 
-```sh
-node .docsite/scripts/docs.mjs dev
-```
+Python 3.12 and Node 24, without Docker: [how to](Architecture/installer-chez-soi.md#developing-without-docker). Engine tests: `pytest` in `apps/api`.
 
-## Qualité
+## Quality
 
-- Tests sur les quatre applications, lancés à chaque push ; le résultat s'affiche test par test dans l'onglet **Actions**.
-- Frontières de Clean Architecture vérifiées en CI (`dependency-cruiser`).
-- Audit des dépendances en CI, scan de secrets (gitleaks) avant chaque commit.
+- Tests on the four applications, run on every push; the result shows test by test in the **Actions** tab.
+- Clean Architecture boundaries checked in CI (`dependency-cruiser`).
+- Dependency audit in CI, secret scan (gitleaks) before every commit.
 
-## Méthode
+## Method
 
-Projet conçu et dirigé par Chérif Diallo, développé avec des agents de code. Les règles données aux agents sont dans [AGENTS.md](AGENTS.md), les décisions et leurs raisons dans [WORKLOG.md](WORKLOG.md).
+Project designed and led by Chérif Diallo, developed with coding agents. The rules given to the agents are in [AGENTS.md](AGENTS.md), the decisions and their reasons in [WORKLOG.md](WORKLOG.md) (both in French).

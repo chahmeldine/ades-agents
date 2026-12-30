@@ -1,41 +1,41 @@
 ---
-title: "Front-end"
-group: "Sous le capot"
+title: "Front end"
+group: "Under the hood"
 order: 6
 ---
 
-# Front-end
+# Front end
 
-Le front a une particularité : **la maquette est l'application.** Le fichier de design interactif, `design/Acrom.dc.html`, est rendu tel quel, et le code ne fait que remplacer ses données factices par les vraies.
+The front end has one particularity: **the mock-up is the application.** The interactive design file, `design/Acrom.dc.html`, is rendered as it is, and the code only replaces its dummy data with real data.
 
 ```mermaid
 flowchart LR
-  A["design/Acrom.dc.html<br/>écrans, textes, styles"] --> B["proto/runtime.ts<br/>rend la maquette"]
-  B --> C["proto/live.ts<br/>branche les vraies données"]
-  C --> D["L'application"]
-  E["proto/workspace.ts<br/>éditeurs des Spaces"] --> D
-  F["proto/importer.ts<br/>projets, Historique, Stats"] --> D
-  G["proto/voice.ts<br/>dictée et lecture"] --> D
-  C <-->|"/api/ui/**"| H["Serveur"]
+  A["design/Acrom.dc.html<br/>screens, texts, styles"] --> B["proto/runtime.ts<br/>renders the mock-up"]
+  B --> C["proto/live.ts<br/>plugs in real data"]
+  C --> D["The application"]
+  E["proto/workspace.ts<br/>Space editors"] --> D
+  F["proto/importer.ts<br/>projects, History, Stats"] --> D
+  G["proto/voice.ts<br/>dictation and reading"] --> D
+  C <-->|"/api/ui/**"| H["Server"]
 ```
 
-## Pourquoi
+## Why
 
-Recoder une maquette produit toujours une application « presque pareille ». Ici le designer et l'application ne peuvent pas diverger : il n'y a qu'un fichier.
+Recoding a mock-up always gives an "almost the same" application. Here the designer and the application cannot drift apart: there is only one file.
 
-## Les briques
+## The building blocks
 
-| Besoin | Outil |
+| Need | Tool |
 |---|---|
-| Éditeur de documents | TipTap |
-| Éditeur de code | Monaco, le moteur de VS Code |
-| Canevas de design | Konva |
-| Word, Excel | lecture et écriture côté serveur |
-| Import Adobe XD | lu dans le navigateur (`proto/xd.ts`) |
-| Export PNG, JPG, SVG, PDF | `proto/export.ts` |
-| Voix | reconnaissance et synthèse vocales du navigateur (Chrome, Edge) |
+| Document editor | TipTap |
+| Code editor | Monaco, the VS Code engine |
+| Design canvas | Konva |
+| Word, Excel | read and written server side |
+| Adobe XD import | read in the browser (`proto/xd.ts`) |
+| PNG, JPG, SVG, PDF export | `proto/export.ts` |
+| Voice | browser speech recognition and synthesis (Chrome, Edge) |
 
-## Limites connues
+## Known limits
 
-- Certains écrans affichent encore les données d'exemple de la maquette.
-- Cette approche convient pour valider le produit. Le front cible (`apps/web`) sera en composants Vue classiques.
+- Some screens still show the sample data of the mock-up.
+- This approach is good for validating the product. The target front end (`apps/web`) will be made of ordinary Vue components.

@@ -1,44 +1,44 @@
 ---
-title: "Sécurité et secrets"
-group: "Sous le capot"
+title: "Security and secrets"
+group: "Under the hood"
 order: 20
 ---
 
-# Sécurité et secrets
+# Security and secrets
 
-La question de départ : comment laisser un agent déployer un site sans jamais lui donner la clé de déploiement ?
+The starting question: how to let an agent deploy a site without ever giving it the deployment key?
 
-## Un droit d'usage, pas la valeur
+## A right to use, not the value
 
 ```mermaid
 sequenceDiagram
     participant A as Agent
-    participant H as Humain
-    participant B as Broker (code, sans LLM)
-    participant V as Coffre
-    participant S as Service externe
-    A->>H: « prêt à publier »
-    H->>B: valide
-    B->>V: lit la clé
-    B->>S: exécute avec la clé
-    S-->>B: réponse
-    B-->>A: résultat, clé masquée
+    participant H as Human
+    participant B as Broker (code, no LLM)
+    participant V as Vault
+    participant S as External service
+    A->>H: "ready to publish"
+    H->>B: approves
+    B->>V: reads the key
+    B->>S: runs with the key
+    S-->>B: response
+    B-->>A: result, key masked
 ```
 
-Le modèle ne voit jamais la valeur. Elle ne passe ni dans un prompt, ni dans un log, ni dans la base, ni dans le front.
+The model never sees the value. It goes neither into a prompt, a log, the database nor the front end.
 
-## Les garde-fous
+## The guard rails
 
-| Risque | Réponse |
+| Risk | Answer |
 |---|---|
-| Un agent lit un `.env` | Refusé par les outils de fichiers (testé) |
-| Un agent sort du dossier du projet | Chemins confinés au projet (testé) |
-| Un secret ressort dans une sortie de commande | Masqué avant de remonter (testé) |
-| Un agent casse le code | Il travaille sur une branche `acrom/<mission>`, pas sur `main` (testé) |
-| Une action irréversible | Validation humaine dans l'interface |
-| Un secret part dans git | Scan gitleaks avant chaque commit |
+| An agent reads a `.env` | Refused by the file tools (tested) |
+| An agent leaves the project folder | Paths confined to the project (tested) |
+| A secret comes back in a command output | Masked before going back (tested) |
+| An agent breaks the code | It works on an `acrom/<mission>` branch, not on `main` (tested) |
+| An irreversible action | Human approval in the interface |
+| A secret goes into git | gitleaks scan before every commit |
 
-## Ce qui n'est pas encore fait
+## What is not done yet
 
-- Pas de conteneur par Space : en auto-hébergé, l'isolation est par personne et par équipe (voir [Installer chez soi](/architecture/installer-chez-soi)).
-- Sans Docker (backend lancé à la main), pas de compte ni de mot de passe : usage local, une personne.
+- No container per Space: in self-hosting, isolation is per person and per team (see [Self-hosting](/architecture/installer-chez-soi)).
+- Without Docker (backend started by hand), no account or password: local use, one person.

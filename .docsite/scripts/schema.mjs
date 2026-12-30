@@ -25,7 +25,7 @@ if (!tables.size) { console.error(`Aucune table PostgreSQL exportée par ${cfg.s
 const groups = Object.entries(cfg.schema.groups ?? {});
 const listed = new Set(groups.flatMap(([, t]) => t));
 const rest = [...tables.keys()].filter((t) => !listed.has(t));
-if (rest.length) groups.push([groups.length ? 'Autres' : 'Tables', rest]);
+if (rest.length) groups.push([groups.length ? 'Other' : 'Tables', rest]);
 const DESC = cfg.schema.descriptions ?? {};
 
 const short = (t) => t.replace('timestamp with time zone', 'timestamptz').replace('[]', '_array').replace(/[^a-zA-Z0-9_]/g, '_');
@@ -45,18 +45,18 @@ const jsonType = (col) => {
 
 const defs = {};
 let md = `---
-title: "Schéma de données"
-group: "Les données"
+title: "Data model"
+group: "Data"
 order: 1
 ---
 
-# Schéma de données
+# Data model
 
-Tout ce que ${cfg.name} enregistre, table par table : ${tables.size} tables PostgreSQL.
+Everything ${cfg.name} records, table by table: ${tables.size} PostgreSQL tables.
 
-> Cette page est **générée depuis le code** avec \`node .docsite/scripts/schema.mjs\`. Ne pas l'éditer à la main.
+> This page is **generated from the code** with \`node .docsite/scripts/schema.mjs\`. Do not edit it by hand.
 >
-> Pour un agent : le même schéma en un seul fichier JSON Schema est à [/schema-de-donnees.json](/schema-de-donnees.json).
+> For an agent: the same schema as a single JSON Schema file is at [/schema-de-donnees.json](/schema-de-donnees.json).
 `;
 
 for (const [group, names] of groups) {
@@ -87,14 +87,14 @@ for (const [group, names] of groups) {
       if (col.notNull && !col.hasDefault) required.push(col.name);
     }
     defs[n] = { type: 'object', description: (DESC[n] ?? '').replace(/`/g, ''), properties: props, required };
-    md += `\n### ${n}\n\n${DESC[n] ?? ''}\n\n::: details JSON Schema de \`${n}\`\n\`\`\`json\n${JSON.stringify(defs[n], null, 2)}\n\`\`\`\n:::\n`;
+    md += `\n### ${n}\n\n${DESC[n] ?? ''}\n\n::: details JSON Schema of \`${n}\`\n\`\`\`json\n${JSON.stringify(defs[n], null, 2)}\n\`\`\`\n:::\n`;
   }
 }
 
 const dir = path.join(ROOT, 'Architecture');
 fs.mkdirSync(dir, { recursive: true });
 fs.writeFileSync(path.join(dir, 'schema-de-donnees.md'), md);
-fs.writeFileSync(SCHEMA_JSON, JSON.stringify({ $schema: 'https://json-schema.org/draft/2020-12/schema', title: `${cfg.name} : schéma de données`, $defs: defs }, null, 2) + '\n');
+fs.writeFileSync(SCHEMA_JSON, JSON.stringify({ $schema: 'https://json-schema.org/draft/2020-12/schema', title: `${cfg.name} : data model`, $defs: defs }, null, 2) + '\n');
 const missing = [...tables.keys()].filter((t) => !DESC[t]);
 console.log(`✓ ${tables.size} tables → Architecture/schema-de-donnees.md et .json`);
 if (missing.length) console.log(`  sans description (à ajouter dans schema.descriptions) : ${missing.join(', ')}`);

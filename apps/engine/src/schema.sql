@@ -1,0 +1,55 @@
+create table if not exists missions(id text primary key, project_id text, parent_id text, level text, agent_name text, executor text, verifier text,
+  rework_count integer default 0, requester text, task text, status text, created_at text, ended_at text, cost_usd real default 0, tokens integer default 0, summary text, hours real default 0);
+create table if not exists mission_events(id integer primary key, mission_id text, ts text, event text, by_agent text, reason text);
+create table if not exists chat(id integer primary key, project_id text, ts text, role text, kind text, text text);
+create table if not exists models(id text primary key, method text, created_at text);
+create table if not exists connections(tool text primary key, method text, url text, secret_key text, created_at text);
+create table if not exists custom_models(id text primary key, data text);
+create table if not exists levels(level text primary key, choice text);
+create table if not exists mission_usage(id integer primary key, mission_id text, agent text, model text, tokens_in integer default 0, tokens_out integer default 0, tools text, cost_usd real default 0);
+create table if not exists audit(id integer primary key, ts text, agent text, keys text, command text, code integer);
+create table if not exists artefacts(id text primary key, project text, space text, path text, type text, version integer default 0, stable_version integer, mission_id text, deleted integer default 0, created_at text);
+create unique index if not exists artefacts_path on artefacts(project, space, path) where deleted=0;
+create table if not exists artefact_versions(artefact_id text, version integer, hash text, author text, mission_id text, ts text, primary key(artefact_id, version));
+create table if not exists facts(artefact_id text, name text, value text, author text, human integer default 0, ts text, status text default 'en-cours', confirmed_by text, proposal text, proposal_by text, note text, primary key(artefact_id, name));
+create table if not exists fact_history(id integer primary key, artefact_id text, name text, value text, author text, ts text);
+create table if not exists links(id text primary key, project text, space text, target text, fact text, mode text, version integer, author text, ts text);
+create virtual table if not exists mem using fts5(project unindexed, space unindexed, kind unindexed, path unindexed, body, tokenize='unicode61 remove_diacritics 2');
+create table if not exists mem_files(project text, space text, path text, at real, primary key(project, space, path));
+create table if not exists inputs(mission text, artefact text, fact text, version integer, value text, ts text, primary key(mission, artefact, fact));
+create table if not exists stale(id integer primary key, project text, artefact text, cause text, fact text, old text, new text, via text, direct integer, ts text, resolved text);
+create index if not exists stale_open on stale(artefact) where resolved is null;
+create table if not exists refs(artefact text, project text, source_space text, source_path text, fact text, primary key(artefact, source_space, source_path, fact));
+create table if not exists memory_entries(id text primary key, project text, space text, rule text, cue text, status text, version integer, uses integer, wins integer, losses integer, created_by text, reviewed_by text, approved_by text, source text, evidence text, created_at text, updated_at text);
+create table if not exists memory_history(entry text, version integer, rule text, cue text, status text, by_who text, ts text, why text);
+create table if not exists memory_uses(mission text, entry text, outcome text, ts text, primary key(mission, entry));
+create table if not exists snapshots(id text primary key, project text, space text, kind text, cause text, by_who text, ts text, files integer, skipped integer);
+create table if not exists docs_public(project text primary key, token text, ts text, pages text);
+create table if not exists docs_sites(project text primary key, url text, ts text, pages integer);
+create table if not exists protection(project text, space text, path text default '', fact text default '', r integer, w integer, primary key(project, space, path, fact));
+create table if not exists onebot(person text primary key, mode text, since text);
+create table if not exists onebot_pending(id text primary key, project text, person text, command text, why text, status text, ts text);
+create table if not exists onebot_log(id integer primary key, project text, person text, turn integer, hash text, ts text);
+-- Rapport de Review d'une tentative (Minos) : on ajoute, on ne corrige jamais.
+create table if not exists reviews(id integer primary key, mission text, attempt integer, verdict text, reason text, files text, ts text, criteria text);
+create trigger if not exists reviews_no_update before update on reviews begin select raise(abort, 'un rapport de review ne se modifie pas'); end;
+create trigger if not exists reviews_no_delete before delete on reviews begin select raise(abort, 'un rapport de review ne s''efface pas'); end;
+-- Styx : événements typés (ajout seul, ordonnés par seq) et ce que chaque consommateur a déjà traité.
+create table if not exists styx_events(seq integer primary key autoincrement, id text unique, key text, project text, space text, mission text, type text, sender text, recipients text, refs text, data text, ts text, unique(project, key));
+create trigger if not exists styx_no_update before update on styx_events begin select raise(abort, 'un événement ne se modifie pas'); end;
+create trigger if not exists styx_no_delete before delete on styx_events begin select raise(abort, 'un événement ne s''efface pas'); end;
+create table if not exists styx_deliveries(consumer text, event text, ts text, primary key(consumer, event));
+-- Lookout : ce qui est mis en œuvre et surveillé, les relevés, et les triggers (un seul ouvert par cible et par cause).
+create table if not exists lookout_targets(id text primary key, project text, kind text, label text, url text, chat text, since text, every integer, unique(project, label));
+-- Le journal de Lookout : chaque échange tel qu'il a eu lieu. On ajoute ; on ne réécrit pas ; seule la rétention efface.
+create table if not exists lookout_log(seq integer primary key autoincrement, ts text, project text, target text, source text, ok integer, method text, url text, status integer, ms integer, size integer, headers text, body text, note text);
+create index if not exists lookout_log_target on lookout_log(target, seq);
+create index if not exists lookout_log_project on lookout_log(project, seq);
+create trigger if not exists lookout_log_no_update before update on lookout_log begin select raise(abort, 'le journal ne se réécrit pas'); end;
+create table if not exists lookout_items(target text, item text, count integer, state text, primary key(target, item));
+create table if not exists lookout_triggers(id text primary key, project text, target text, cause text, summary text, ts text, closed_at text);
+create unique index if not exists lookout_open on lookout_triggers(target, cause) where closed_at is null;
+create table if not exists plans(id text primary key, project text, mission text, status text, ctx text, created_at text);
+create table if not exists plan_steps(plan text, id text, space text, task text, needs text, after text, mission text, status text, note text, primary key(plan, id));
+-- Moteur Rust : où en est chaque mission de Space, pour reprendre après une coupure ou une réponse de la personne.
+create table if not exists engine_missions(id text primary key, next text, state text);

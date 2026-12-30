@@ -1,27 +1,27 @@
 ---
-title: "Schéma de données"
-group: "Sous le capot"
+title: "Data model"
+group: "Under the hood"
 order: 5
 ---
 
-# Schéma de données
+# Data model
 
-Tout ce que la version actuelle enregistre tient dans un fichier SQLite, `acrom.db`, dans le dossier de données (`/data` en Docker). Le schéma est défini dans `apps/api/acrom/db.py`. L'état des missions en cours est à côté, dans `missions.db` (LangGraph).
+Everything the current version records fits in one SQLite file, `acrom.db`, in the data folder (`/data` in Docker). The schema is defined in `apps/api/acrom/db.py`. The state of running missions sits next to it, in `missions.db` (LangGraph).
 
-## Ce qui est lié à quoi
+## What links to what
 
 ```mermaid
 erDiagram
-  projects ||--o{ spaces : "contient"
-  projects ||--o{ agents : "emploie"
-  projects ||--o{ missions : "trace"
-  projects ||--o{ chat : "discute"
-  spaces ||--o{ agents : "accueille"
-  spaces ||--o{ artifacts : "produit"
-  missions ||--o{ missions : "délègue (parent_id)"
-  missions ||--o{ mission_events : "raconte"
-  missions ||--o{ mission_usage : "consomme"
-  missions ||--o{ artifacts : "livre"
+  projects ||--o{ spaces : "contains"
+  projects ||--o{ agents : "employs"
+  projects ||--o{ missions : "traces"
+  projects ||--o{ chat : "discusses"
+  spaces ||--o{ agents : "hosts"
+  spaces ||--o{ artifacts : "produces"
+  missions ||--o{ missions : "delegates (parent_id)"
+  missions ||--o{ mission_events : "tells"
+  missions ||--o{ mission_usage : "consumes"
+  missions ||--o{ artifacts : "delivers"
   projects {
     text id PK
     text name
@@ -83,36 +83,36 @@ erDiagram
   }
 ```
 
-## Table par table
+## Table by table
 
-| Table | Une ligne, c'est |
+| Table | One row is |
 |---|---|
-| `projects` | un projet, avec son Brief |
-| `spaces` | un espace de travail d'un projet |
-| `agents` | un agent nommé, rattaché à un projet et éventuellement à un Space |
-| `missions` | une unité de travail : qui l'a demandée, qui la fait, qui la vérifie, où elle en est |
-| `mission_events` | un événement de la vie d'une mission : créée, soumise, refusée, fichier écrit… |
-| `mission_usage` | ce qu'**un agent** a consommé sur **une mission** : modèle, tokens, outils |
-| `artifacts` | un livrable en attente de validation ou validé : document, branche de code |
-| `chat` | un message d'une discussion |
-| `models`, `custom_models`, `levels` | les modèles activés, et lequel sert à quel niveau d'agent |
-| `connections` | un outil connecté. Contient **le nom** de sa clé, jamais la clé |
-| `audit` | un usage de secret : qui, quelle clé (le nom), quelle commande, quel code retour |
+| `projects` | a project, with its Brief |
+| `spaces` | a work area of a project |
+| `agents` | a named agent, attached to a project and possibly to a Space |
+| `missions` | a unit of work: who asked, who does it, who checks it, where it stands |
+| `mission_events` | an event in the life of a mission: created, submitted, refused, file written… |
+| `mission_usage` | what **one agent** consumed on **one mission**: model, tokens, tools |
+| `artifacts` | a deliverable waiting for approval or approved: document, code branch |
+| `chat` | a message of a discussion |
+| `models`, `custom_models`, `levels` | the enabled models, and which one serves which agent level |
+| `connections` | a connected tool. Holds **the name** of its key, never the key |
+| `audit` | one use of a secret: who, which key (the name), which command, which exit code |
 
-## La vie d'une mission
+## The life of a mission
 
 ```mermaid
 stateDiagram-v2
-  [*] --> doing: créée
-  doing --> to_validate: vérifiée par THREE
-  doing --> blocked: 2 reprises sans succès, ou erreur
-  to_validate --> done: validée par la personne
-  to_validate --> blocked: refusée
-  doing --> done: tâche sans validation
+  [*] --> doing: created
+  doing --> to_validate: checked by THREE
+  doing --> blocked: 2 redos without success, or error
+  to_validate --> done: approved by the person
+  to_validate --> blocked: refused
+  doing --> done: task with no approval
 ```
 
-## Ce qui n'est pas dans la base
+## What is not in the database
 
-- **Les fichiers des projets** : ils sont dans `~/Acrom/<Projet>/`.
-- **Les secrets** : ils sont dans Infisical, ou dans un fichier chiffré à part.
-- **Le code produit** : il est dans Git, sur sa branche.
+- **Project files**: they are in `~/Acrom/<Project>/`.
+- **Secrets**: they are in Infisical, or in a separate encrypted file.
+- **The code produced**: it is in Git, on its branch.
