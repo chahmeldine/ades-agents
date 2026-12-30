@@ -205,6 +205,8 @@ Détail : `docs/CI.md`. Règles pour l'agent :
 - Un commit d'agent porte les trailers `Req` (identifiant `Fx` de `features.md`), `Task-Id`, `Agent-Role` (`tests`, `implementation` ou `review`), `Model`, `Attempt`. L'agent d'implémentation ne modifie jamais un fichier de test : `scripts/ci/guard-tests.sh` le vérifie.
 - La CI (GitHub ou GitLab, mêmes scripts `scripts/ci/`) historise chaque étape, échecs compris. Mode strict par défaut. **Ne jamais merger tant que la CI n'est pas verte**, même si la plateforme laisse le bouton actif, et ne jamais passer `CI_STRICT=0` ou désactiver une étape pour faire passer. Le verdict vient de la CI, pas de l'affirmation de l'agent.
 
+Après chaque envoi (`git push`), l'agent lit l'état des workflows GitHub Actions, jusqu'à leur fin, et corrige ou signale tout échec avant de dire que le travail est terminé.
+
 ## Quand on ajoute une brique
 1. Skill → créer `skills/<nom>/SKILL.md` + `templates/`.
 2. MCP → copier la structure de `mcp-servers/drive/`, adapter les tools.

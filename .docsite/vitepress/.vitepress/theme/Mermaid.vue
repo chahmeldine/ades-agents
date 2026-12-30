@@ -32,7 +32,7 @@ watch(isDark, draw)
 </script>
 
 <template>
-  <div v-if="error" class="mermaid-error" data-mermaid-error>Schéma illisible : {{ error }}</div>
+  <div v-if="error" class="mermaid-error" data-mermaid-error>Unreadable diagram: {{ error }}</div>
   <div v-else class="mermaid-box" v-html="svg"></div>
 </template>
 

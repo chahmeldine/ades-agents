@@ -16,6 +16,8 @@ alive() { kill -0 "$API_PID" 2>/dev/null || { echo "l'API s'est arrêtée"; exit
 ok() { curl -fs --max-time 5 "${H[@]}" "http://127.0.0.1:$P/api/health" >/dev/null; }
 direct() { curl -fs --max-time 2 -H "x-acrom-gate: ci-gate" -H "origin: http://127.0.0.1:$API_PORT" "http://127.0.0.1:$API_PORT/api/health" >/dev/null; }
 
+# Toxiproxy ouvre son port un instant après avoir accepté la demande.
+for _ in $(seq 1 10); do ok && break; sleep 1; done
 ok || { echo "échec : le proxy sain ne répond pas"; exit 1; }
 
 echo "== latence 3 s : le client à délai court échoue proprement, l'API directe reste rapide"
