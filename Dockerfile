@@ -2,6 +2,7 @@
 FROM node:24-bookworm-slim AS web
 WORKDIR /app/apps/demo
 COPY apps/demo/package.json apps/demo/package-lock.json ./
+COPY apps/demo/stubs ./stubs
 RUN npm ci
 COPY design /app/design
 COPY apps/demo ./

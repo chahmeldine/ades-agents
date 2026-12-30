@@ -1,0 +1,35 @@
+[package]
+name = "ades-engine"
+version = "0.2.2"
+edition = "2021"
+description = "Le moteur d'ADÈS en Rust : l'API locale et l'interface, dans un seul programme."
+
+[dependencies]
+axum = { version = "0.8", features = ["multipart"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "process", "time", "fs"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+rust-embed = "8"
+rusqlite = { version = "0.44", features = ["bundled"] }
+regex = "1"
+sha2 = "0.10"
+getrandom = "0.3"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+dunce = "1"
+aes-gcm = "0.10"
+sha1 = "0.10"
+unicode-normalization = "0.1"
+reqwest = { version = "0.12", default-features = false, features = ["multipart", "blocking", "json", "rustls-tls"] }
+base64 = "0.22"
+zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
+mime_guess = "2"
+calamine = { version = "0.41.0", features = ["dates"] }
+rust_xlsxwriter = "0.107.0"
+pdf-extract = "0.12.1"
+quick-xml = "0.43.0"
+scraper = "0.29.0"
+csv = "1.4.0"
+pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }

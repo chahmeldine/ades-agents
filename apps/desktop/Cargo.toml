@@ -1,0 +1,14 @@
+[package]
+name = "ades"
+version = "0.2.2"
+edition = "2021"
+description = "ADÈS, l'application de bureau"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+ades-engine = { path = "../engine" }
+open = "5"
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"

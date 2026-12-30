@@ -1,32 +1,32 @@
 ---
-title: "Mnemosys, la mémoire"
-group: "Comment c'est pensé"
+title: "Mnemosys, the memory"
+group: "How it is designed"
 order: 12
 ---
 
-# Mnemosys, la mémoire
+# Mnemosys, the memory
 
-Mnemosys est le nom de la couche de mémoire. La [nomenclature des composants](/architecture/nomenclature#mnemosys-knowledge-memory-engine) détaille les types de mémoire et les pistes d’architecture.
+Mnemosys is the name of the memory layer. [Component names](/architecture/nomenclature#mnemosys-knowledge-memory-engine) details the types of memory and the architecture options.
 
 ::: info
-Cette page décrit la conception. Construit : la mémoire du projet pour TWO et THREE (fichiers, facts, décisions), les références vivantes entre Spaces, le suivi de ce qui devient obsolète, les facts confirmés avant d'être vrais. La recherche par le sens (Qdrant) et par les mots (Meilisearch) a ses services et ses adaptateurs ; elle ne s'active que si les deux moteurs et le service d'embeddings sont configurés, ne porte que sur les fichiers, et son fonctionnement de bout en bout reste à vérifier. Pas encore construit : le graphe Memgraph.
+This page describes the design. Built: project memory for TWO and THREE (files, facts, decisions), live references between Spaces, tracking of what becomes outdated, facts confirmed before being true. Search by meaning (Qdrant) and by words (Meilisearch) has its services and adapters; it turns on only if both engines and the embedding service are configured, covers files only, and its end-to-end operation is still to be verified. Not built yet: the Memgraph graph.
 :::
 
-Deux besoins différents, donc deux mécanismes.
+Two different needs, hence two mechanisms.
 
-| Besoin | Mécanisme | Pourquoi |
+| Need | Mechanism | Why |
 |---|---|---|
-| Ce qui ne doit jamais être manqué : qui a le droit, quelles infos sont requises | **Déterministe** : règles et liens explicites | On ne laisse pas une recherche par similarité décider d'une permission |
-| Retrouver ce qui peut aider | **Probabiliste** : recherche hybride, sens (Qdrant) + mots (Meilisearch) | Personne ne peut lister à l'avance tout ce qui sera utile |
+| What must never be missed: who has the right, which information is required | **Deterministic**: explicit rules and links | A similarity search must not decide a permission |
+| Finding what may help | **Probabilistic**: hybrid search, meaning (Qdrant) + words (Meilisearch) | Nobody can list in advance everything that will be useful |
 
-## Brouillon ou vérité
+## Draft or truth
 
 ```mermaid
 flowchart LR
-    A[FOURTH produit] --> B["en-cours<br/>brouillon"]
-    B --> C[THREE fait vérifier]
-    C --> D[L'humain valide]
-    D --> E["stable<br/>source de vérité"]
+    A[FOURTH produces] --> B["in progress<br/>draft"]
+    B --> C[THREE has it checked]
+    C --> D[The human approves]
+    D --> E["stable<br/>source of truth"]
 ```
 
-Un agent ne promeut jamais seul sa propre production en source de vérité. Sinon, une erreur devient un fait, et les agents suivants construisent dessus.
+An agent never promotes its own production to source of truth on its own. Otherwise a mistake becomes a fact, and the next agents build on it.

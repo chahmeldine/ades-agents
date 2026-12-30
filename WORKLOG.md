@@ -82,3 +82,27 @@
 - **Fait** : `knowledge.py` (collecte, sources VitePress par rubrique, publication), `wiki.py` (liens `[[…]]`, graphe), routes `knowledge/{graph,links,site,publish,published}`, `human.publish_docs` (Vercel, framework vitepress), table `docs_sites`, éditeur Markdown, bande Knowledge (bouton Publier, liens, graphe).
 - **FIVE et SIX** (idée du 19 déc., branche `docs/decision-onebot-timeshot`, pas encore fusionnée) : SIX est le Worker, sans modèle, et il porte le nom de son Space (`SIX-Knowledge`) ; ses missions ont le niveau `six` et pour vérificateur le THREE du Space. FIVE est assignable dans le Store (niveau `five`) mais rien ne l'appelle encore : `onebot.five` n'est branché nulle part. Pas tranché : « jamais de saut » entre FOURTH, FIVE et SIX ; la collecte appelle SIX directement depuis THREE.
 - **Pas fait** : Vercel essayé avec un vrai compte (réponse simulée), adresse d'ADÈS essayée de bout en bout derrière la porte Docker (le code de la porte est seulement vérifié à la syntaxe), retrait d'une documentation publiée, suggestion de fichiers à la frappe de `[[`. Interface vérifiée seulement par compilation des composants, pas rendue dans un navigateur.
+
+## Application de bureau : Rust et Tauri (29 déc. 2026)
+
+- **Décision de Cherif** : un vrai logiciel installé sous Windows, macOS et Linux, **écrit en Rust**. Pas d'Electron, pas de Python.
+- **Écartés** : Electron avec le moteur Python embarqué (commencé, puis retiré à sa demande) ; une coquille Tauri lançant le moteur Python (garde Python).
+- **Conséquence** : le moteur `apps/api` (environ 9 000 lignes, 83 routes) est à porter dans `apps/engine`. Mêmes adresses et mêmes fichiers de données ; une route pas encore portée répond 501. La version Docker reste en Python jusqu'à la fin du portage.
+- **Détection** : on interroge l'outil officiel (`claude auth status`, `codex login status`) et on ne garde que le code de sortie ; aucun jeton lu. Antigravity : pas de commande connue, état « non vérifiable ». Binaire `agy` supposé, pas essayé sur une vraie installation.
+
+## Portage du moteur, tranche agents (29 déc. 2026)
+
+- **Fait** : modèles, chaîne TWO → THREE → FOURTH → vérification → FIVE, missions, facts, liens, « stable », protection en Rust.
+- **LangGraph remplacé** par les mêmes étapes écrites dans le code, enregistrées après chacune dans la table `engine_missions` (reprise après coupure, attente d'une réponse). Une mission ouverte par le moteur Python ne se reprend pas dans le moteur Rust.
+- **Claude Code comme modèle** : `claude -p` avec outils, MCP, réglages et commandes coupés ; alias par poids (opus, opus, sonnet, haiku). Codex garde le modèle par défaut du forfait, comme en Python.
+- **Contrôle** : `apps/engine/parity.py` compare les deux moteurs (59 requêtes, missions comprises, faux Codex).
+
+## Portage du moteur, fin des écrans courants (29 déc. 2026)
+Mémoire, apprentissages, compétences, points de restauration, voix, OneBot, tableur, Word, PDF, aperçu, relecture et terminal sont portés.
+- Office sans Python : `calamine` et `rust_xlsxwriter` pour Excel, `pdf-extract` pour le PDF, lecture et écriture Word par le moteur lui-même (les images d'un .docx réécrit ne sont pas reprises ; l'original est gardé).
+- Coffre local : même format de fichier que le moteur Python (AES-256-GCM par la bibliothèque `aes-gcm`), les clés déjà saisies restent lisibles.
+- Une sandbox Tartaros demandée (`ADES_SANDBOX_KEY`) n'étant pas portée, le terminal refuse au lieu de lancer la commande sur la machine.
+
+## Clé de fenêtre du moteur de bureau (29 déc. 2026)
+Le port local répondait à tout compte de l'ordinateur, terminal compris. L'application tire 256 bits au lancement, ouvre `/ouvrir/{clé}` et le moteur exige ensuite le cookie `HttpOnly; SameSite=Strict`. Les aperçus, isolés et sans cookie, passent par `/apercu/{secret}/`. Restent ouverts : `/api/health` et `/docs/{jeton}`.
+L'envoi de l'image Docker vers ghcr.io n'a jamais réussi (403 ou « denied », même sous un nom neuf, avec `Packages: write`). Cause : le paquet existant n’était relié à aucun dépôt ; réglé en ajoutant `ades-agents` avec le rôle Write dans « Manage Actions access » du paquet.
