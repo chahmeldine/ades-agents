@@ -1,46 +1,48 @@
 ---
-title: "Le harnais"
-group: "Comment c'est pensé"
+title: "The harness"
+group: "How it is designed"
 order: 4
 ---
 
-# Le harnais
+# The harness
 
-Un modèle de langage ne fait que répondre du texte. Ce qui en fait un agent, c'est ce qu'il y a autour : son rôle, ses outils, ses limites, et ce qu'on fait de sa réponse. Dans ADÈS, ce « autour » s'appelle le **harnais**, et il y en a un par niveau, emboîtés comme sur [le schéma](/architecture/les-agents).
+A language model only returns text. What makes it an agent is what surrounds it: its role, its tools, its limits, and what is done with its answer. In ADÈS that surrounding is called the **harness**, one per level, nested as in [the diagram](/architecture/les-agents).
 
-## Ce que reçoit chaque niveau
+## What each level receives
 
-| Niveau | Contexte donné | Outils | Ce qu'il doit rendre |
+| Level | Context given | Tools | What it must return |
 |---|---|---|---|
-| ONE | un rapport d'analyse du projet (noms de fichiers, stack, noms des clés) | aucun | du JSON : questions, ou Brief + Spaces |
-| TWO | le Brief du projet | `delegate`, `request_validation`, `check_site`, `get_missions` | une réponse en français |
-| THREE | la mission + la livraison à juger | lecture | `{ ok, reason, hours }` |
-| FOURTH | la mission + le Brief + les documents validés | fichiers, **dans son dossier seulement** | le livrable |
+| ONE | an analysis report of the project (file names, stack, key names) | none | JSON: questions, or Brief + Spaces |
+| TWO | the project Brief | `delegate`, `request_validation`, `check_site`, `get_missions` | an answer in French |
+| THREE | the mission + the delivery to judge | read | `{ ok, reason, hours }` |
+| FOURTH | the mission + the Brief + approved documents | files, **in its folder only** | the deliverable |
 
-## Une mission de Space, pas à pas
+FIVE receives the criteria with no measurement and read-only file tools. SIX is code, not a model.
+
+## A Space mission, step by step
 
 ```mermaid
 flowchart TD
-  A["TWO appelle delegate"] --> B["Créer la mission<br/>exécutant + vérificateur"]
-  B --> C{"Coding et document<br/>non validé ?"}
-  C -->|oui| X["Bloqué<br/>sans appeler de modèle"]
-  C -->|non| D["Coding : git worktree<br/>branche acrom/mission"]
-  D --> E["FOURTH produit"]
-  E --> F{"Contrôles en code<br/>fichier modifié ?<br/>rien de sensible touché ?"}
-  F -->|échec| R{"Déjà 2 reprises ?"}
-  F -->|ok| G["THREE relit le diff<br/>ou le document"]
-  G -->|refus + raison| R
-  R -->|non| E
-  R -->|oui| Y["Bloqué<br/>retour à l'humain"]
-  G -->|accepté| H["Commit sur la branche<br/>artefact « à valider »"]
-  H --> I["TWO affiche<br/>Valider / Refuser"]
+  A["TWO calls delegate"] --> B["Create the mission<br/>worker + verifier"]
+  B --> C{"Coding, and document<br/>not approved?"}
+  C -->|yes| X["Blocked<br/>without calling a model"]
+  C -->|no| D["Coding: git worktree<br/>branch acrom/mission"]
+  D --> E["FOURTH produces"]
+  E --> F{"Checks in code<br/>file changed?<br/>nothing sensitive touched?"}
+  F -->|fail| R{"Already 2 redos?"}
+  F -->|ok| G["THREE reviews the diff<br/>or the document"]
+  G -->|refusal + reason| R
+  R -->|no| E
+  R -->|yes| Y["Blocked<br/>back to the human"]
+  G -->|accepted| H["Commit on the branch<br/>artefact 'to approve'"]
+  H --> I["TWO shows<br/>Valider / Refuser"]
 ```
 
-L'ordre compte : **les contrôles déterministes passent avant le modèle vérificateur.** Si aucun fichier n'a changé ou si un `.env` a été touché, inutile de payer un modèle pour le découvrir.
+Order matters: **deterministic checks run before the verifying model.** If no file changed or a `.env` was touched, there is no need to pay a model to find out.
 
-## Changer de modèle sans changer d'agent
+## Changing model without changing agent
 
-Le harnais est une interface d'une méthode :
+The harness is a one-method interface:
 
 ```ts
 interface Harness {
@@ -48,20 +50,20 @@ interface Harness {
 }
 ```
 
-Trois implémentations existent :
+Three implementations exist:
 
-| Implémentation | Sert à |
+| Implementation | Used for |
 |---|---|
-| `ClaudeAgentHarness` | les modèles Claude, via le Claude Agent SDK |
-| `LoopHarness` | tout modèle accessible par abonnement, clé API ou agrégateur |
-| `FakeHarness` | jouer le parcours entier sans clé ni réseau, dans les tests |
+| `ClaudeAgentHarness` | Claude models, through the Claude Agent SDK |
+| `LoopHarness` | any model reachable by subscription, API key or aggregator |
+| `FakeHarness` | running the whole journey with no key and no network, in tests |
 
-C'est `FakeHarness` qui permet à la CI de vérifier la chaîne TWO → THREE → FOURTH à chaque push, gratuitement.
+`FakeHarness` lets CI check the TWO → THREE → FOURTH chain on every push, for free.
 
-## Les limites posées
+## The limits set
 
-- Aucun outil de terminal, à aucun niveau.
-- Les outils de fichiers vérifient chaque chemin avant d'agir : hors du dossier de travail ou `.env`, c'est refusé.
-- Le processus d'un agent démarre avec un environnement réduit au strict nécessaire.
-- Un seul tour d'agent à la fois par projet.
-- Deux reprises au maximum par mission.
+- No terminal tool, at any level.
+- File tools check every path before acting: outside the working folder or `.env`, it is refused.
+- An agent's process starts with an environment reduced to the strict minimum.
+- Only one agent turn at a time per project.
+- Two redos at most per mission.

@@ -1,0 +1,321 @@
+use super::*;
+use axum::{body::Body, http::Request};
+use subscriptions::{state_of, State as Sub, Tool};
+use tower::ServiceExt;
+
+fn temp(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("ades-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+async fn call(data: &std::path::Path, method: &str, uri: &str, host: &str, origin: Option<&str>, body: &str) -> (StatusCode, String) {
+    let mut req = Request::builder().method(method).uri(uri).header("host", host).header("content-type", "application/json");
+    if let Some(o) = origin {
+        req = req.header("origin", o);
+    }
+    let res = router(App::new(data.to_path_buf(), data.join("workspace"), OsString::new()).unwrap()).oneshot(req.body(Body::from(body.to_string())).unwrap()).await.unwrap();
+    let status = res.status();
+    let bytes = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+    (status, String::from_utf8_lossy(&bytes).into_owned())
+}
+
+#[tokio::test]
+async fn les_projets_se_gardent() {
+    let d = temp("projets");
+    let host = "127.0.0.1:47300";
+    assert_eq!(call(&d, "GET", "/api/ui/projects", host, None, "").await, (StatusCode::OK, "{}".into()));
+    let sent = r#"{"pNew":[{"id":"a","name":"Orbite"}]}"#;
+    assert_eq!(call(&d, "POST", "/api/ui/projects", host, Some("http://127.0.0.1:47300"), sent).await.0, StatusCode::OK);
+    assert_eq!(call(&d, "GET", "/api/ui/projects", host, None, "").await.1, sent);
+}
+
+#[tokio::test]
+async fn une_page_exterieure_est_refusee() {
+    let d = temp("porte");
+    assert_eq!(call(&d, "GET", "/api/ui/projects", "evil.example", None, "").await.0, StatusCode::FORBIDDEN);
+    assert_eq!(call(&d, "POST", "/api/ui/projects", "127.0.0.1:47300", Some("http://evil.example"), "{}").await.0, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn une_route_pas_portee_le_dit() {
+    let d = temp("portage");
+    assert_eq!(call(&d, "GET", "/api/ui/store-pas-porte", "localhost", None, "").await.0, StatusCode::NOT_IMPLEMENTED);
+}
+
+#[tokio::test]
+async fn premiere_arrivee_puis_choix() {
+    let d = temp("accueil");
+    assert_eq!(call(&d, "GET", "/", "localhost", None, "").await.0, StatusCode::TEMPORARY_REDIRECT);
+    assert_eq!(call(&d, "POST", "/api/ui/subscriptions", "localhost", None, r#"{"allowed":["autre"]}"#).await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(call(&d, "POST", "/api/ui/subscriptions", "localhost", None, r#"{"allowed":["codex"]}"#).await.0, StatusCode::OK);
+    assert_eq!(call(&d, "GET", "/", "localhost", None, "").await.0, StatusCode::OK);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn l_etat_vient_du_code_de_sortie() {
+    use std::os::unix::fs::PermissionsExt;
+    let d = temp("outils");
+    for (name, code) in [("oui", 0), ("non", 1)] {
+        let f = d.join(name);
+        fs::write(&f, format!("#!/bin/sh\nexit {code}\n")).unwrap();
+        fs::set_permissions(&f, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let path = d.clone().into_os_string();
+    let tool = |binary, status| Tool { id: "x", name: "X", binary, status };
+    assert_eq!(state_of(&tool("oui", Some(&[])), &path).await, Sub::Connected);
+    assert_eq!(state_of(&tool("non", Some(&[])), &path).await, Sub::NotConnected);
+    assert_eq!(state_of(&tool("oui", None), &path).await, Sub::Unknown);
+    assert_eq!(state_of(&tool("absent", Some(&[])), &path).await, Sub::NotInstalled);
+}
+
+const HOST: &str = "localhost";
+
+#[tokio::test]
+async fn un_space_ecrit_versionne_renomme_et_jette() {
+    let d = temp("fichiers");
+    let space = r#"{"project":"p1","projectName":"Orbite","space":"coding","spaceName":"Application web","type":"Coding","specs":"Simple"}"#;
+    let (status, body) = call(&d, "POST", "/api/ui/space", HOST, None, space).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let folder = d.join("workspace/Orbite/Application web");
+    assert!(fs::read_to_string(folder.join("SPACE.md")).unwrap().contains("## Objectif et règles\nSimple"));
+
+    let q = "project=p1&space=coding";
+    for content in ["un", "deux"] {
+        let body = format!(r#"{{"path":"a.md","content":"{content}"}}"#);
+        assert_eq!(call(&d, "POST", &format!("/api/ui/write?{q}"), HOST, None, &body).await.0, StatusCode::OK);
+    }
+    assert_eq!(call(&d, "GET", &format!("/api/ui/text?{q}&path=a.md"), HOST, None, "").await.1, r#"{"text":"deux"}"#);
+    let fresh = call(&d, "POST", &format!("/api/ui/write?{q}"), HOST, None, r#"{"path":"a.md","content":"x","fresh":true}"#).await;
+    assert_eq!(fresh.1, r#"{"path":"a (2).md"}"#);
+
+    assert_eq!(call(&d, "POST", &format!("/api/ui/move?{q}"), HOST, None, r#"{"from":"a.md","to":"docs/b.md"}"#).await.0, StatusCode::OK);
+    assert_eq!(call(&d, "POST", &format!("/api/ui/trash?{q}"), HOST, None, r#"{"path":"docs"}"#).await.0, StatusCode::OK);
+    assert!(!folder.join("docs").exists());
+
+    let db = db::Db::open(&d).unwrap();
+    let a = db.one("select * from artefacts where path='docs/b.md'", []).unwrap().unwrap();
+    assert_eq!((db::int(&a, "deleted"), db::int(&a, "version")), (1, 2)); // la première version est toujours gardée
+}
+
+#[tokio::test]
+async fn rien_ne_sort_du_space() {
+    let d = temp("sortie");
+    let q = "project=p1&space=coding";
+    for path in ["../dehors.txt", "/etc/passwd", ".env", "x/.git/config", "C:/x", "a/../../b"] {
+        let body = serde_json::json!({ "path": path, "content": "x" }).to_string();
+        let (status, message) = call(&d, "POST", &format!("/api/ui/write?{q}"), HOST, None, &body).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{path} : {message}");
+    }
+    assert_eq!(call(&d, "GET", "/api/ui/files?project=..&space=x", HOST, None, "").await.0, StatusCode::BAD_REQUEST);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn un_lien_symbolique_ne_sort_pas_du_space() {
+    let d = temp("lien");
+    let folder = d.join("files/p1/coding");
+    fs::create_dir_all(&folder).unwrap();
+    std::os::unix::fs::symlink("/etc", folder.join("dehors")).unwrap();
+    std::os::unix::fs::symlink("/tmp/absent-ades", folder.join("casse")).unwrap();
+    for path in ["dehors/passwd", "casse"] {
+        assert!(files::inside(&folder, path).is_err(), "{path}");
+    }
+}
+
+/// Une mission complète avec un faux « claude » : il répond selon le rôle lu dans la demande.
+#[cfg(unix)]
+#[tokio::test]
+async fn une_mission_va_jusqu_a_stable() {
+    use std::os::unix::fs::PermissionsExt;
+    let d = temp("mission");
+    let bin = d.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    let answers = [("verify", r#"{"final":"{\"ok\":true}"}"#), ("done", r#"{"final":"Fait."}"#),
+        ("write", r#"{"tool":"write_file","args":{"path":"a.md","content":"bonjour"}}"#), ("delegate", r#"{"tool":"delegate_fourth","args":{"task":"ecris","expected":["a.md"]}}"#)];
+    for (name, text) in answers {
+        fs::write(bin.join(name), serde_json::json!({ "result": text, "is_error": false, "usage": { "input_tokens": 3, "output_tokens": 2 } }).to_string()).unwrap();
+    }
+    let script = r#"#!/bin/sh
+here=$(dirname "$0")
+p=$(cat)
+case "$p" in
+  *"Tu VÉRIFIES"*) cat "$here/verify" ;;
+  *"Tu es FOURTH-Producteur"*) case "$p" in *'"tool":"write_file"'*) cat "$here/done" ;; *) cat "$here/write" ;; esac ;;
+  *) cat "$here/delegate" ;;
+esac
+"#;
+    let claude = bin.join("claude");
+    fs::write(&claude, script).unwrap();
+    fs::set_permissions(&claude, fs::Permissions::from_mode(0o755)).unwrap();
+    fs::write(d.join("subscriptions.json"), r#"{"allowed":["claude"]}"#).unwrap();
+    let path = std::env::join_paths([bin, PathBuf::from("/bin"), PathBuf::from("/usr/bin")]).unwrap();
+    let routes = router(App::new(d.clone(), d.join("workspace"), path).unwrap());
+    let send = |method: &str, uri: &str, body: &str| {
+        let req = Request::builder().method(method).uri(uri).header("host", "localhost").header("content-type", "application/json").body(Body::from(body.to_string())).unwrap();
+        let routes = routes.clone();
+        async move {
+            let res = routes.oneshot(req).await.unwrap();
+            let bytes = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+            serde_json::from_slice::<serde_json::Value>(&bytes).unwrap()
+        }
+    };
+    let chat = r#"{"project":"p","projectName":"Orbite","space":"coding","spaces":[{"key":"coding","name":"Web","type":"Coding","specs":""}],"text":"écris","files":[]}"#;
+    assert_eq!(send("POST", "/api/ui/chat", chat).await["ok"], true);
+    let mut talk = serde_json::Value::Null;
+    for _ in 0..200 {
+        talk = send("GET", "/api/ui/chat?project=p&space=coding", "").await;
+        if talk["busy"] == false {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    let last = talk["messages"].as_array().unwrap().last().unwrap()["text"].as_str().unwrap().to_string();
+    assert!(last.starts_with("C'est fait, et vérifié."), "{talk}");
+    let a = send("GET", "/api/ui/artefact?project=p&space=coding&path=a.md", "").await;
+    assert_eq!(a["stable"], true, "{a}");
+    let missions = send("GET", "/api/ui/missions", "").await;
+    assert_eq!(missions[0]["status"], "done");
+    assert_eq!(missions[0]["usage"][0]["model"], "sonnet");
+}
+
+/// Le coffre local : la valeur n'apparaît ni dans les réponses ni en clair sur le disque, et se relit côté serveur.
+#[tokio::test]
+async fn un_secret_range_ne_ressort_pas() {
+    let d = temp("coffre");
+    let ours = Some("http://localhost");
+    let secret = r#"{"key":"MA_CLE","value":"tres-secret-123","project":"p1"}"#;
+    assert_eq!(call(&d, "POST", "/api/vault", "localhost", None, secret).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(call(&d, "POST", "/api/vault", "localhost", ours, secret).await.0, StatusCode::OK);
+    let (status, listed) = call(&d, "GET", "/api/vault", "localhost", None, "").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(listed.contains("MA_CLE") && !listed.contains("tres-secret-123"), "{listed}");
+    assert!(!String::from_utf8_lossy(&fs::read(d.join("vault.enc")).unwrap()).contains("tres-secret-123"));
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    assert_eq!(app.vault().unwrap().get("MA_CLE", Some("p1")).unwrap().as_deref(), Some("tres-secret-123"));
+}
+
+/// Un apprentissage n'est appliqué qu'après relecture puis validation ; la recherche ne sort pas du périmètre.
+#[test]
+fn la_memoire_retrouve_dans_son_perimetre() {
+    let d = temp("memoire");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let space = |key: &str, locked: bool| crate::agents::Space { key: key.into(), name: key.into(), r#type: "Office".into(), protect: (locked, locked), ..Default::default() };
+    let spaces = [space("ouvert", false), space("ferme", true)];
+    for s in &spaces {
+        let folder = app.files().space_dir("p1", &s.key).unwrap();
+        fs::write(folder.join("note.md"), format!("La livraison du colis {} est prévue jeudi.", s.key)).unwrap();
+    }
+    let seen = app.context_pack("p1", &spaces, "quand la livraison ?", "ouvert").unwrap();
+    assert!(seen.contains("colis ouvert") && !seen.contains("colis ferme"), "{seen}");
+    assert!(app.context_pack("p1", &spaces, "quand la livraison ?", "ferme").unwrap().contains("colis ferme"));
+    assert!(app.recall("p1", "ouvert", "livraison", "m1").unwrap().is_empty());
+}
+
+/// Un point de restauration remet les fichiers d'avant, laisse les secrets dehors, et se défait lui-même.
+#[test]
+fn un_point_se_restaure() {
+    let d = temp("points");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let folder = app.files().space_dir("p1", "s1").unwrap();
+    app.files().save(&folder, "note.md", b"avant").unwrap();
+    fs::write(folder.join("cle.pem"), "secret").unwrap();
+    let point = app.snapshot("p1", "essai", "Toi", "manuel", Some("s1")).unwrap();
+    assert_eq!(point["files"], 1);
+    app.files().save(&folder, "note.md", b"apres").unwrap();
+    app.files().save(&folder, "ajout.md", b"nouveau").unwrap();
+    let done = app.restore_snapshot("p1", point["id"].as_str().unwrap(), "Toi", Some("s1"), "").unwrap();
+    assert_eq!(fs::read_to_string(folder.join("note.md")).unwrap(), "avant");
+    assert!(!folder.join("ajout.md").exists() && folder.join("cle.pem").exists());
+    app.restore_snapshot("p1", done["before"].as_str().unwrap(), "Toi", Some("s1"), "").unwrap();
+    assert_eq!(fs::read_to_string(folder.join("note.md")).unwrap(), "apres");
+}
+
+/// OneBot ne supprime rien sans la validation de la personne, et ne vise que ce qui est dans sa carte.
+#[cfg(unix)]
+#[test]
+fn onebot_attend_la_personne() {
+    use std::os::unix::fs::PermissionsExt;
+    let d = temp("onebot");
+    let bin = d.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    let answer = serde_json::json!({ "result": "{\"cmd\":\"trash\",\"target\":\"file:s1:note.md\"}\n{\"cmd\":\"read\",\"target\":\"file:s1:absent.md\"}\n{\"say\":\"Je te laisse valider.\"}" });
+    fs::write(d.join("answer.json"), answer.to_string()).unwrap();
+    fs::write(bin.join("claude"), format!("#!/bin/sh\ncat > /dev/null\ncat '{}'\n", d.join("answer.json").display())).unwrap();
+    fs::set_permissions(bin.join("claude"), fs::Permissions::from_mode(0o755)).unwrap();
+    fs::write(d.join("subscriptions.json"), r#"{"allowed":["claude"]}"#).unwrap();
+    let path = std::env::join_paths([bin, "/bin".into(), "/usr/bin".into()]).unwrap();
+    let app = std::sync::Arc::new(App::new(d.clone(), d.join("workspace"), path).unwrap());
+    let space = crate::agents::Space { key: "s1".into(), name: "Notes".into(), r#type: "Office".into(), ..Default::default() };
+    let folder = app.files().space_dir("p1", "s1").unwrap();
+    app.files().save(&folder, "note.md", b"a garder").unwrap();
+    crate::onebot::activate(&app, "p1", "act").unwrap();
+    let out = crate::onebot::converse(&app, "p1", "Essai", vec![space], "supprime la note", None).unwrap();
+    assert_eq!(out["results"][0]["status"], "pending", "{out}");
+    assert_eq!(out["results"][1]["status"], "refused", "{out}");
+    assert!(folder.join("note.md").exists());
+    crate::onebot::resolve(&app, out["pending"][0]["id"].as_str().unwrap(), true).unwrap();
+    assert!(!folder.join("note.md").exists());
+}
+
+/// Word : ce que l'éditeur envoie se relit ; l'original est gardé. Le terminal reste dans le Space.
+#[test]
+fn word_et_terminal() {
+    let d = temp("office");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let folder = app.files().space_dir("p1", "s1").unwrap();
+    let html = "<h1>Titre &amp; co</h1><p>Un <strong>mot</strong> fort.</p><ul><li>un</li><li>deux</li></ul><table><tr><th>A</th></tr><tr><td></td></tr></table><img src=\"http://exemple.org/x.png\">";
+    crate::office::write_docx(&app.files(), &folder, "note.docx", html).unwrap();
+    let back = crate::office::docx_html(&folder.join("note.docx")).unwrap();
+    assert!(back.contains("<h1>Titre &amp; co</h1>") && back.contains("<strong>mot</strong>") && back.contains("<li>deux</li>") && back.contains("<table><tr><td>"), "{back}");
+    crate::office::write_docx(&app.files(), &folder, "note.docx", "<p>Neuf</p>").unwrap();
+    assert!(folder.join(".originaux/note.docx").exists());
+    assert_eq!(crate::office::extract(&folder.join("note.docx")).unwrap().trim(), "Neuf");
+    #[cfg(unix)]
+    {
+        crate::term::exec("p1|s1", &folder, "cd /").unwrap();
+        crate::term::exec("p1|s1", &folder, "echo bonjour; exit 3").unwrap();
+        for _ in 0..100 {
+            if crate::term::state("p1|s1", &folder).unwrap()["running"] == false {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        let shown = crate::term::state("p1|s1", &folder).unwrap();
+        let out = shown["output"].as_str().unwrap();
+        assert!(out.contains("Dossier introuvable") && out.contains("bonjour") && out.contains("(code 3)"), "{out}");
+        assert_eq!(shown["cwd"], "");
+    }
+}
+
+#[tokio::test]
+async fn sans_la_cle_de_la_fenetre_rien_ne_repond() {
+    let d = temp("cle");
+    let mut engine = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    engine.protect("cle-de-la-fenetre".into());
+    std::fs::create_dir_all(d.join("workspace/p1/coding")).ok();
+    let server = router(engine);
+    let ask = |uri: &str, cookie: Option<&str>| {
+        let mut req = Request::builder().uri(uri).header("host", "127.0.0.1:47300");
+        if let Some(c) = cookie {
+            req = req.header("cookie", c);
+        }
+        server.clone().oneshot(req.body(Body::empty()).unwrap())
+    };
+    for uri in ["/", "/api/ui/projects", "/api/ui/term?project=p1&space=coding", "/ouvrir/autre"] {
+        assert_eq!(ask(uri, None).await.unwrap().status(), StatusCode::FORBIDDEN, "{uri}");
+    }
+    assert_eq!(ask("/api/ui/projects", Some("ades=autre")).await.unwrap().status(), StatusCode::FORBIDDEN);
+    assert_eq!(ask("/api/ui/projects", Some("x=1; ades=cle-de-la-fenetre")).await.unwrap().status(), StatusCode::OK);
+    let opened = ask("/ouvrir/cle-de-la-fenetre", None).await.unwrap();
+    assert_eq!(opened.status(), StatusCode::TEMPORARY_REDIRECT);
+    assert!(opened.headers()["set-cookie"].to_str().unwrap().contains("HttpOnly; SameSite=Strict"));
+    // Un aperçu passe par une adresse secrète, que ses images et ses styles peuvent suivre sans cookie.
+    let moved = ask("/api/ui/preview/p1/coding/a%20b.css", Some("ades=cle-de-la-fenetre")).await.unwrap();
+    let address = moved.headers()["location"].to_str().unwrap().to_string();
+    assert!(address.starts_with("/apercu/") && address.ends_with("/a%20b.css"), "{address}");
+    assert_ne!(ask(&address, None).await.unwrap().status(), StatusCode::FORBIDDEN);
+    assert_eq!(ask("/apercu/faux/a.css", None).await.unwrap().status(), StatusCode::BAD_REQUEST);
+}

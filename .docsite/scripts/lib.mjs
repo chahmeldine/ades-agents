@@ -11,9 +11,9 @@ export function loadConfig() {
   if (!fs.existsSync(p)) throw new Error('docs.config.json introuvable à la racine du projet');
   const c = JSON.parse(fs.readFileSync(p, 'utf8'));
   return {
-    name: 'Projet',
+    name: 'Project',
     description: '',
-    lang: 'fr-FR',
+    lang: 'en-US',
     siteUrl: '',
     base: '/',
     ...c,
@@ -22,7 +22,7 @@ export function loadConfig() {
 }
 
 export const SECTIONS = [
-  { dir: 'Produit', out: 'produit', index: 'Fonctionnalites.md', label: 'Produit' },
+  { dir: 'Produit', out: 'produit', index: 'Fonctionnalites.md', label: 'Product' },
   { dir: 'design', out: 'design', index: 'Design.system.md', label: 'Design' },
   { dir: 'Architecture', out: 'architecture', index: 'Architecture.md', label: 'Architecture' },
 ];

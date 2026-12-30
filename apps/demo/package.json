@@ -36,10 +36,15 @@
   },
   "devDependencies": {
     "typescript": "^5.6.0",
-    "vitest": "^5.0.3"
+    "vitest": "^5.0.3",
+    "html-minifier-terser": "file:stubs/html-minifier-terser-8.0.1-ades.0.tgz"
   },
   "overrides": {
-    "tar": "^8.1.9",
-    "dompurify": "^3.4.19"
+    "tar": "^8.2.3",
+    "dompurify": "^3.4.19",
+    "domutils": "^4.1.2",
+    "parse5": "^8.1.1",
+    "node-forge": "^1.6.0",
+    "html-minifier-terser": "$html-minifier-terser"
   }
 }
