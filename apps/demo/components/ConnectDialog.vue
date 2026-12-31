@@ -2,8 +2,8 @@
 const props = defineProps<{ tool: string; kind: string }>();
 const emit = defineEmits<{ close: []; done: [message: string] }>();
 // Une commande installée sur la machine ne prend qu'un jeton.
-const WAYS = props.kind === "Commande" ? ([["token", "Access token"]] as const) : ([["mcp", "MCP"], ["api", "Clé API"], ["token", "Access token"]] as const);
-const method = ref<"mcp" | "api" | "token">(WAYS[0][0]), url = ref(""), value = ref(""), error = ref("");
+const WAYS = props.kind === "Commande" ? ([["token", "Access token"]] as const) : props.kind === "API" ? ([["api", "Clé API"], ["token", "Access token"]] as const) : ([["mcp", "MCP"], ["api", "Clé API"], ["token", "Access token"]] as const);
+const method = ref<"mcp" | "api" | "token">(WAYS[0]![0]), url = ref(""), value = ref(""), error = ref("");
 async function connect() {
   error.value = "";
   try {

@@ -105,6 +105,13 @@ export function useLive(logic: any) {
       rows: [...(m.rows ?? []), ["Accès", m.via || (m.active ? "Ajouté" : "pas encore ajouté")], ["Contexte", m.context ? `${Math.round(m.context / 1000)} k tokens` : "non communiqué"], ["Prix en entrée", usd(m.priceIn)], ["Prix en sortie", usd(m.priceOut)]].filter(([k]) => !m.rows || k === "Accès"),
       bench: m.bench ?? [], text: m.desc ?? "" };
   }
+  /** L'adresse du modèle : sa page Hugging Face, sinon sa page OpenRouter. */
+  function source(f: any) {
+    const hf = f.models.find((m: any) => m.hf)?.hf;
+    if (hf) return { link: `https://huggingface.co/${hf}`, linkLabel: "Hugging Face" };
+    const routed = f.models.find((m: any) => m.source === "OpenRouter")?.id;
+    return routed ? { link: `https://openrouter.ai/${routed}`, linkLabel: "OpenRouter" } : { link: "", linkLabel: "" };
+  }
   function patch(vals: any) {
     const out = { ...vals };
     out.vAdd = () => {
@@ -152,24 +159,25 @@ export function useLive(logic: any) {
       if (tab === "skills") {
         const needle = String(logic.state.storeQ || "").toLowerCase();
         out.stSorts = [];
+        out.stHasSort = false;
         const cats = [...new Set(live.skills.map((s) => s.category))].sort();
         out.stFilters = [filter(tab, "Catégories", cats.map((n) => [n, n]), selected, (v) => (live.cats[tab] = v))];
         out.storeCards = live.skills.filter((s) => (view === "catalog" || s.mine) && keep(s.category) && `${s.name} ${s.description}`.toLowerCase().includes(needle)).map((s) => {
           const open = () => (live.sheet = { title: s.name, sub: s.stars ? `${s.author} · ★ ${Math.round(s.stars / 1000)} k · mis à jour le ${s.updated}` : `${s.author} le ${s.updated}`, text: s.content, url: s.url });
-          return card({ name: s.name, sub: `${s.author} · ${s.category}`, does: s.description.length > 140 ? `${s.description.slice(0, 140)}…` : s.description, meta: "SKILL.md", badges: s.mine ? "Dans mes compétences" : "", open,
+          return card({ name: s.name, sub: `${s.author} · ${s.category}`, does: s.description.length > 140 ? `${s.description.slice(0, 140)}…` : s.description, meta: "SKILL.md", link: s.url ?? "", linkLabel: "GitHub", stop: (e: Event) => e.stopPropagation(), badges: s.mine ? "Dans mes compétences" : "", open,
             label: s.mine ? "" : "Ajouter", toggle: (e?: Event) => { e?.stopPropagation?.(); addSkill(s.id); } });
         });
       } else {
         const typeOk = (c: any) => tab !== "tools" || !live.types.length || live.types.includes(String(c.sub).split(" · ")[1]!);
         if (tab === "tools") {
-          out.stSub = "Un outil permet d'agir : service connecté, commande, navigateur ou script. Une compétence, elle, explique comment faire.";
-          out.stFilters = [filter("toolTypes", "Types", ["Service connecté", "Commande", "Navigateur", "Script ADÈS"].map((n) => [n, n]), live.types, (v) => (live.types = v)), ...out.stFilters];
+          out.stSub = "Un outil permet d'agir : serveur MCP, API, commande, navigateur ou script Python exécuté par un agent SIX. Une compétence, elle, explique comment faire.";
+          out.stFilters = [filter("toolTypes", "Types", ["MCP", "API", "Commande", "Navigateur", "Script Python"].map((n) => [n, n]), live.types, (v) => (live.types = v)), ...out.stFilters];
         }
         out.storeCards = vals.storeCards.filter((c: any) => (view === "catalog" || (tab === "tools" ? live.connections.some((x) => x.tool === c.name) : c.mine)) && keep(c.cat) && typeOk(c)).map((c: any) => {
           if (tab === "tools") {
             const link = live.connections.find((x) => x.tool === c.name);
             const [category, kind] = String(c.sub).split(" · ");
-            const free = kind === "Navigateur" || kind === "Script ADÈS"; // aucun accès à fournir
+            const free = kind === "Navigateur" || kind === "Script Python"; // aucun accès à fournir
             const done = link ? (link.method === "none" ? "Dans mes outils" : `Connecté · ${({ mcp: "MCP", api: "clé API", token: "jeton" } as any)[link.method]}`) : "";
             return { ...c, sub: category, hasBtn: !link, menuOpen: false, menu: [], label: free ? "Ajouter" : "Connecter", bg: "#7B6EF6", fg: "#0B0A12", ring: "none",
               badges: [kind, done].filter(Boolean).join(" · "), hasBadges: true,
@@ -188,6 +196,7 @@ export function useLive(logic: any) {
     } else {
       out.stSubTabs = ([["mine", MINE.models!], ["catalog", "Catalogue"]] as const).map(([id, label]) => subTab(live.view === id, label, () => (live.view = id)));
       out.stSorts = [];
+      out.stHasSort = false;
       out.stFilters = [filter("kinds", "Types", Object.entries(KINDS), live.kinds, (v) => (live.kinds = v))];
       if (live.view === "catalog") out.stFilters.push(filter("licences", "Licence", [["proprietary", "Propriétaire"], ["open", "Open source"]], live.licences, (v) => (live.licences = v)));
       out.storeCards = live.families.map((f) => {
@@ -200,22 +209,28 @@ export function useLive(logic: any) {
         const menu = f.models.map((m: any) => ({ label: owns(m) ? m.name : `${m.name} · à ajouter`, pick: (e?: Event) => { e?.stopPropagation?.(); live.menu = ""; live.sheet = sheetFor(f, m); } }));
         if (mine && rest.length) menu.unshift({ label: `+ Ajouter les ${rest.length} autres versions`, pick: (e?: Event) => { e?.stopPropagation?.(); live.menu = ""; live.selected = { ...f, models: rest }; } });
         return { name: f.family, ini: f.logo ? tile(f.logo) : f.family.charAt(0).toUpperCase(), hasIc: false, noIc: true, ic: "", sub: `${f.publisher} · ${KINDS[f.kind]}`,
-          does: allOpen ? "Open source" : f.models.some((m: any) => m.open) ? "Propriétaire et ouvert" : "Propriétaire",
+          does: f.models[0]?.desc ?? "",
+          ...source(f), stop: (e: Event) => e.stopPropagation(),
           meta: f.via || (mine ? "Ajouté" : allOpen ? "À installer ou via une API" : "Clé API ou agrégateur"),
-          badges: used.length ? `Utilisé par ${used.join(", ")}` : "", hasBadges: !!used.length, ind: [], hasInd: false, ring: "none",
+          badges: [allOpen ? "Open source · local" : f.models.some((m: any) => m.open) ? "Propriétaire et ouvert" : "Propriétaire · en ligne", used.length ? `Utilisé par ${used.join(", ")}` : ""].filter(Boolean).join(" · "), hasBadges: true, ind: [], hasInd: false, ring: "none",
           hasBtn: true, label: mine ? `${n} ${n > 1 ? "versions" : "version"} ▾` : "Ajouter", bg: mine ? "#1C1A2E" : "#7B6EF6", fg: mine ? "#D9D5FF" : "#0B0A12",
           menuOpen: live.menu === f.key, menu, open: toggle, toggle };
       });
+      out.stHasLevels = true;
       out.stLevels = ["one", "two", "three", "four", "five"].map((level, i) => ({ name: ["ONE", "TWO", "THREE", "FOURTH", "FIVE"][i], value: live.levels[level]?.id ?? "",
         options: [{ value: "", label: level === "five" ? "Règle simple, sans modèle" : "Abonnement ChatGPT" }, ...live.owned.map((m) => ({ value: m.id, label: m.name }))],
         pick: (e: any) => assignLevel(level, e.target.value) }));
       out.stNone = !live.loading && !live.families.length;
     }
-    out.stSideCats = false;
     // « Mes… » encore vide : rien à chercher, on renvoie au catalogue.
     const mineView = (tab === "models" ? live.view : live.sub[tab]) === "mine";
     if (mineView && !logic.state.storeQ) out.stEmpty = "Rien ici pour le moment. Regarde le Catalogue.";
-    out.stSide = logic.stSideOf(out);
+    const viewOf = (k: string) => (k === "models" ? live.view : live.sub[k]) || "catalog";
+    out.stSide = logic.stSideOf(out.storeTabs, tab, viewOf, (k: string, id: string) => {
+      out.storeTabs.find((t: any) => t.key === k).pick();
+      if (k === "models") live.view = id as typeof live.view;
+      else live.sub[k] = id;
+    });
     return ws.patch(out);
   }
   return { live, patch, loadModels, loadVault, loadStore, ws };

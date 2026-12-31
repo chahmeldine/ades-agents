@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Ajouter une famille : clé API de l'éditeur (rangée dans le Vault) ou agrégateur.
+// Ajouter une famille : tous les moyens sont montrés, les indisponibles avec leur raison.
 import { KINDS } from "~/proto/live";
 const props = defineProps<{ family: any }>();
 const emit = defineEmits<{ close: []; changed: [] }>();
@@ -8,7 +8,7 @@ const clean = ({ active, via, ...m }: any) => m;
 const chosen = computed(() => options.value.find((o) => o.method === method.value));
 async function load() {
   const all = await $fetch<any[]>("/api/models/options", { method: "POST", body: { model: clean(props.family.models[0]) } });
-  options.value = all.filter((o) => ["api", "openrouter", "huggingface"].includes(o.method));
+  options.value = all;
 }
 onMounted(load);
 async function add() {
@@ -25,7 +25,8 @@ async function add() {
   <div class="veil" @click.self="emit('close')">
     <div class="box" role="dialog" :aria-label="`Ajouter ${family.family}`">
       <h2><img v-if="family.logo" :src="family.logo" alt="" />Ajouter {{ family.family }}</h2>
-      <p class="sub">{{ family.publisher }} · {{ KINDS[family.kind] }} · {{ family.models.length }} version(s)</p>
+      <p class="sub">{{ family.publisher }} · {{ KINDS[family.kind] }} · {{ family.models.length }} version(s) · {{ family.models.every((m: any) => m.open) ? "Open source" : "Propriétaire" }}</p>
+      <a v-if="family.models[0].hf" class="ok" :href="`https://huggingface.co/${family.models[0].hf}`" target="_blank" rel="noreferrer">Page Hugging Face ↗</a>
       <button v-for="o in options" :key="o.method" class="opt" :class="{ on: method === o.method }" :disabled="!o.ready" @click="method = o.method; error = ''; message = ''"><b>{{ o.label }}</b><span>{{ o.note }}</span></button>
       <template v-if="chosen?.secret">
         <p v-if="chosen.hasSecret" class="sub">La clé <code>{{ chosen.secret }}</code> est déjà dans le Vault.</p>
