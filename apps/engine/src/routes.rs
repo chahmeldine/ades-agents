@@ -281,6 +281,8 @@ struct ChatIn {
     model: Option<String>,
     #[serde(default, rename = "modelName")]
     model_name: Option<String>,
+    #[serde(default)]
+    effort: Option<String>,
     project: String,
     #[serde(rename = "projectName")]
     project_name: String,
@@ -311,7 +313,7 @@ async fn post_chat(State(app): State<Shared>, Payload(d): Payload<ChatIn>) -> Re
         bounded(s.agent.as_deref().unwrap_or_default(), 80)?;
     }
     let turn = Turn {
-        model: llm::picked(d.model.as_deref(), d.model_name.as_deref()),
+        model: llm::picked(d.model.as_deref(), d.model_name.as_deref(), d.effort.as_deref()),
         spaces: d.spaces.into_iter().map(|s| agents::Space { key: s.key, name: s.name, r#type: s.r#type, specs: s.specs, agent: s.agent, protect: (false, false) }).collect(),
         project: d.project, project_name: d.project_name, space: d.space, text: d.text, files: d.files, folder: d.folder.unwrap_or_default(), by: None, parent: None,
     };
@@ -497,6 +499,8 @@ struct Chosen {
     model: Option<String>,
     #[serde(default, rename = "modelName")]
     model_name: Option<String>,
+    #[serde(default)]
+    effort: Option<String>,
 }
 
 impl Chosen {
@@ -506,7 +510,7 @@ impl Chosen {
             return Err(refused("Requête invalide"));
         }
         bounded(self.model_name.as_deref().unwrap_or_default(), 80)?;
-        Ok(llm::picked(self.model.as_deref(), self.model_name.as_deref()))
+        Ok(llm::picked(self.model.as_deref(), self.model_name.as_deref(), self.effort.as_deref()))
     }
 }
 

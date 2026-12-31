@@ -77,7 +77,7 @@ fn run(mut command: Command, input: &str) -> std::result::Result<(Option<i32>, S
 const CODEX_OFF: [&str; 14] = ["shell_tool", "unified_exec", "shell_snapshot", "apps", "plugins", "remote_plugin", "multi_agent", "computer_use", "browser_use",
     "browser_use_external", "browser_use_full_cdp_access", "in_app_browser", "image_generation", "view_image"];
 
-fn codex(path: OsString, model: Option<String>) -> Ask {
+fn codex(path: OsString, model: Option<String>, effort: Option<String>) -> Ask {
     let model = model.or_else(|| std::env::var("ACROM_CODEX_MODEL").ok().filter(|m| !m.is_empty()));
     Box::new(move |prompt, images| {
         let script = std::env::var_os("ACROM_CODEX_JS").filter(|js| Path::new(js).exists());
@@ -95,6 +95,9 @@ fn codex(path: OsString, model: Option<String>) -> Ask {
         command.args(["exec", "--ignore-user-config", "--ignore-rules", "--ephemeral", "--skip-git-repo-check", "-s", "read-only", "-c", "approval_policy=\"never\"", "-c", "web_search=\"disabled\"", "-C"]).arg(&folder.0);
         for feature in CODEX_OFF {
             command.args(["--disable", feature]);
+        }
+        if let Some(effort) = &effort {
+            command.arg("-c").arg(format!("model_reasoning_effort=\"{effort}\""));
         }
         command.args(["--json", "-o"]).arg(&out);
         for image in images {
@@ -117,7 +120,7 @@ fn codex(path: OsString, model: Option<String>) -> Ask {
     })
 }
 
-fn claude(path: OsString, model: String) -> Ask {
+fn claude(path: OsString, model: String, effort: Option<String>) -> Ask {
     Box::new(move |prompt, images| {
         if !images.is_empty() {
             return Err("Les images ne sont pas encore envoyées à Claude Code : choisis un autre modèle pour ce message".into());
@@ -126,6 +129,9 @@ fn claude(path: OsString, model: String) -> Ask {
         let mut command = Command::new(find("claude", &path).ok_or("Claude Code n'est pas installé sur cette machine")?);
         safe(&mut command, &path);
         command.current_dir(&folder.0).args(["-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence", "--model", &model]);
+        if let Some(effort) = &effort {
+            command.args(["--effort", effort]);
+        }
         let (code, stdout) = run(command, prompt).map_err(|e| format!("Claude Code : {e}"))?;
         let answer: Value = serde_json::from_str(stdout.trim()).unwrap_or_default();
         let text = answer["result"].as_str().unwrap_or_default().trim().to_string();
@@ -188,6 +194,7 @@ fn api(app: &App, choice: Value) -> Result<Ask> {
     };
     let name = s(&choice, "name").to_string();
     let secret = key.map(|k| app.server_secret(k)).transpose()?;
+    let effort = effort_of(&choice);
     let price = |k: &str| choice[k].as_f64().unwrap_or(0.0);
     let (price_in, price_out) = (price("priceIn"), price("priceOut"));
     Ok(Box::new(move |prompt, images| {
@@ -202,7 +209,11 @@ fn api(app: &App, choice: Value) -> Result<Ask> {
             content = Value::from(parts);
         }
         let client = reqwest::blocking::Client::builder().timeout(Duration::from_secs(300)).build().map_err(|e| e.to_string())?;
-        let mut request = client.post(format!("{url}/chat/completions")).json(&json!({ "model": model, "messages": [{ "role": "user", "content": content }] }));
+        let mut body = json!({ "model": model, "messages": [{ "role": "user", "content": content }] });
+        if let Some(effort) = &effort {
+            body["reasoning_effort"] = json!(effort);
+        }
+        let mut request = client.post(format!("{url}/chat/completions")).json(&body);
         if let Some(secret) = &secret {
             request = request.bearer_auth(secret);
         }
@@ -231,10 +242,15 @@ fn tool_for(publisher: &str, allowed: &[String]) -> Option<&'static str> {
 }
 
 /// Le modèle choisi à la main dans la discussion.
-pub fn picked(id: Option<&str>, name: Option<&str>) -> Option<Value> {
+/// Niveau de réflexion choisi par la personne ; tout autre texte est ignoré.
+fn effort_of(choice: &Value) -> Option<String> {
+    choice["effort"].as_str().filter(|e| ["low", "medium", "high"].contains(e)).map(str::to_string)
+}
+
+pub fn picked(id: Option<&str>, name: Option<&str>, effort: Option<&str>) -> Option<Value> {
     let id = id?;
     let publisher = id.split_once('/')?.0;
-    Some(json!({ "id": id, "name": name.unwrap_or(id), "publisher": publisher, "method": "choisi" }))
+    Some(json!({ "id": id, "name": name.unwrap_or(id), "publisher": publisher, "method": "choisi", "effort": effort }))
 }
 
 /// Le modèle d'un choix : par l'abonnement de son éditeur, sinon par sa clé.
@@ -244,8 +260,8 @@ pub fn ask_for(app: &App, choice: &Value) -> Result<Ask> {
         let id = s(choice, "id");
         let (publisher, model) = id.split_once('/').unwrap_or(("", id));
         return match tool_for(publisher, &app.allowed()) {
-            Some("codex") => Ok(codex(app.path.clone(), Some(model.to_string()))),
-            Some(_) => Ok(claude(app.path.clone(), model.replace('.', "-"))),
+            Some("codex") => Ok(codex(app.path.clone(), Some(model.to_string()), effort_of(choice))),
+            Some(_) => Ok(claude(app.path.clone(), model.replace('.', "-"), effort_of(choice))),
             None if method == "abonnement" => Err(refused(format!("L'abonnement pour « {id} » n'est pas autorisé dans ADÈS"))),
             None => {
                 let mut object = choice.as_object().cloned().unwrap_or_else(Map::new);
@@ -268,8 +284,8 @@ pub fn ask_level(app: &App, level: &str, pick: Option<&Value>) -> Result<Ask> {
     }
     let (allowed, path) = (app.allowed(), app.path.clone());
     match ["codex", "claude"].into_iter().find(|t| allowed.iter().any(|a| a == t)) {
-        Some("codex") => Ok(codex(path, None)),
-        Some(_) => Ok(claude(path, claude_weight(level).into())),
+        Some("codex") => Ok(codex(path, None, None)),
+        Some(_) => Ok(claude(path, claude_weight(level).into(), None)),
         None => Err(refused("Aucun abonnement autorisé : choisis-en un sur l'écran « Tes abonnements », ou un modèle avec une clé API.")),
     }
 }
