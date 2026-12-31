@@ -66,16 +66,13 @@ export function useLive(logic: any) {
     } catch (e: any) { toast(e.data?.message ?? e.message); }
     await loadModels();
   }
-  // Les agents installés sont mémorisés dans ce navigateur (en auto-hébergé : sur le serveur, voir sync.ts).
+  // Agents installés, Spaces ajoutés, noms et fiches : gardés par le serveur (importer.ts ; en équipe, sync.ts).
+  // Ce qu'une ancienne version avait gardé dans le navigateur est repris.
   const local = !(window as any).__acromPorte;
   if (local) logic.setState({ inst: { ...logic.state.inst, ...JSON.parse(localStorage.getItem("acrom.inst") || "{}") } });
-  if (local) watch(() => JSON.stringify(logic.state.inst ?? {}), (v) => localStorage.setItem("acrom.inst", v));
-  // Spaces ajoutés, noms et fiches : mémorisés dans ce navigateur.
-  const KEPT = ["added", "spNames", "spSpec"];
   if (local) logic.setState(JSON.parse(localStorage.getItem("acrom.spaces") || "{}"));
-  if (local) watch(() => JSON.stringify(Object.fromEntries(KEPT.map((k) => [k, logic.state[k] ?? {}]))), (v) => localStorage.setItem("acrom.spaces", v));
   // Deux personnes ne doivent pas tirer le même identifiant de projet.
-  else logic.setState({ pSeq: 1_000_000 + Math.floor(Math.random() * 900_000_000) });
+  if (!local) logic.setState({ pSeq: 1_000_000 + Math.floor(Math.random() * 900_000_000) });
   keepTalks(logic);
   useSync(logic);
   loadStore();

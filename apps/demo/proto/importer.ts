@@ -3,8 +3,8 @@ import { currentModel } from "./models";
 import { reactive, watch } from "vue";
 
 const PATH = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+|[A-Za-z]:\\[^\n"<>|?*]+/;
-const KEPT = ["pNew", "pSeq", "pGone", "spNames", "spSpec", "brTxt", "brUpd", "brAuto", "brSig", "logos", "onExtra", "onGone", "pEdit", "lnkExtra"];
-const MAPS = ["lnkExtra", "spNames", "spSpec", "brTxt", "brUpd", "brAuto", "brSig", "logos", "onExtra", "onGone", "pEdit"];
+const KEPT = ["pNew", "pSeq", "pGone", "spNames", "spSpec", "brTxt", "brUpd", "brAuto", "brSig", "logos", "onExtra", "onGone", "pEdit", "lnkExtra", "added", "inst", "ovGoals", "goals"];
+const MAPS = ["added", "inst", "goals", "lnkExtra", "spNames", "spSpec", "brTxt", "brUpd", "brAuto", "brSig", "logos", "onExtra", "onGone", "pEdit"];
 const SPEC_KEYS = ["obj", "out", "rules", "need"];
 
 /** Réduit une image choisie à une vignette carrée. */
@@ -23,7 +23,10 @@ export function useImporter(logic: any) {
   if (!(window as any).__acromPorte) $fetch<any>("/api/ui/projects").then((server) => {
     const local = JSON.parse(localStorage.getItem("acrom.projects") || "{}");
     const from = server.pNew ? server : local;
-    logic.setState({ ...from, ...Object.fromEntries(MAPS.map((k) => [k, { ...logic.state[k], ...from[k] }])) });
+    // Les objectifs saisis avant qu'ils soient gardés par le serveur sont repris une fois.
+    const goals = from.ovGoals ?? JSON.parse(localStorage.getItem("ades.goals") || "null");
+    if (goals) logic.setState({ ovGoals: goals });
+    logic.setState({ ...from, ...(goals ? { ovGoals: goals } : {}), ...Object.fromEntries(MAPS.map((k) => [k, { ...logic.state[k], ...from[k] }])) });
     if (!server.pNew && local.pNew) save(kept());
     watch(kept, save);
   }).catch((e) => console.error("[projets]", e));
