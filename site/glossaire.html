@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="ADÈS, l'environnement agentique open source : un environnement d'agents, sur votre machine, sous vos ordres.">
+<title>ADÈS, glossaire</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0A12}
+a{color:#F1ECDF}a:hover{color:#A79EFA}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page"><div style="background:#0B0A12;color:#F1ECDF;font-family:'DM Sans',system-ui,sans-serif;font-size:16px">
+<header style="border-bottom:1px solid #2A2540">
+<div style="display:flex;justify-content:space-between;align-items:center;max-width:820px;margin:0 auto;padding:14px 24px">
+<div style="font-family:Cinzel,serif;font-weight:600;font-size:22px;letter-spacing:.24em">ADÈS</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px"><select aria-label="Langue / Language" :value="lang" @change="pickLang($event)" style="min-height:44px;padding:0 14px;border:1px solid #3A3356;border-radius:12px;background:#121020;color:#F4EFE2;font:inherit;font-size:14px;cursor:pointer"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option></select><a href="index.html" style="padding:13px 0;text-decoration:none">{{ t.k0 }}</a></div>
+</div>
+</header>
+<main style="max-width:820px;margin:0 auto;padding:80px 24px 120px"><h1 style="margin:0 0 40px;font-family:'EB Garamond',Georgia,serif;font-weight:400;font-size:clamp(48px,8vw,80px)">{{ t.h1 }}</h1><dl style="margin:0">
+<div style="display:flex;flex-wrap:wrap;gap:8px 32px;padding:22px 0;border-bottom:1px solid #2A2540"><dt style="flex:0 0 200px;font-family:Cinzel,serif;letter-spacing:.1em;color:#A79EFA">{{ t.n0 }}</dt><dd style="flex:1 1 320px;margin:0;font-size:19px;line-height:1.55">{{ t.d0 }}</dd></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 32px;padding:22px 0;border-bottom:1px solid #2A2540"><dt style="flex:0 0 200px;font-family:Cinzel,serif;letter-spacing:.1em;color:#A79EFA">{{ t.n1 }}</dt><dd style="flex:1 1 320px;margin:0;font-size:19px;line-height:1.55">{{ t.d1 }}</dd></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 32px;padding:22px 0;border-bottom:1px solid #2A2540"><dt style="flex:0 0 200px;font-family:Cinzel,serif;letter-spacing:.1em;color:#A79EFA">{{ t.n2 }}</dt><dd style="flex:1 1 320px;margin:0;font-size:19px;line-height:1.55">{{ t.d2 }}</dd></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 32px;padding:22px 0;border-bottom:1px solid #2A2540"><dt style="flex:0 0 200px;font-family:Cinzel,serif;letter-spacing:.1em;color:#A79EFA">{{ t.n3 }}</dt><dd style="flex:1 1 320px;margin:0;font-size:19px;line-height:1.55">{{ t.d3 }}</dd></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 32px;padding:22px 0;border-bottom:1px solid #2A2540"><dt style="flex:0 0 200px;font-family:Cinzel,serif;letter-spacing:.1em;color:#A79EFA">{{ t.n4 }}</dt><dd style="flex:1 1 320px;margin:0;font-size:19px;line-height:1.55">{{ t.d4 }}</dd></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 32px;padding:22px 0;border-bottom:1px solid #2A2540"><dt style="flex:0 0 200px;font-family:Cinzel,serif;letter-spacing:.1em;color:#A79EFA">{{ t.n5 }}</dt><dd style="flex:1 1 320px;margin:0;font-size:19px;line-height:1.55">{{ t.d5 }}</dd></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 32px;padding:22px 0;border-bottom:1px solid #2A2540"><dt style="flex:0 0 200px;font-family:Cinzel,serif;letter-spacing:.1em;color:#A79EFA">{{ t.n6 }}</dt><dd style="flex:1 1 320px;margin:0;font-size:19px;line-height:1.55">{{ t.d6 }}</dd></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 32px;padding:22px 0;border-bottom:1px solid #2A2540"><dt style="flex:0 0 200px;font-family:Cinzel,serif;letter-spacing:.1em;color:#A79EFA">{{ t.n7 }}</dt><dd style="flex:1 1 320px;margin:0;font-size:19px;line-height:1.55">{{ t.d7 }}</dd></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 32px;padding:22px 0;border-bottom:1px solid #2A2540"><dt style="flex:0 0 200px;font-family:Cinzel,serif;letter-spacing:.1em;color:#A79EFA">{{ t.n8 }}</dt><dd style="flex:1 1 320px;margin:0;font-size:19px;line-height:1.55">{{ t.d8 }}</dd></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 32px;padding:22px 0;border-bottom:1px solid #2A2540"><dt style="flex:0 0 200px;font-family:Cinzel,serif;letter-spacing:.1em;color:#A79EFA">{{ t.n9 }}</dt><dd style="flex:1 1 320px;margin:0;font-size:19px;line-height:1.55">{{ t.d9 }}</dd></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 32px;padding:22px 0;border-bottom:1px solid #2A2540"><dt style="flex:0 0 200px;font-family:Cinzel,serif;letter-spacing:.1em;color:#A79EFA">{{ t.n10 }}</dt><dd style="flex:1 1 320px;margin:0;font-size:19px;line-height:1.55">{{ t.d10 }}</dd></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 32px;padding:22px 0;border-bottom:1px solid #2A2540"><dt style="flex:0 0 200px;font-family:Cinzel,serif;letter-spacing:.1em;color:#A79EFA">{{ t.n11 }}</dt><dd style="flex:1 1 320px;margin:0;font-size:19px;line-height:1.55">{{ t.d11 }}</dd></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 32px;padding:22px 0;border-bottom:1px solid #2A2540"><dt style="flex:0 0 200px;font-family:Cinzel,serif;letter-spacing:.1em;color:#A79EFA">{{ t.n12 }}</dt><dd style="flex:1 1 320px;margin:0;font-size:19px;line-height:1.55">{{ t.d12 }}</dd></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 32px;padding:22px 0;border-bottom:1px solid #2A2540"><dt style="flex:0 0 200px;font-family:Cinzel,serif;letter-spacing:.1em;color:#A79EFA">{{ t.n13 }}</dt><dd style="flex:1 1 320px;margin:0;font-size:19px;line-height:1.55">{{ t.d13 }}</dd></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 32px;padding:22px 0;border-bottom:1px solid #2A2540"><dt style="flex:0 0 200px;font-family:Cinzel,serif;letter-spacing:.1em;color:#A79EFA">{{ t.n14 }}</dt><dd style="flex:1 1 320px;margin:0;font-size:19px;line-height:1.55">{{ t.d14 }}</dd></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 32px;padding:22px 0;border-bottom:1px solid #2A2540"><dt style="flex:0 0 200px;font-family:Cinzel,serif;letter-spacing:.1em;color:#A79EFA">{{ t.n15 }}</dt><dd style="flex:1 1 320px;margin:0;font-size:19px;line-height:1.55">{{ t.d15 }}</dd></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 32px;padding:22px 0;border-bottom:1px solid #2A2540"><dt style="flex:0 0 200px;font-family:Cinzel,serif;letter-spacing:.1em;color:#A79EFA">{{ t.n16 }}</dt><dd style="flex:1 1 320px;margin:0;font-size:19px;line-height:1.55">{{ t.d16 }}</dd></div>
+</dl></main>
+</div></script>
+<script src="vue.js"></script>
+<script>
+class DCLogic { constructor() { this.props = {} } setState(u) { Object.assign(this.state, typeof u === 'function' ? u(this.state) : u) } }
+class Component extends DCLogic {
+state = { lang: 'fr' };
+componentDidMount() { try { const saved = localStorage.getItem('ades-lang'); if (saved) this.setState({ lang: saved }); } catch (e) {} }
+renderVals() {
+const T = {"fr": {"n0": "ADÈS", "d0": "Agentic Dynamic Environment Systems : l’environnement agentique open source.", "n1": "EnginOps", "d1": "La philosophie qui combine Engineering et Operations.", "n2": "S.P.I.R.A.L.E", "d2": "Le cycle de travail d’EnginOps : Specification, Prescription, Iteration, Review, Application, Lookout, Evolution.", "n3": "Projet", "d3": "Un objectif à mener, avec son agent garant et ses Spaces.", "n4": "Space", "d4": "L’environnement où les agents réalisent une tâche spécialisée, avec ses outils et ses objets.", "n5": "ONE", "d5": "L’agent principal. Il a accès à tous vos projets.", "n6": "TWO", "d6": "Le garant d’un projet.", "n7": "THREE", "d7": "Le responsable d’un Space.", "n8": "FOURTH", "d8": "L’agent qui produit.", "n9": "FIVE", "d9": "L’agent qui juge, preuves à l’appui.", "n10": "SIX", "d10": "La vérification par le code : il mesure et contrôle.", "n11": "Vault", "d11": "Le gestionnaire de vos secrets et mots de passe.", "n12": "Browser", "d12": "Le navigateur intégré, utilisé par vous et par vos agents.", "n13": "ADÈS Connect", "d13": "La liaison chiffrée entre votre ordinateur et vos autres écrans.", "n14": "Abonnement", "d14": "Un service que vous payez déjà et dont ADÈS utilise les modèles.", "n15": "Clé API", "d15": "Un accès à un modèle, facturé à l’usage.", "n16": "Modèle local", "d16": "Un modèle qui tourne sur votre propre machine.", "h1": "Glossaire", "k0": "← Accueil"}, "en": {"n0": "ADÈS", "d0": "Agentic Dynamic Environment Systems: the open-source agentic environment.", "n1": "EnginOps", "d1": "The philosophy that combines Engineering and Operations.", "n2": "S.P.I.R.A.L.E", "d2": "The EnginOps working cycle: Specification, Prescription, Iteration, Review, Application, Lookout, Evolution.", "n3": "Project", "d3": "A goal to carry out, with its keeper agent and its Spaces.", "n4": "Space", "d4": "The environment where agents carry out a specialised task, with its tools and objects.", "n5": "ONE", "d5": "The lead agent. It has access to all your projects.", "n6": "TWO", "d6": "The keeper of one project.", "n7": "THREE", "d7": "In charge of one Space.", "n8": "FOURTH", "d8": "The agent that makes.", "n9": "FIVE", "d9": "The agent that judges, with evidence.", "n10": "SIX", "d10": "Verification by code: it measures and checks.", "n11": "Vault", "d11": "The manager for your secrets and passwords.", "n12": "Browser", "d12": "The built-in browser, used by you and your agents.", "n13": "ADÈS Connect", "d13": "The encrypted link between your computer and your other screens.", "n14": "Subscription", "d14": "A service you already pay for, whose models ADÈS uses.", "n15": "API key", "d15": "Access to a model, billed by use.", "n16": "Local model", "d16": "A model that runs on your own machine.", "h1": "Glossary", "k0": "← Home"}, "es": {"n0": "ADÈS", "d0": "Agentic Dynamic Environment Systems: el entorno agéntico open source.", "n1": "EnginOps", "d1": "La filosofía que combina Engineering y Operations.", "n2": "S.P.I.R.A.L.E", "d2": "El ciclo de trabajo de EnginOps: Specification, Prescription, Iteration, Review, Application, Lookout, Evolution.", "n3": "Proyecto", "d3": "Un objetivo a cumplir, con su agente garante y sus Spaces.", "n4": "Space", "d4": "El entorno donde los agentes realizan una tarea especializada, con sus herramientas y objetos.", "n5": "ONE", "d5": "El agente principal. Accede a todos sus proyectos.", "n6": "TWO", "d6": "El garante de un proyecto.", "n7": "THREE", "d7": "El responsable de un Space.", "n8": "FOURTH", "d8": "El agente que produce.", "n9": "FIVE", "d9": "El agente que juzga con pruebas.", "n10": "SIX", "d10": "Verificación mediante código: mide y comprueba.", "n11": "Vault", "d11": "El gestor de sus secretos y contraseñas.", "n12": "Browser", "d12": "El navegador integrado, usado por usted y sus agentes.", "n13": "ADÈS Connect", "d13": "El enlace cifrado entre su ordenador y sus otras pantallas.", "n14": "Suscripción", "d14": "Un servicio que ya paga y cuyos modelos usa ADÈS.", "n15": "Clave API", "d15": "Acceso a un modelo, facturado por uso.", "n16": "Modelo local", "d16": "Un modelo que funciona en su propia máquina.", "h1": "Glosario", "k0": "← Inicio"}};
+const lang = this.state.lang;
+return { t: T[lang] || T.fr, lang: lang, pickLang: e => { const c = e.target.value; try { localStorage.setItem('ades-lang', c); } catch (x) {} this.setState({ lang: c }); } };
+}
+}
+const logic = new Component()
+logic.state = Vue.reactive(logic.state || {})
+Vue.createApp({
+  template: document.getElementById('page').textContent,
+  setup() {
+    const vals = Vue.computed(() => logic.renderVals())
+    Vue.onMounted(() => Vue.nextTick(() => logic.componentDidMount && logic.componentDidMount()))
+    Vue.watchEffect(() => { document.documentElement.lang = logic.state.lang || 'fr' })
+    return new Proxy({}, {
+      get: (_, k) => vals.value[k], has: (_, k) => k in vals.value,
+      ownKeys: () => Reflect.ownKeys(vals.value), getOwnPropertyDescriptor: (_, k) => k in vals.value ? { enumerable: true, configurable: true, get: () => vals.value[k] } : undefined,
+    })
+  },
+}).mount('#app')
+</script>
+</body>
+</html>
