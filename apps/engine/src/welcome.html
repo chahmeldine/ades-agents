@@ -105,17 +105,9 @@ const clamp = (t) => Math.min(Math.max(t, 0), 1), ease = (t) => 1 - Math.pow(1 -
 const place = () => ctx.setTransform(SIZE, 0, 0, SIZE, 360 - 50 * SIZE, 360 - 50 * SIZE)
 // Les trois hexagones du logo (bord puis trou) et le chemin de leur cube.
 const CUBES = [
-  { at: [50, 15.7], spin: [2.6, -3.4], wait: 0, edge: [[50, 0], [64.3, 8.7], [64.3, 22.5], [50, 31.2], [35.5, 22.5], [35.5, 8.7]], hole: [[50, 6.3], [58.6, 11.6], [58.6, 21.5], [50, 26.7], [41.3, 21.5], [41.3, 11.6]] },
-  { at: [14.3, 83.4], spin: [-3.2, 2.4], wait: .06, edge: [[14, 67.3], [28.7, 75.5], [28.4, 91.3], [14, 99.6], [0, 91.2], [0, 75.5]], hole: [[14.2, 73.1], [23, 78.5], [23, 88.2], [14.4, 93.6], [5.7, 88.2], [5.7, 78.5]] },
-  { at: [85.5, 83.4], spin: [3, 3.2], wait: .12, edge: [[85.8, 67.3], [99.8, 75.5], [99.8, 91.2], [85.8, 99.6], [71.1, 91], [71.1, 75.5]], hole: [[85.3, 73.1], [94.1, 78.5], [94.1, 88.2], [85.5, 93.6], [76.8, 88.2], [76.8, 78.5]] },
-]
-// Le contour des traits du logo : chaque segment sort d'un cube. Les grands côtés partent des deux cubes à la fois.
-const WIRES = [
-  ...[[[35.5, 22.5], [13.3, 67.4]], [[39.8, 26.9], [21.2, 64.1]], [[64.3, 22.5], [86.6, 67.4]], [[60, 26.9], [78.6, 64.1]]]
-    .flatMap(([a, b]) => { const middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; return [[a, middle], [b, middle]] }),
-  [[46.6, 29.4], [46.6, 31.1], [47, 48.4]], [[53.2, 29.4], [53.2, 31.1], [52.9, 48.4]],
-  [[21.2, 64.1], [47, 48.4]], [[78.6, 64.1], [52.9, 48.4]],
-  [[20.8, 70.7], [50, 53.2]], [[79, 70.7], [50, 53.2]],
+  { at: [49.9, 15.6], size: [1.018, .955], spin: [2.6, -3.4], wait: 0, edge: [[50, 0], [64.3, 8.7], [64.3, 22.5], [50, 31.2], [35.5, 22.5], [35.5, 8.7]], hole: [[50, 6.3], [58.6, 11.6], [58.6, 21.5], [50, 26.7], [41.3, 21.5], [41.3, 11.6]] },
+  { at: [14.2, 83.45], size: [1.015, .989], spin: [-3.2, 2.4], wait: .06, edge: [[14, 67.3], [28.7, 75.5], [28.4, 91.3], [14, 99.6], [0, 91.2], [0, 75.5]], hole: [[14.2, 73.1], [23, 78.5], [23, 88.2], [14.4, 93.6], [5.7, 88.2], [5.7, 78.5]] },
+  { at: [85.45, 83.45], size: [1.015, .989], spin: [3, 3.2], wait: .12, edge: [[85.8, 67.3], [99.8, 75.5], [99.8, 91.2], [85.8, 99.6], [71.1, 91], [71.1, 75.5]], hole: [[85.3, 73.1], [94.1, 78.5], [94.1, 88.2], [85.5, 93.6], [76.8, 88.2], [76.8, 78.5]] },
 ]
 const EDGE = .9 // l'épaisseur du contour des cubes, et donc des traits
 const trace = (points) => { points.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.closePath() }
@@ -136,16 +128,37 @@ function wire(points, k) {
   }
   ctx.strokeStyle = VIOLET; ctx.lineWidth = EDGE; ctx.lineCap = ctx.lineJoin = 'round'; ctx.stroke()
 }
+// Les trois traits du centre, puis les deux côtés, du cube du haut à la pointe des cubes du bas.
+const TOP = [49.9, 31], MID = [49.9, 50], LEFT = [18, 69.4], RIGHT = [82, 69.4]
+const A = [37.6, 24.6], B = [14.2, 67.4], mirror = ([x, y]) => [100 - x, y]
+// Un trait fin, vu comme une forme : départ et arrivée d'un côté, puis arrivée et départ de l'autre.
+const thin = ([ax, ay], [bx, by]) => { const l = Math.hypot(bx - ax, by - ay), nx = (-(by - ay) / l) * EDGE / 2, ny = ((bx - ax) / l) * EDGE / 2; return [[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]] }
+// Chaque forme finale reprend les points dans le même ordre, pour s'épaissir sans se vriller.
+const LEG = [[35.5, 22.5], [13.3, 67.4], [20.8, 70.7], [21.2, 64.1], [39.8, 26.9]]
+const side = ([a, b, c, d]) => [a, b, B, c, d]
+const PARTS = [
+  { from: thin(TOP, MID), to: [[46.6, 30], [47, 48.4], [52.9, 48.4], [53.2, 30]] },
+  { from: thin(LEFT, MID), to: [[20.8, 70.7], [50, 53.2], [47, 48.4], [21.2, 64.1]] },
+  { from: thin(RIGHT, MID), to: [[78.6, 64.1], [52.9, 48.4], [50, 53.2], [79, 70.7]] },
+  { from: side(thin(A, B)), to: LEG },
+  { from: side(thin(A, B)).map(mirror), to: LEG.map(mirror) },
+  { from: [MID, MID, MID], to: [[47, 48.4], [50, 53.2], [52.9, 48.4]] },
+]
 const CORNERS = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1])
 const EDGES = CORNERS.flatMap((a, i) => CORNERS.map((b, j) => [i, j]).filter(([x, y]) => x < y && [1, 2, 4].includes(x ^ y)))
 const FACES = [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]
-function cube(x, y, ax, ay, fade) {
+function cube(c, x, y, ax, ay, fade, landed) {
   // Vue isométrique : au repos, le contour du cube est exactement un hexagone du logo.
   const points = CORNERS.map(([px, py, pz]) => {
     const y1 = py * Math.cos(ax) - pz * Math.sin(ax), z1 = py * Math.sin(ax) + pz * Math.cos(ax)
     const x2 = px * Math.cos(ay) + z1 * Math.sin(ay), z2 = z1 * Math.cos(ay) - px * Math.sin(ay)
-    return [x + ((x2 - z2) / Math.SQRT2) * 10, y - ((2 * y1 - x2 - z2) / Math.sqrt(6)) * 10, (x2 + y1 + z2) / Math.sqrt(3)]
+    return [x + ((x2 - z2) / Math.SQRT2) * 10 * c.size[0], y - ((2 * y1 - x2 - z2) / Math.sqrt(6)) * 10 * c.size[1], (x2 + y1 + z2) / Math.sqrt(3)]
   })
+  // En se posant, chaque coin rejoint exactement le sommet du logo le plus proche.
+  for (const point of points) {
+    const near = [...c.edge, c.at].find(([px, py]) => Math.hypot(px - point[0], py - point[1]) < 2.5)
+    if (near && landed > 0) { point[0] = mix(point[0], near[0], landed); point[1] = mix(point[1], near[1], landed) }
+  }
   ctx.fillStyle = 'rgba(123,110,246,.07)'; ctx.strokeStyle = VIOLET; ctx.lineWidth = .9; ctx.lineJoin = ctx.lineCap = 'round'
   for (const f of FACES) { ctx.beginPath(); trace(f.map((i) => points[i].slice(0, 2))); ctx.globalAlpha = 1 - fade; ctx.fill() }
   for (const [a, b] of EDGES) {
@@ -164,20 +177,26 @@ function frameOf(c, f, dx, dy) {
 }
 let start = performance.now(), running = false
 function frame(now) {
-  const t = calm ? 10 : ((now - start) / 1000), f = inOut((t - 1.3) / .45)
+  const t = calm ? 10 : (now - start) / 1000, f = inOut((t - 1.6) / .8)
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 720, 720); place()
-  running = t < 1.75
+  running = t < 2.4
   if (!running) { ctx.fillStyle = VIOLET; ctx.fill(shape, 'evenodd'); return }
-  ctx.globalAlpha = 1 - f
-  WIRES.forEach((w) => wire(w, inOut((t - .7) / .5)))
-  ctx.globalAlpha = 1
+  if (f <= 0) {
+    ;[TOP, LEFT, RIGHT].forEach((end) => wire([MID, end], inOut((t - .7) / .42)))
+    ;[[A, B], [mirror(A), mirror(B)]].forEach((side) => wire(side, inOut((t - 1.15) / .42)))
+  } else {
+    // Chaque trait s'épaissit sur place jusqu'à sa forme dans le logo.
+    for (const part of PARTS) {
+      ctx.beginPath(); trace(part.from.map((p, i) => [mix(p[0], part.to[i][0], f), mix(p[1], part.to[i][1], f)])); ctx.fillStyle = VIOLET; ctx.fill()
+    }
+  }
   for (const c of CUBES) {
     const k = spring((t - c.wait) / .6), away = 1 - k, turn = 1 - ease((t - c.wait) / .6)
-    if (t > c.wait && f < 1) cube(c.at[0] + (c.at[0] - 50) * .5 * away, c.at[1] + (c.at[1] - 58) * .5 * away, c.spin[0] * turn, c.spin[1] * turn, f)
+    if (t > c.wait && f < 1) cube(c, c.at[0] + (c.at[0] - 50) * .5 * away, c.at[1] + (c.at[1] - 58) * .5 * away, c.spin[0] * turn, c.spin[1] * turn, f, clamp((t - c.wait - .45) / .15))
     frameOf(c, f, 0, 0)
   }
-  // Le contour se remplit : c'est le logo.
-  ctx.globalAlpha = f; ctx.fillStyle = VIOLET; ctx.fill(shape, 'evenodd'); ctx.globalAlpha = 1
+  // À la toute fin seulement, la forme exacte du logo prend le relais, sans saut.
+  ctx.globalAlpha = clamp((f - .9) / .1); ctx.fillStyle = VIOLET; ctx.fill(shape, 'evenodd'); ctx.globalAlpha = 1
   requestAnimationFrame(frame)
 }
 function play() { start = performance.now(); if (!running) { running = true; requestAnimationFrame(frame) } }
@@ -313,6 +332,6 @@ const enter = () => (location.href = '/')
 render()
 // Première fois : le logo se construit, puis la bienvenue. Depuis les réglages : directement la liste des IA.
 load().catch(() => {}).then(() => {
-  if (data.allowed) { start -= 10000; go(2) } else setTimeout(() => go(1), calm ? 0 : 1900)
+  if (data.allowed) { start -= 10000; go(2) } else setTimeout(() => go(1), calm ? 0 : 2300)
 })
 </script>
