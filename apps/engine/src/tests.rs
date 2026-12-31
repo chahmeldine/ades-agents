@@ -448,3 +448,34 @@ fn un_modele_qui_ne_repond_pas_n_est_pas_enregistre() {
     assert!(message.contains("répondu"), "{message}");
     assert!(saved(&app));
 }
+
+#[tokio::test]
+async fn les_plans_d_un_dossier_sont_reunis() {
+    let d = temp("plans");
+    let call_ui = |uri: &'static str, body: String| {
+        let d = d.clone();
+        async move { call(&d, "POST", uri, "localhost", Some("http://localhost"), &body).await }
+    };
+    let at = "project=p&space=graphic";
+    let gather = "/api/ui/gather?project=p&space=graphic";
+    // Dossier sans plan : rien à ouvrir.
+    assert_eq!(call_ui(gather, r#"{"folder":""}"#.into()).await, (StatusCode::OK, r#"{"path":""}"#.into()));
+    let files = d.join("files").join("p").join("graphic");
+    fs::create_dir_all(&files).unwrap();
+    fs::write(files.join("logo.canvas.json"), r#"{"w":100,"h":80,"bg":"red","nodes":[{"id":"a","type":"rect","x":10,"y":0,"w":20,"h":20}]}"#).unwrap();
+    // Un seul plan : on le garde tel quel.
+    assert_eq!(call_ui(gather, r#"{"folder":""}"#.into()).await.1, r#"{"path":"logo.canvas.json"}"#);
+    fs::write(files.join("affiche.acrom"), r#"{"boards":true,"nodes":[{"id":"b","type":"frame","x":0,"y":0,"w":300,"h":200},{"id":"c","type":"text","x":5,"y":5,"w":10,"h":10,"link":"b"}]}"#).unwrap();
+    assert_eq!(call_ui(gather, r#"{"folder":""}"#.into()).await.1, r#"{"path":"maquette.acrom"}"#);
+    let plan: serde_json::Value = serde_json::from_slice(&fs::read(files.join("maquette.acrom")).unwrap()).unwrap();
+    let nodes = plan["nodes"].as_array().unwrap();
+    // Les deux plans, dont la planche ajoutée pour l'ancien format, côte à côte et toujours liés.
+    assert_eq!(nodes.len(), 4, "{at} {plan}");
+    assert_eq!(nodes[1]["link"], nodes[0]["id"]);
+    assert_eq!(nodes[2]["name"], "logo");
+    assert_eq!(nodes[2]["x"], 420);
+    assert_eq!(nodes[3]["x"], 430);
+    // Rien n'est effacé.
+    assert_eq!(fs::read_dir(files.join(".originaux")).unwrap().count(), 2);
+    assert!(!files.join("affiche.acrom").exists() && !files.join("logo.canvas.json").exists());
+}
