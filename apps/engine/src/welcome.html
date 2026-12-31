@@ -109,30 +109,32 @@ const CUBES = [
   { at: [14.3, 83.4], spin: [-3.2, 2.4], wait: .06, edge: [[14, 67.3], [28.7, 75.5], [28.4, 91.3], [14, 99.6], [0, 91.2], [0, 75.5]], hole: [[14.2, 73.1], [23, 78.5], [23, 88.2], [14.4, 93.6], [5.7, 88.2], [5.7, 78.5]] },
   { at: [85.5, 83.4], spin: [3, 3.2], wait: .12, edge: [[85.8, 67.3], [99.8, 75.5], [99.8, 91.2], [85.8, 99.6], [71.1, 91], [71.1, 75.5]], hole: [[85.3, 73.1], [94.1, 78.5], [94.1, 88.2], [85.5, 93.6], [76.8, 88.2], [76.8, 78.5]] },
 ]
-// Les traits du logo vus comme de vraies lignes droites : départ, arrivée, épaisseur. Le cube d'arrivée s'allume.
-const LINES = [
-  { from: [38.1, 23.8], to: [15.9, 68.6], width: 5.8, hits: 1 },
-  { from: [61.9, 23.8], to: [84.1, 68.6], width: 5.8, hits: 2 },
-  { from: [49.9, 30.6], to: [49.9, 50], width: 6.5 },
-  { from: [17.7, 69.5], to: [50, 50], width: 5.7 },
-  { from: [82.3, 69.5], to: [50, 50], width: 5.7 },
+// Le contour des traits du logo : chaque segment sort d'un cube. Les grands côtés partent des deux cubes à la fois.
+const WIRES = [
+  ...[[[35.5, 22.5], [13.3, 67.4]], [[39.8, 26.9], [21.2, 64.1]], [[64.3, 22.5], [86.6, 67.4]], [[60, 26.9], [78.6, 64.1]]]
+    .flatMap(([a, b]) => { const middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; return [[a, middle], [b, middle]] }),
+  [[46.6, 29.4], [46.6, 31.1], [47, 48.4]], [[53.2, 29.4], [53.2, 31.1], [52.9, 48.4]],
+  [[21.2, 64.1], [47, 48.4]], [[78.6, 64.1], [52.9, 48.4]],
+  [[20.8, 70.7], [50, 53.2]], [[79, 70.7], [50, 53.2]],
 ]
+const EDGE = .9 // l'épaisseur du contour des cubes, et donc des traits
 const trace = (points) => { points.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.closePath() }
 const inOut = (t) => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2 }
 // Arrive un peu trop loin puis revient : c'est ce qui donne le ressort.
 const spring = (t) => { t = clamp(t) - 1; return 1 + 2.7 * t * t * t + 1.7 * t * t }
-// Un trait file en ligne droite, une pointe de lumière devant lui.
-function link({ from, to, width }, k) {
+// Un segment s'allonge depuis son départ, à vitesse égale sur toute sa longueur.
+function wire(points, k) {
   if (k <= 0) return
-  const head = [mix(from[0], to[0], k), mix(from[1], to[1], k)]
-  ctx.beginPath(); ctx.moveTo(...from); ctx.lineTo(...head)
-  ctx.strokeStyle = VIOLET; ctx.lineWidth = width; ctx.lineCap = k < 1 ? 'round' : 'butt'; ctx.stroke()
-  if (k < 1) glow(head, 7, 1)
-}
-function glow([x, y], radius, alpha) {
-  const light = ctx.createRadialGradient(x, y, 0, x, y, radius)
-  light.addColorStop(0, `rgba(226,221,255,${.9 * alpha})`); light.addColorStop(.35, `rgba(123,110,246,${.55 * alpha})`); light.addColorStop(1, 'rgba(123,110,246,0)')
-  ctx.fillStyle = light; ctx.beginPath(); ctx.arc(x, y, radius, 0, 6.283); ctx.fill()
+  const lengths = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1]))
+  let left = k * lengths.reduce((a, b) => a + b, 0)
+  ctx.beginPath(); ctx.moveTo(...points[0])
+  for (const [i, length] of lengths.entries()) {
+    const part = Math.min(left / length, 1), [a, b] = [points[i], points[i + 1]]
+    ctx.lineTo(mix(a[0], b[0], part), mix(a[1], b[1], part))
+    left -= length
+    if (left <= 0) break
+  }
+  ctx.strokeStyle = VIOLET; ctx.lineWidth = EDGE; ctx.lineCap = ctx.lineJoin = 'round'; ctx.stroke()
 }
 const CORNERS = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1])
 const EDGES = CORNERS.flatMap((a, i) => CORNERS.map((b, j) => [i, j]).filter(([x, y]) => x < y && [1, 2, 4].includes(x ^ y)))
@@ -162,23 +164,21 @@ function frameOf(c, f, dx, dy) {
 }
 let start = performance.now(), running = false
 function frame(now) {
-  const t = calm ? 10 : (now - start) / 1000, f = inOut((t - 1.3) / .4)
+  const t = calm ? 10 : ((now - start) / 1000), f = inOut((t - 1.3) / .45)
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 720, 720); place()
-  // Un halo naît quand tout est relié, puis s'éteint : il ne reste que le logo.
-  const halo = clamp((t - 1.15) / .25) * (1 - clamp((t - 1.5) / .7))
-  if (halo > 0) glow([50, 52], 66, .34 * halo)
-  running = t < 2.2
-  if (f < 1) LINES.forEach((l) => link(l, inOut((t - .7) / .5)))
-  for (const [i, c] of CUBES.entries()) {
-    if (t >= 1.7) continue
-    const k = spring((t - c.wait) / .6), away = 1 - k, dx = (c.at[0] - 50) * .5 * away, dy = (c.at[1] - 58) * .5 * away
-    if (t > c.wait && f < 1) { ctx.save(); ctx.globalAlpha = 1; cube(c.at[0] + dx, c.at[1] + dy, c.spin[0] * (1 - ease((t - c.wait) / .6)), c.spin[1] * (1 - ease((t - c.wait) / .6)), f); ctx.restore() }
+  running = t < 1.75
+  if (!running) { ctx.fillStyle = VIOLET; ctx.fill(shape, 'evenodd'); return }
+  ctx.globalAlpha = 1 - f
+  WIRES.forEach((w) => wire(w, inOut((t - .7) / .5)))
+  ctx.globalAlpha = 1
+  for (const c of CUBES) {
+    const k = spring((t - c.wait) / .6), away = 1 - k, turn = 1 - ease((t - c.wait) / .6)
+    if (t > c.wait && f < 1) cube(c.at[0] + (c.at[0] - 50) * .5 * away, c.at[1] + (c.at[1] - 58) * .5 * away, c.spin[0] * turn, c.spin[1] * turn, f)
     frameOf(c, f, 0, 0)
-    const hit = clamp((t - (i ? 1.18 : .7)) / .1) * (1 - clamp((t - (i ? 1.28 : .8)) / .35))
-    if (hit > 0) glow(c.at, 24, .75 * hit)
   }
-  if (f > 0) { ctx.globalAlpha = f; ctx.fillStyle = VIOLET; ctx.fill(shape, 'evenodd'); ctx.globalAlpha = 1 }
-  if (running) requestAnimationFrame(frame)
+  // Le contour se remplit : c'est le logo.
+  ctx.globalAlpha = f; ctx.fillStyle = VIOLET; ctx.fill(shape, 'evenodd'); ctx.globalAlpha = 1
+  requestAnimationFrame(frame)
 }
 function play() { start = performance.now(); if (!running) { running = true; requestAnimationFrame(frame) } }
 canvas.onclick = play
