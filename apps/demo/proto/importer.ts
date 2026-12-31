@@ -214,8 +214,10 @@ export function useImporter(logic: any) {
       const m = metas[row.idx];
       if (!m || !m.space) return;
       const f = m.files.at(-1);
+      // Sans fichier produit, la ligne garde sa page de preuve (vérifications enregistrées).
+      if (!f) return;
       row.fiche = () => { ficheClic = true; logic.setState({ msnSel: row.idx }); };
-      row.open = () => { if (ficheClic) { ficheClic = false; return; } logic.setState({ page: "space", project: m.project, space: m.space, openAt: f ? JSON.stringify(f) : "", toast: f ? `${m.files.map((x) => x.path + (x.line ? ` (ligne ${x.line})` : "")).join(", ")}` : "Tâche antérieure au suivi des fichiers." }); };
+      row.open = () => { if (ficheClic) { ficheClic = false; return; } logic.setState({ page: "space", project: m.project, space: m.space, openAt: f ? JSON.stringify(f) : "", toast: m.files.map((x) => x.path + (x.line ? ` (ligne ${x.line})` : "")).join(", ") }); };
     });
     const sel = metas[logic.state.msnSel];
     if (typeof logic.state.msnSel === "number" && sel?.space) out.msnGo = () => logic.setState({ msnSel: "", page: "space", project: sel.project, space: sel.space, openAt: sel.files.at(-1) ? JSON.stringify(sel.files.at(-1)) : "", toast: sel.files.length ? sel.files.map((x: any) => x.path).join(", ") : "Tâche antérieure au suivi des fichiers." });
