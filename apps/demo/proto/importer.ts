@@ -182,8 +182,8 @@ export function useImporter(logic: any) {
       const answers = draft.msgs.filter((m: any) => m.me && !PATH.test(m.text)).map((m: any) => m.text);
       const r = await call("/api/ui/import", { id, name, path: draft.folder, answers });
       const entry = {
-        id, name, blurb: r.blurb, spaces: ["coding", "graphic", "write", "legal", "knowledge"], origin: [r.brief], files: [],
-        agents: [["Codeur", "coding", "Écrit et corrige le code.", ""], ["Designer", "graphic", "Dessine les logos et les images.", ""], ["Rédacteur", "write", "Écrit les textes et les documents.", ""], ["Juriste", "legal", "Relit les contrats et les règles.", ""], ["Documentaliste", "knowledge", "Tient les infos du projet et sa documentation.", ""]],
+        id, name, blurb: r.blurb, spaces: ["coding", "graphic", "write", "knowledge"], origin: [r.brief], files: [],
+        agents: [["Codeur", "coding", "Écrit et corrige le code.", ""], ["Designer", "graphic", "Dessine les logos et les images.", ""], ["Rédacteur", "write", "Écrit les textes et les documents.", ""], ["Documentaliste", "knowledge", "Tient les infos du projet et sa documentation.", ""]],
       };
       logic.setState({ pNew: [...(logic.state.pNew || []), entry], spNames: { ...(logic.state.spNames || {}), [`${id}|coding`]: "Application web", [`${id}|knowledge`]: "Knowledge" }, draft: null, genOpen: false, brEd: "", page: "project", project: id, sub: "brief", brTab: "obj", toast: `${name} est importé : ${r.counts.map((c: any) => `${c.files} dans ${c.name}`).join(", ")}.` });
     } catch (e: any) { add([one(`L'import a échoué : ${e.message}`)]); }
