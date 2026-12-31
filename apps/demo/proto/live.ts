@@ -163,13 +163,13 @@ export function useLive(logic: any) {
         const typeOk = (c: any) => tab !== "tools" || !live.types.length || live.types.includes(String(c.sub).split(" · ")[1]!);
         if (tab === "tools") {
           out.stSub = "Un outil permet d'agir : service connecté, commande, navigateur ou script. Une compétence, elle, explique comment faire.";
-          out.stFilters = [filter("toolTypes", "Types", ["Service connecté", "Commande", "Navigateur", "Script Acrom"].map((n) => [n, n]), live.types, (v) => (live.types = v)), ...out.stFilters];
+          out.stFilters = [filter("toolTypes", "Types", ["Service connecté", "Commande", "Navigateur", "Script ADÈS"].map((n) => [n, n]), live.types, (v) => (live.types = v)), ...out.stFilters];
         }
         out.storeCards = vals.storeCards.filter((c: any) => (view === "catalog" || (tab === "tools" ? live.connections.some((x) => x.tool === c.name) : c.mine)) && keep(c.cat) && typeOk(c)).map((c: any) => {
           if (tab === "tools") {
             const link = live.connections.find((x) => x.tool === c.name);
             const [category, kind] = String(c.sub).split(" · ");
-            const free = kind === "Navigateur" || kind === "Script Acrom"; // aucun accès à fournir
+            const free = kind === "Navigateur" || kind === "Script ADÈS"; // aucun accès à fournir
             const done = link ? (link.method === "none" ? "Dans mes outils" : `Connecté · ${({ mcp: "MCP", api: "clé API", token: "jeton" } as any)[link.method]}`) : "";
             return { ...c, sub: category, hasBtn: !link, menuOpen: false, menu: [], label: free ? "Ajouter" : "Connecter", bg: "#7B6EF6", fg: "#0B0A12", ring: "none",
               badges: [kind, done].filter(Boolean).join(" · "), hasBadges: true,
@@ -211,6 +211,11 @@ export function useLive(logic: any) {
         pick: (e: any) => assignLevel(level, e.target.value) }));
       out.stNone = !live.loading && !live.families.length;
     }
+    out.stSideCats = false;
+    // « Mes… » encore vide : rien à chercher, on renvoie au catalogue.
+    const mineView = (tab === "models" ? live.view : live.sub[tab]) === "mine";
+    if (mineView && !logic.state.storeQ) out.stEmpty = "Rien ici pour le moment. Regarde le Catalogue.";
+    out.stSide = logic.stSideOf(out);
     return ws.patch(out);
   }
   return { live, patch, loadModels, loadVault, loadStore, ws };
