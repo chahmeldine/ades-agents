@@ -352,3 +352,17 @@ fn git_du_space_relie_envoie_et_n_ecrase_rien() {
     assert!(crate::git::repo_name("github", "../../etc").is_err());
     let _ = std::fs::remove_dir_all(&base);
 }
+
+#[test]
+fn one_lit_les_pieces_jointes_puis_les_efface() {
+    use base64::Engine;
+    let piece = |name: &str, data: &[u8]| crate::one::Piece { name: name.into(), data: base64::engine::general_purpose::STANDARD.encode(data) };
+    let files = crate::one::attached(&[piece("../../notes.txt", b"Budget : 5000 euros"), piece("logo.png", b"\x89PNG")]).unwrap();
+    assert!(files.text.contains("Budget : 5000 euros") && files.text.contains("[Image jointe : logo.png]"));
+    assert_eq!(files.images.len(), 1);
+    let image = std::path::PathBuf::from(&files.images[0]);
+    assert!(image.ends_with("1.png") && image.exists());
+    drop(files);
+    assert!(!image.exists());
+    assert!(crate::one::attached(&[piece("gros.bin", &vec![1; 8_000_001])]).is_err());
+}

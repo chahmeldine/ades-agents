@@ -142,13 +142,17 @@ export function useImporter(logic: any) {
     state.busy = "";
   }
 
+  // Les fichiers joints pendant cette session, que ONE lit avec le message.
+  const attached = async (items: string[] = []) => (await Promise.all(items.map((name) => logic.pieces?.[name]))).filter(Boolean).slice(-5);
+
   // ONE discute pour de vrai, puis conçoit le projet entier.
   async function talk(text: string) {
     add([me(text)]);
     state.busy = "chat";
     try {
       const msgs = (logic.state.draft?.msgs || []).map((m: any) => ({ me: !!m.me, text: m.text }));
-      add([one((await call("/api/ui/one", { messages: msgs, ...currentModel() })).reply)]);
+      const files = await attached(logic.state.draft?.items);
+      add([one((await call("/api/ui/one", { messages: msgs, files, ...currentModel() })).reply)]);
     } catch (e: any) { add([one(`Je n'arrive pas à répondre : ${e.message}`)]); }
     state.busy = "";
   }
@@ -159,7 +163,7 @@ export function useImporter(logic: any) {
     try {
       const id = `p${Date.now().toString(36)}`;
       const conversation = draft.msgs.map((m: any) => `${m.me ? "Personne" : "ONE"} : ${m.text}`);
-      const r = await call("/api/ui/create", { id, name, conversation, ...currentModel() });
+      const r = await call("/api/ui/create", { id, name, conversation, files: await attached(draft.items), ...currentModel() });
       const names = { coding: "Application web", graphic: "Design", knowledge: "Knowledge" };
       const entry = {
         id, name: r.name, blurb: r.blurb, spaces: ["coding", "graphic", "knowledge"], origin: draft.msgs.filter((m: any) => m.me).map((m: any) => m.text), files: [],
