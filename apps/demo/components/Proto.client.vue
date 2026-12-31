@@ -40,7 +40,16 @@ useHead({ style: [{ innerHTML: css + "\n#wgrid:active iframe { pointer-events: n
   + "\ndiv:has(> #wgrid .design) > div:first-child { display: none !important }"
   + "\n#wgrid:has(.design) { padding: 0 !important }"
   + "\n#wgrid:has(.design) > section { border: 0 !important; border-radius: 0 !important }"
-  + "\n#wgrid > section:has(.design) > div:first-child { display: none !important }" }] });
+  + "\n#wgrid > section:has(.design) > div:first-child { display: none !important }"
+  // Téléphone (ADÈS Connect) : le menu puis le contenu occupent chacun l'écran et se font glisser ; le chat passe sous la page.
+  + "\n@media (max-width: 760px) {"
+  + " #__nuxt > div > div { overflow-x: auto; scroll-snap-type: x mandatory }"
+  + " #__nuxt > div > div > nav { position: sticky; left: 0; z-index: 5 }"
+  + " aside.panneau, #__nuxt > div > div > main { flex: 0 0 calc(100vw - 60px) !important; width: calc(100vw - 60px) !important; min-width: 0; scroll-snap-align: end }"
+  + " #__nuxt main > div:has(> aside[aria-label^='Chat']) { flex-direction: column !important; overflow-y: auto }"
+  + " #__nuxt main > div:has(> aside[aria-label^='Chat']) > div:first-child { flex: 0 0 auto !important; width: 100% !important; min-height: 75vh }"
+  + " #__nuxt main > div > aside[aria-label^='Chat'] { flex: 0 0 70vh !important; width: 100% !important }"
+  + " }" }] });
 // Un message d'information s'efface tout seul : il ne doit rien cacher.
 let hide: ReturnType<typeof setTimeout>;
 watch(() => logic.state.toast, (t) => { clearTimeout(hide); if (t) hide = setTimeout(() => logic.setState({ toast: "" }), 2500); });
