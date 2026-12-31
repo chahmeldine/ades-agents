@@ -612,6 +612,23 @@ async fn post_brief(State(app): State<Shared>, Payload(d): Payload<BriefIn>) -> 
 }
 
 #[derive(Deserialize)]
+struct MailIn {
+    project: String,
+    space: String,
+    #[serde(default)]
+    path: String,
+}
+
+async fn post_mail_sync(State(app): State<Shared>, Payload(d): Payload<MailIn>) -> Result<Json<Value>> {
+    Ok(Json(work(move || app.mail_sync(&d.project, &d.space)).await?))
+}
+
+async fn post_mail_send(State(app): State<Shared>, Payload(d): Payload<MailIn>) -> Result<Json<Value>> {
+    bounded(&d.path, 500)?;
+    Ok(Json(work(move || app.mail_send(&d.project, &d.space, &d.path)).await?))
+}
+
+#[derive(Deserialize)]
 struct ScanIn {
     path: String,
 }
@@ -1542,6 +1559,8 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/move", post(rename))
         .route("/api/ui/trash", post(trash))
         .route("/api/ui/upload", post(upload))
+        .route("/api/ui/mail/sync", post(post_mail_sync))
+        .route("/api/ui/mail/send", post(post_mail_send))
         .route("/api/ui/chat", get(chat).post(post_chat))
         .route("/api/vault", get(get_vault).post(post_vault))
         .route("/api/vault/infisical", get(get_infisical).post(post_infisical))

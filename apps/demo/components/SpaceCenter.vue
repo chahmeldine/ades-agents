@@ -127,17 +127,49 @@ const NEW = computed(() => knowledge.value
   ? [["+ Page Markdown", () => create("nouvelle-page.md", { content: "# Nouvelle page\n" })]] as const
   : coding.value
   ? [["+ Fichier", () => create("index.html", { content: "<!doctype html>\n<html lang=\"fr\">\n<body>\n  <h1>Bonjour</h1>\n</body>\n</html>\n" })]] as const
+  : ws.type === "Communication"
+  ? [["+ Brouillon", newDraft]] as const
   : ws.type === "Custom"
   ? [["+ Page web", () => create("index.html", { content: "<!doctype html>\n<html lang=\"fr\">\n<body>\n  <h1>Bonjour</h1>\n</body>\n</html>\n" })]] as const
   // Un Space de médias reçoit des fichiers : on n'y crée pas de document de bureau.
   : ["3D", "Movie", "Audio"].includes(ws.type) ? [] as const
   : [["+ Document Word", () => create("document.docx", { html: "<h1>Nouveau document</h1><p></p>" }, "docx")], ["+ Tableur Excel", () => create("tableau.xlsx", { sheets: [{ name: "Feuille 1", rows: [] }] }, "table")]] as const);
+// La boîte mail : les messages arrivent en fichiers ; seul ce clic envoie un brouillon.
+const mail = computed(() => ws.type === "Communication");
+const draftOpen = computed(() => mail.value && !!ws.open && ws.open.startsWith("Brouillons/") && ws.open.endsWith(".md"));
+const posting = ref(false), mailNote = ref("");
+async function post(action: "sync" | "send") {
+  if (action === "send" && !window.confirm(`Envoyer ${ws.open.split("/").pop()} maintenant ?`)) return;
+  posting.value = true;
+  mailNote.value = action === "sync" ? "Relève en cours…" : "Envoi en cours…";
+  try {
+    await flush();
+    const r = await $fetch<any>(`/api/ui/mail/${action}`, { method: "POST", body: { project: ws.project, space: ws.space, path: ws.open || "" } });
+    await ws.refresh();
+    mailNote.value = action === "send" ? "Envoyé." : r.added.length ? `${r.added.length} nouveau(x) message(s).` : "Aucun nouveau message.";
+    if (action === "send") ws.openFile(r.sent);
+  } catch (e: any) {
+    mailNote.value = e?.data?.message || "La boîte mail ne répond pas.";
+  } finally {
+    posting.value = false;
+  }
+}
+async function newDraft() {
+  const r = await ws.post("write", { path: "Brouillons/message.md", content: "À : \nObjet : \n\n", fresh: true });
+  if (r) ws.openFile(r.path);
+}
 const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = await ws.upload(files); if (added[0]) ws.openFile(added[0]); });
 
 </script>
 <template>
   <div class="editor">
     <GitBar v-if="coding" :ws="ws" />
+    <div v-if="mail" class="mailbar">
+      <button type="button" class="act" :disabled="posting" @click="post('sync')">Relever la boîte</button>
+      <button type="button" class="act" @click="newDraft">+ Brouillon</button>
+      <span role="status">{{ mailNote }}</span>
+      <button v-if="draftOpen" type="button" class="act main" :disabled="posting" @click="post('send')">Envoyer</button>
+    </div>
         <div v-if="!ws.open" class="empty">
           <template v-if="graphic"><p>Ouverture du plan de travail…</p></template>
           <template v-else>
@@ -170,6 +202,8 @@ const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = 
   </div>
 </template>
 <style scoped>
+.mailbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; }
+.mailbar span { flex: 1; min-width: 0; font-size: 13px; color: #9B98B8; }
 .editor { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; background: #0B0A12; }
 .foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 3px 26px 3px 10px; font-size: 11.5px; color: #8C89A8; } .foot a { color: #A79EFA; text-decoration: none; }
 .act { border: 0; border-radius: 9px; background: #1C1A2E; color: #E8E6F5; padding: 7px 13px; cursor: pointer; font-size: 13px; text-decoration: none; margin-bottom: 4px; } .act.main { background: #7B6EF6; color: #0B0A12; font-weight: 600; }

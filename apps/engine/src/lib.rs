@@ -16,6 +16,7 @@ mod ingest;
 mod knowledge;
 mod llm;
 mod lookout;
+mod mail;
 mod memory;
 mod one;
 mod office;
