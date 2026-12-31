@@ -811,3 +811,22 @@ fn un_classeur_garde_ses_formules() {
     let formulas: Vec<String> = book.worksheet_formula("Comptes").unwrap().cells().map(|c| c.2.clone()).filter(|f| !f.is_empty()).collect();
     assert_eq!(formulas, ["SUM(A1:B1)", "SUM(A1,B1)"], "seules les formules sûres sont des formules");
 }
+
+/// Un PowerPoint se lit diapositive par diapositive, par la personne comme par les agents.
+#[test]
+fn les_diapositives_d_un_powerpoint() {
+    use std::io::Write;
+    let d = temp("pptx");
+    let file = d.join("p.pptx");
+    let mut zip = zip::ZipWriter::new(fs::File::create(&file).unwrap());
+    let options = zip::write::SimpleFileOptions::default();
+    for (n, text) in [(1, "Lancement &amp; suite"), (2, "Budget")] {
+        zip.start_file(format!("ppt/slides/slide{n}.xml"), options).unwrap();
+        write!(zip, "<p:sld><a:p><a:r><a:t>{text}</a:t></a:r></a:p></p:sld>").unwrap();
+    }
+    zip.finish().unwrap();
+    let slides = crate::office::slides(&file).unwrap();
+    assert_eq!(slides.len(), 2);
+    assert_eq!(slides[0]["lines"][0], "Lancement & suite");
+    assert!(crate::office::extract(&file).unwrap().contains("## Diapositive 2\nBudget"));
+}

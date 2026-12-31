@@ -14,6 +14,7 @@ const DesignCanvas = defineAsyncComponent(() => import("./editors/DesignCanvas.v
 const AudioEditor = defineAsyncComponent(() => import("./editors/AudioEditor.vue"));
 const ModelView = defineAsyncComponent(() => import("./editors/ModelView.vue"));
 const PdfView = defineAsyncComponent(() => import("./editors/PdfView.vue"));
+const SlidesView = defineAsyncComponent(() => import("./editors/SlidesView.vue"));
 const props = defineProps<{ ws: any; mode: string }>();
 const ws = props.ws;
 const coding = computed(() => props.mode === "ide"), graphic = computed(() => props.mode === "design");
@@ -21,7 +22,7 @@ const knowledge = computed(() => ws.type === "Knowledge");
 
 const PICTURES = ["png", "jpg", "jpeg", "gif", "webp", "svg"];
 // Ces fichiers ne sont pas du texte : on les propose au téléchargement au lieu d'afficher des caractères illisibles.
-const BINARY = ["zip", "gz", "tgz", "tar", "7z", "rar", "pptx", "ppt", "doc", "xls", "odt", "ods", "exe", "dll", "so", "bin", "dmg", "apk", "msi", "iso", "sqlite", "db", "woff", "woff2", "ttf", "otf", "psd", "ai", "blend", "fbx", "mkv", "avi", "heic", "tiff", "parquet"];
+const BINARY = ["zip", "gz", "tgz", "tar", "7z", "rar", "ppt", "doc", "xls", "odt", "ods", "exe", "dll", "so", "bin", "dmg", "apk", "msi", "iso", "sqlite", "db", "woff", "woff2", "ttf", "otf", "psd", "ai", "blend", "fbx", "mkv", "avi", "heic", "tiff", "parquet"];
 const kindOf = (p: string) => {
   const x = extOf(p);
   if (isCanvas(p)) return "canvas";
@@ -32,6 +33,7 @@ const kindOf = (p: string) => {
   if (["mp4", "webm", "mov", "m4v"].includes(x)) return "video";
   if (["obj", "stl", "glb", "gltf"].includes(x) && !coding.value) return "model";
   if (x === "docx") return "docx";
+  if (x === "pptx") return "slides";
   if (!coding.value && (x === "xlsx" || x === "csv")) return "table";
   if (x === "xlsx") return "table";
   if (!coding.value && x === "md") return "doc";
@@ -148,6 +150,7 @@ const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = 
         </div>
         <div v-else-if="kind === 'image'" class="view"><img :src="ws.raw(ws.open)" :alt="ws.open" /></div>
         <PdfView v-else-if="kind === 'pdf'" :key="ws.open" :ws="ws" :path="ws.open" />
+        <SlidesView v-else-if="kind === 'slides'" :key="ws.open" :ws="ws" :path="ws.open" />
         <AudioEditor v-else-if="kind === 'audio'" :key="ws.open" :ws="ws" :path="ws.open" />
         <div v-else-if="kind === 'video'" class="view"><video :key="ws.open" :src="ws.raw(ws.open)" controls></video></div>
         <ModelView v-else-if="kind === 'model'" :key="ws.open" :ws="ws" :path="ws.open" />

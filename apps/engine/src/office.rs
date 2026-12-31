@@ -395,12 +395,54 @@ pub fn write_docx(files: &Files, folder: &Path, p: &str, html: &str) -> Result<(
 }
 
 /// Texte lisible par un agent, y compris PDF, Word et Excel.
+/// Les diapositives d'un PowerPoint, dans l'ordre : leurs paragraphes et leurs images.
+pub fn slides(full: &Path) -> Result<Vec<Value>> {
+    let mut archive = zip::ZipArchive::new(fs::File::open(full)?).map_err(|e| broken("Présentation", e))?;
+    let mut read = |name: &str| -> Option<Vec<u8>> {
+        let entry = archive.by_name(name).ok()?;
+        let mut data = Vec::new();
+        std::io::Read::read_to_end(&mut std::io::Read::take(entry, 5_000_000), &mut data).ok()?;
+        Some(data)
+    };
+    let paragraph = Regex::new(r"(?s)<a:p[ >].*?</a:p>").expect("expression fixe");
+    let run = Regex::new(r"(?s)<a:t>(.*?)</a:t>").expect("expression fixe");
+    let image = Regex::new(r#"Target="\.\./media/([^"/]+\.(?i:png|jpe?g|gif))""#).expect("expression fixe");
+    let entities = |s: &str| s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&");
+    let (mut out, mut weight) = (Vec::new(), 0usize);
+    for n in 1..=300 {
+        let Some(xml) = read(&format!("ppt/slides/slide{n}.xml")) else { break };
+        let xml = String::from_utf8_lossy(&xml).into_owned();
+        let lines: Vec<String> = paragraph.find_iter(&xml).map(|p| entities(&run.captures_iter(p.as_str()).map(|c| c[1].to_string()).collect::<String>())).filter(|l| !l.trim().is_empty()).collect();
+        let links = read(&format!("ppt/slides/_rels/slide{n}.xml.rels")).map(|r| String::from_utf8_lossy(&r).into_owned()).unwrap_or_default();
+        let mut images = Vec::new();
+        for found in image.captures_iter(&links) {
+            let Some(data) = read(&format!("ppt/media/{}", &found[1])) else { continue };
+            weight += data.len();
+            if weight > 12_000_000 {
+                break;
+            }
+            let kind = match found[1].rsplit('.').next().unwrap_or_default().to_lowercase().as_str() {
+                "png" => "png",
+                "gif" => "gif",
+                _ => "jpeg",
+            };
+            images.push(format!("data:image/{kind};base64,{}", base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &data)));
+        }
+        out.push(json!({ "lines": lines, "images": images }));
+    }
+    if out.is_empty() {
+        return Err(refused("Aucune diapositive lisible dans ce fichier"));
+    }
+    Ok(out)
+}
+
 pub fn extract(full: &Path) -> Result<String> {
     let ext = full.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     Ok(match ext.as_str() {
         // La bibliothèque PDF peut paniquer sur un fichier abîmé : on le dit, sans s'arrêter.
         "pdf" => std::panic::catch_unwind(|| pdf_extract::extract_text(full)).ok().and_then(std::result::Result::ok).ok_or_else(|| refused("PDF illisible"))?,
         "docx" => docx(full)?.1,
+        "pptx" => slides(full)?.iter().enumerate().map(|(i, s)| format!("## Diapositive {}\n{}", i + 1, s["lines"].as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>().join("\n"))).collect::<Vec<_>>().join("\n\n"),
         "xlsx" => read_table(full)?.iter().map(|s| {
             let rows = s["rows"].as_array().into_iter().flatten().map(|r| r.as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>().join(" | ")).collect::<Vec<_>>().join("\n");
             format!("## {}\n{rows}", s["name"].as_str().unwrap_or_default())

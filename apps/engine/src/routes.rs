@@ -1151,6 +1151,11 @@ async fn docx_html(State(app): State<Shared>, Query(q): Query<InSpace>) -> Resul
     work(move || Ok(Json(json!({ "html": crate::office::docx_html(&full)? })))).await
 }
 
+async fn get_slides(State(app): State<Shared>, Query(q): Query<InSpace>) -> Result<Json<Value>> {
+    let full = app.full(&q)?;
+    work(move || Ok(Json(json!({ "slides": crate::office::slides(&full)? })))).await
+}
+
 async fn get_table(State(app): State<Shared>, Query(q): Query<InSpace>) -> Result<Json<Value>> {
     let full = app.full(&q)?;
     if !full.exists() {
@@ -1569,6 +1574,7 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/rendered", get(rendered))
         .route("/api/ui/asset", get(asset))
         .route("/api/ui/html", get(docx_html))
+        .route("/api/ui/slides", get(get_slides))
         .route("/api/ui/table", get(get_table).post(post_table).layer(axum::extract::DefaultBodyLimit::max(20_000_000)))
         .route("/api/ui/docx", post(post_docx).layer(axum::extract::DefaultBodyLimit::max(6_000_000)))
         .route("/api/ui/term", get(get_term).post(post_term))
