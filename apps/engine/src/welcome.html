@@ -105,26 +105,30 @@ const clamp = (t) => Math.min(Math.max(t, 0), 1), ease = (t) => 1 - Math.pow(1 -
 const place = () => ctx.setTransform(SIZE, 0, 0, SIZE, 360 - 50 * SIZE, 360 - 50 * SIZE)
 // Les trois hexagones du logo (bord puis trou) et le chemin de leur cube.
 const CUBES = [
-  { at: [50, 15.7], from: [50, -62], spin: [2.6, -3.4], wait: 0, edge: [[50, 0], [64.3, 8.7], [64.3, 22.5], [50, 31.2], [35.5, 22.5], [35.5, 8.7]], hole: [[50, 6.3], [58.6, 11.6], [58.6, 21.5], [50, 26.7], [41.3, 21.5], [41.3, 11.6]] },
-  { at: [14.3, 83.4], from: [-62, 128], spin: [-3.2, 2.4], wait: .18, edge: [[14, 67.3], [28.7, 75.5], [28.4, 91.3], [14, 99.6], [0, 91.2], [0, 75.5]], hole: [[14.2, 73.1], [23, 78.5], [23, 88.2], [14.4, 93.6], [5.7, 88.2], [5.7, 78.5]] },
-  { at: [85.5, 83.4], from: [162, 128], spin: [3, 3.2], wait: .36, edge: [[85.8, 67.3], [99.8, 75.5], [99.8, 91.2], [85.8, 99.6], [71.1, 91], [71.1, 75.5]], hole: [[85.3, 73.1], [94.1, 78.5], [94.1, 88.2], [85.5, 93.6], [76.8, 88.2], [76.8, 78.5]] },
+  { at: [50, 15.7], spin: [2.6, -3.4], wait: 0, edge: [[50, 0], [64.3, 8.7], [64.3, 22.5], [50, 31.2], [35.5, 22.5], [35.5, 8.7]], hole: [[50, 6.3], [58.6, 11.6], [58.6, 21.5], [50, 26.7], [41.3, 21.5], [41.3, 11.6]] },
+  { at: [14.3, 83.4], spin: [-3.2, 2.4], wait: .06, edge: [[14, 67.3], [28.7, 75.5], [28.4, 91.3], [14, 99.6], [0, 91.2], [0, 75.5]], hole: [[14.2, 73.1], [23, 78.5], [23, 88.2], [14.4, 93.6], [5.7, 88.2], [5.7, 78.5]] },
+  { at: [85.5, 83.4], spin: [3, 3.2], wait: .12, edge: [[85.8, 67.3], [99.8, 75.5], [99.8, 91.2], [85.8, 99.6], [71.1, 91], [71.1, 75.5]], hole: [[85.3, 73.1], [94.1, 78.5], [94.1, 88.2], [85.5, 93.6], [76.8, 88.2], [76.8, 78.5]] },
 ]
-// Les cinq traits du logo, et les cubes d'où chacun pousse.
-const SPOKES = [
-  [[[46.6, 29.4], [53.2, 29.4], [52.9, 48.4], [50, 53.2], [47, 48.4]], [0]],
-  [[[47, 48.4], [50, 53.2], [20.8, 70.7], [21.2, 64.1]], [1]],
-  [[[52.9, 48.4], [78.6, 64.1], [79, 70.7], [50, 53.2]], [2]],
-]
-const SIDES = [
-  [[[35.5, 22.5], [39.8, 26.9], [21.2, 64.1], [20.8, 70.7], [13.3, 67.4]], [0, 1]],
-  [[[64.3, 22.5], [86.6, 67.4], [79, 70.7], [78.6, 64.1], [60, 26.9]], [0, 2]],
+// Les traits du logo : [départ, arrivée]. Chaque point suit son cube (0, 1, 2) ou reste au centre (3).
+const LINKS = [
+  [[[35.5, 22.5, 0], [37.6, 24.7, 0], [39.8, 26.9, 0]], [[13.3, 67.4, 1], [20.8, 70.7, 1], [21.2, 64.1, 1]]],
+  [[[64.3, 22.5, 0], [62.1, 24.7, 0], [60, 26.9, 0]], [[86.6, 67.4, 2], [79, 70.7, 2], [78.6, 64.1, 2]]],
+  [[[46.6, 29.4, 0], [49.9, 29.4, 0], [53.2, 29.4, 0]], [[47, 48.4, 3], [50, 53.2, 3], [52.9, 48.4, 3]]],
+  [[[20.8, 70.7, 1], [21.2, 64.1, 1]], [[50, 53.2, 3], [47, 48.4, 3]]],
+  [[[79, 70.7, 2], [78.6, 64.1, 2]], [[50, 53.2, 3], [52.9, 48.4, 3]]],
 ]
 const trace = (points) => { points.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.closePath() }
-function grow([points, from], k, reach) {
+const inOut = (t) => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2 }
+// Arrive un peu trop loin puis revient : c'est ce qui donne le ressort.
+const spring = (t) => { t = clamp(t) - 1; return 1 + 2.7 * t * t * t + 1.7 * t * t }
+// Écart entre chaque cube et sa place : il approche, marque un temps pendant que les traits partent, puis se resserre.
+const apart = (t) => (t < .55 ? mix(1.1, .3, ease(t / .55)) : .3 * (1 - spring((t - .85) / .5)))
+function link([from, to], k, s) {
   if (k <= 0) return
-  ctx.save(); ctx.beginPath()
-  from.forEach((i) => { ctx.moveTo(...CUBES[i].at); ctx.arc(...CUBES[i].at, mix(14, reach, k), 0, 6.283) })
-  ctx.clip(); ctx.beginPath(); trace(points); ctx.fillStyle = VIOLET; ctx.fill(); ctx.restore()
+  const moved = ([x, y, c]) => (c === 3 ? [x, y] : [x + (CUBES[c].at[0] - 50) * s, y + (CUBES[c].at[1] - 58) * s])
+  const a = from.map(moved), b = to.map(moved).map((p, i) => [mix(a[i][0], p[0], k), mix(a[i][1], p[1], k)])
+  ctx.beginPath(); trace([...a, ...b.reverse()]); ctx.fillStyle = VIOLET; ctx.fill()
+  ctx.strokeStyle = VIOLET; ctx.lineWidth = .15; ctx.stroke()
 }
 const CORNERS = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1])
 const EDGES = CORNERS.flatMap((a, i) => CORNERS.map((b, j) => [i, j]).filter(([x, y]) => x < y && [1, 2, 4].includes(x ^ y)))
@@ -145,26 +149,28 @@ function cube(x, y, ax, ay, fade) {
   ctx.globalAlpha = 1
 }
 // Le contour du cube s'épaissit vers l'intérieur jusqu'à devenir l'hexagone du logo.
-function frameOf(c, f) {
+function frameOf(c, f, dx, dy) {
   if (f <= 0) return
+  ctx.save(); ctx.translate(dx, dy)
   ctx.beginPath(); trace(c.edge); trace(c.edge.map((p, i) => [mix(p[0], c.hole[i][0], f), mix(p[1], c.hole[i][1], f)]))
   ctx.fillStyle = VIOLET; ctx.fill('evenodd'); ctx.strokeStyle = VIOLET; ctx.lineWidth = .9 * (1 - f); if (f < 1) ctx.stroke()
+  ctx.restore()
 }
 let start = performance.now(), running = false
 function frame(now) {
-  const t = calm ? 10 : (now - start) / 1000, form = clamp((t - 3.1) / .8), f = form * form * (3 - 2 * form)
+  const t = calm ? 10 : (now - start) / 1000, f = inOut((t - 1.2) / .4)
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 720, 720); place()
-  running = t < 3.9
-  if (running) {
-    SPOKES.forEach((s) => grow(s, ease((t - 1.7) / .8), 52))
-    SIDES.forEach((s) => grow(s, clamp((t - 2.35) / .7), 45))
-    for (const c of CUBES) {
-      const k = ease((t - c.wait) / 1.45)
-      if (t > c.wait) cube(mix(c.from[0], c.at[0], k), mix(c.from[1], c.at[1], k), c.spin[0] * (1 - k), c.spin[1] * (1 - k), f)
-      frameOf(c, f)
-    }
-    requestAnimationFrame(frame)
-  } else { ctx.fillStyle = VIOLET; ctx.fill(shape, 'evenodd') }
+  running = t < 1.65
+  if (!running) { ctx.fillStyle = VIOLET; ctx.fill(shape, 'evenodd'); return }
+  const s = apart(t)
+  LINKS.forEach((l, i) => link(l, inOut((t - .4 - (i < 2 ? .08 : 0)) / .42), s))
+  for (const c of CUBES) {
+    const k = ease((t - c.wait) / .65), dx = (c.at[0] - 50) * s, dy = (c.at[1] - 58) * s
+    ctx.save(); ctx.globalAlpha = 1
+    if (t > c.wait) cube(c.at[0] + dx, c.at[1] + dy, c.spin[0] * (1 - k), c.spin[1] * (1 - k), f)
+    ctx.restore(); frameOf(c, f, dx, dy)
+  }
+  requestAnimationFrame(frame)
 }
 function play() { start = performance.now(); if (!running) { running = true; requestAnimationFrame(frame) } }
 canvas.onclick = play
@@ -299,6 +305,6 @@ const enter = () => (location.href = '/')
 render()
 // Première fois : le logo se construit, puis la bienvenue. Depuis les réglages : directement la liste des IA.
 load().catch(() => {}).then(() => {
-  if (data.allowed) { start -= 10000; go(2) } else setTimeout(() => go(1), calm ? 0 : 4100)
+  if (data.allowed) { start -= 10000; go(2) } else setTimeout(() => go(1), calm ? 0 : 1800)
 })
 </script>
