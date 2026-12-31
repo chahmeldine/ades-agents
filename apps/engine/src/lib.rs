@@ -74,6 +74,8 @@ pub struct App {
     db: db::Db,
     /// Les discussions où un agent travaille.
     busy: Mutex<HashSet<String>>,
+    /// Où en est chaque workflow lancé.
+    flows: Mutex<std::collections::HashMap<String, serde_json::Value>>,
     vault: Mutex<Option<Arc<vault::Vault>>>,
     store_cache: Mutex<store::Cache>,
     skills_cache: Mutex<skills::Catalogue>,
@@ -90,7 +92,7 @@ pub struct App {
 impl App {
     pub fn new(data: PathBuf, workspace: PathBuf, path: OsString) -> io::Result<App> {
         let db = db::Db::open(&data).map_err(|e| io::Error::other(format!("base de données : {e:?}")))?;
-        Ok(App { data, workspace, path, db, busy: Mutex::default(), vault: Mutex::default(), store_cache: Mutex::default(), skills_cache: Mutex::default(), key: None, previews: Mutex::default(), port: Default::default(), link: Mutex::default() })
+        Ok(App { data, workspace, path, db, busy: Mutex::default(), flows: Mutex::default(), vault: Mutex::default(), store_cache: Mutex::default(), skills_cache: Mutex::default(), key: None, previews: Mutex::default(), port: Default::default(), link: Mutex::default() })
     }
 }
 

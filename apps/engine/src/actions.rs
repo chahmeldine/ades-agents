@@ -199,10 +199,11 @@ impl App {
             }));
         }
 
-        let (p, s) = (project, space);
+        let (p, s, flow_mission) = (project, space, mission);
         tools.push(Tool::new("run_workflow", "Exécute un workflow (nom.flow.json) du Space et rend le résultat de chaque nœud.", &[("path", "texte")], move |a| {
-            let result = self.run_flow(&p, &s, &arg(a, "path")).map_err(said)?;
-            for output in result["outputs"].as_object().into_iter().flatten().filter_map(|(_, v)| v.as_str()) {
+            let run = crate::flow::Run { by: crate::flow::By::Agent(&flow_mission), app: None };
+            let result = self.run_flow(&p, &s, &arg(a, "path"), &run, &mut |_, _, _| ()).map_err(said)?;
+            for output in result["outputs"].as_object().into_iter().flatten().flat_map(|(_, v)| v.as_array().into_iter().flatten().filter_map(Value::as_str)) {
                 if files::inside(&folder, output).is_ok_and(|f| f.is_file()) {
                     mark(&mut written.borrow_mut(), output, "line", None);
                 }

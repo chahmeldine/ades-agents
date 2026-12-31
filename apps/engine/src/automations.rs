@@ -51,8 +51,13 @@ impl App {
             return Err(refused("Choisis quand, et écris ce qu'il faut faire."));
         }
         let id = uid();
+        // Un workflow répété est figé tel qu'il est approuvé : s'il change, la répétition s'arrête.
+        let specs = match rule.instruction.trim().strip_prefix("workflow:") {
+            Some(path) if rule.trigger == "every" => self.flow_print(&rule.project, &rule.space, path)?,
+            _ => rule.specs.clone(),
+        };
         self.db.run("insert into automations(id,project,project_name,space,space_name,space_type,specs,trigger,filter,minutes,instruction,enabled,last_run) values(?,?,?,?,?,?,?,?,?,?,?,1,?)",
-            rusqlite::params![id, rule.project, rule.project_name, rule.space, rule.space_name, rule.space_type, rule.specs, rule.trigger, rule.filter, rule.minutes, rule.instruction.trim(), now()])?;
+            rusqlite::params![id, rule.project, rule.project_name, rule.space, rule.space_name, rule.space_type, specs, rule.trigger, rule.filter, rule.minutes, rule.instruction.trim(), now()])?;
         // Les messages déjà là ne déclenchent rien.
         for path in inbox(self, &rule.project, &rule.space) {
             self.db.run("insert or ignore into automation_seen values(?,?)", [&id, &path])?;
@@ -88,6 +93,16 @@ pub(crate) fn tick(app: &Arc<App>) -> Result<()> {
     for r in app.db.all("select * from automations where enabled=1", [])? {
         let (id, project, space) = (text(&r, "id").to_string(), text(&r, "project").to_string(), text(&r, "space").to_string());
         let due = now() - int(&r, "last_run") >= int(&r, "minutes") * 60;
+        if let Some(path) = text(&r, "instruction").strip_prefix("workflow:").filter(|_| text(&r, "trigger") == "every") {
+            if due {
+                if app.flow_print(&project, &space, path).ok().as_deref() != Some(text(&r, "specs")) {
+                    app.db.run("update automations set enabled=0 where id=?", [&id])?;
+                } else if crate::flow::start(app, &project, &space, path, serde_json::from_str(text(&r, "filter")).unwrap_or_default(), true).is_ok() {
+                    app.db.run("update automations set last_run=? where id=?", rusqlite::params![now(), id])?;
+                }
+            }
+            continue;
+        }
         if text(&r, "trigger") == "every" {
             if due && launch(app, &r, Vec::new()).is_ok() {
                 app.db.run("update automations set last_run=? where id=?", rusqlite::params![now(), id])?;

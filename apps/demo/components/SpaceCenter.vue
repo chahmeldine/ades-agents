@@ -127,6 +127,7 @@ async function followLink(title: string) {
   const hit = g?.nodes.find((n: any) => [norm(n.title), norm(n.path.replace(/\.md$/i, "")), norm(n.path.slice(n.path.lastIndexOf("/") + 1).replace(/\.md$/i, ""))].includes(norm(title)));
   if (hit) ws.openFile(hit.path); else await makeNote(title);
 }
+const workflow = () => create("workflow.flow.json", { content: JSON.stringify({ nodes: [{ id: "texte-1", type: "texte", x: 40, y: 60, text: "" }, { id: "ia-1", type: "ia", x: 340, y: 60, text: "" }], links: [["texte-1", "ia-1"]] }, null, 2) });
 const NEW = computed(() => knowledge.value
   ? [["+ Page Markdown", () => create("nouvelle-page.md", { content: "# Nouvelle page\n" })]] as const
   : coding.value
@@ -135,14 +136,14 @@ const NEW = computed(() => knowledge.value
   ? [] as const
   : ws.type === "Custom"
   ? [["+ Page web", () => create("index.html", { content: "<!doctype html>\n<html lang=\"fr\">\n<body>\n  <h1>Bonjour</h1>\n</body>\n</html>\n" })]] as const
-  : ws.type === "Image" || ws.type === "Movie"
-  ? [["+ Workflow", () => create("workflow.flow.json", { content: '{"nodes":[{"id":"texte-1","type":"texte","x":40,"y":40,"text":""},{"id":"image-1","type":"image","x":340,"y":40,"size":"1024x1024"}],"links":[["texte-1","image-1"]]}' })]] as const
   // Un Space de médias reçoit des fichiers : on n'y crée pas de document de bureau.
   : ["3D", "Movie", "Audio"].includes(ws.type) ? [] as const
   : [["+ Document Word", () => create("document.docx", { html: "<h1>Nouveau document</h1><p></p>" }, "docx")], ["+ Tableur Excel", () => create("tableau.xlsx", { sheets: [{ name: "Feuille 1", rows: [] }] }, "table")]] as const);
 // La messagerie occupe le Space Communication ; un fichier qui n'est pas un message s'ouvre normalement.
 const mail = computed(() => ws.type === "Communication");
 const mailing = computed(() => mail.value && (!ws.open || /^(Reçus|Brouillons|Envoyés)\/.*\.md$/.test(ws.open)));
+// Un workflow se crée dans tout Space, sauf Knowledge.
+const MAKE = computed(() => (knowledge.value ? NEW.value : [...NEW.value, ["+ Workflow", workflow] as const]));
 const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = await ws.upload(files); if (added[0]) ws.openFile(added[0]); });
 
 </script>
@@ -155,7 +156,7 @@ const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = 
           <template v-else>
             <p>{{ ws.entries.some((e: any) => e.path !== 'SPACE.md') ? "Choisis un fichier à gauche." : coding ? "Importe le dossier de ton projet, ou crée un fichier." : ws.type === "Image" || ws.type === "Movie" ? "Importe une image ou une vidéo, ou crée un workflow." : "Importe tes documents (PDF, Word, Excel, CSV), ou crée-en un." }}</p>
             <div class="row">
-              <button v-for="[label, make] in NEW" :key="label" type="button" class="act" @click="make">{{ label }}</button>
+              <button v-for="[label, make] in MAKE" :key="label" type="button" class="act" @click="make">{{ label }}</button>
               <button type="button" class="act main" @click="importFiles">Importer des fichiers</button>
               <button v-if="coding" type="button" class="act main" @click="ws.pickFolder()">Importer un dossier</button>
             </div>

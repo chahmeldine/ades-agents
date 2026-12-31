@@ -668,9 +668,33 @@ async fn device_wait(State(app): State<Shared>, Payload(d): Payload<WaitIn>) -> 
     Ok(res)
 }
 
-async fn post_flow(State(app): State<Shared>, Payload(d): Payload<MailIn>) -> Result<Json<Value>> {
+#[derive(Deserialize)]
+struct FlowIn {
+    project: String,
+    space: String,
+    path: String,
+    #[serde(flatten)]
+    team: crate::flow::Team,
+}
+
+async fn post_flow(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<FlowIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
     bounded(&d.path, 500)?;
-    Ok(Json(work(move || app.run_flow(&d.project, &d.space, &d.path)).await?))
+    work(move || {
+        crate::flow::start(&app, &d.project, &d.space, &d.path, d.team, false)?;
+        Ok(Json(json!({ "ok": true })))
+    }).await
+}
+
+#[derive(Deserialize)]
+struct FlowQuery {
+    project: String,
+    space: String,
+    path: String,
+}
+
+async fn get_flow(State(app): State<Shared>, Query(q): Query<FlowQuery>) -> Json<Value> {
+    Json(app.flow_state(&q.project, &q.space, &q.path))
 }
 
 async fn post_montage(State(app): State<Shared>, Payload(d): Payload<MailIn>) -> Result<Json<Value>> {
@@ -1699,6 +1723,7 @@ pub fn routes() -> Router<Shared> {
         .route("/api/appareil/join", post(device_join))
         .route("/api/appareil/wait", post(device_wait))
         .route("/api/ui/flow/run", post(post_flow))
+        .route("/api/ui/flow/state", get(get_flow))
         .route("/api/ui/media/montage", post(post_montage))
         .route("/api/ui/media/cut", post(post_cut))
         .route("/api/ui/mail", get(get_mail))
