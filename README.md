@@ -112,7 +112,7 @@ Everything below works by hand and through the agents, on the same files.
 |---|---|
 | Office | Excel, CSV, Word; create PDF and PowerPoint; extract, remove, rotate and merge PDF pages; edit slide text in a copy |
 | Images | Compose visuals, retouch, generate (with your image API) |
-| Video and audio | Montage: cuts, order, titles, fades, music (needs [ffmpeg](https://ffmpeg.org) installed) |
+| Video and audio | Montage: cuts, order, titles, fades, music (ADÈS downloads ffmpeg by itself at first launch if the machine has none) |
 | Mail | Receive, read, write, reply, attach, send; automations on new mail or on a schedule |
 | Workflows | Node canvas with lists, a judge that sends work back, agents chained across Spaces, scheduled runs |
 | Coding | Files, terminal, Git branches; agents run commands |

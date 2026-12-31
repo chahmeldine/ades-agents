@@ -1368,6 +1368,17 @@ async fn post_make(State(app): State<Shared>, headers: HeaderMap, Payload(d): Pa
     }).await
 }
 
+/// Où en est l'installation de ce qu'il faut au montage.
+async fn get_ffmpeg() -> Json<Value> {
+    Json(crate::ffmpeg::status())
+}
+
+async fn post_ffmpeg(State(app): State<Shared>, headers: HeaderMap) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    crate::ffmpeg::prepare(&app.data);
+    Ok(Json(crate::ffmpeg::status()))
+}
+
 async fn get_slides(State(app): State<Shared>, Query(q): Query<InSpace>) -> Result<Json<Value>> {
     let full = app.full(&q)?;
     work(move || Ok(Json(json!({ "slides": crate::office::slides(&full)? })))).await
@@ -1765,6 +1776,7 @@ pub fn routes() -> Router<Shared> {
         .route("/api/appareil/wait", post(device_wait))
         .route("/api/ui/flow/run", post(post_flow))
         .route("/api/ui/flow/state", get(get_flow))
+        .route("/api/ui/ffmpeg", get(get_ffmpeg).post(post_ffmpeg))
         .route("/api/ui/make", post(post_make))
         .route("/api/ui/media/montage", post(post_montage))
         .route("/api/ui/media/cut", post(post_cut))

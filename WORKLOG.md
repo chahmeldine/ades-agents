@@ -116,3 +116,6 @@ Lecture directe sur Linux et macOS avec la clé que le système remet à la pers
 ## Les agents font tout ce que la personne fait dans un Space (31 déc. 2026)
 Décision de Cherif : l'orchestration n'a de sens que si les agents agissent seuls, envoi de mail compris ; ils ne demandent un « oui » que là où c'est nécessaire. Gardés : connexion aux sites sensibles, envoi à une adresse jamais donnée ni écrite (risque d'injection par un mail reçu), commandes qui détruisent, publient ou sortent sur le réseau (liste de motifs, pas un bac à sable). Ce que la personne a demandé est lu dans la base, jamais dans le texte d'une mission. Un workflow répété est figé tel qu'approuvé : s'il change, la répétition s'arrête.
 Remplace pour le mail la règle « envoi réel validé par un humain ».
+
+## ffmpeg installé par ADÈS (31 déc. 2026)
+Demande de Cherif : ne rien installer à la main. ADÈS télécharge au lancement le binaire du paquet PyPI imageio-ffmpeg de son système (version figée, SHA-256 vérifié), sans droit administrateur. Écarté : winget, brew ou apt (absents ou demandant un mot de passe) ; ffprobe (les durées se lisent avec ffmpeg seul).

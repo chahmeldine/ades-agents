@@ -6,7 +6,7 @@ use crate::{error::{refused, Result}, files, App};
 use base64::Engine as _;
 use image::{imageops, DynamicImage, ImageFormat};
 use serde_json::{json, Value};
-use std::{ffi::OsString, fs, io::Cursor, io::ErrorKind, path::{Path, PathBuf}, process::{Command, Stdio}, time::{Duration, Instant}};
+use std::{fs, io::Cursor, io::ErrorKind, path::{Path, PathBuf}, process::{Command, Stdio}, time::{Duration, Instant}};
 
 const PICTURES: [&str; 5] = ["png", "jpg", "jpeg", "webp", "gif"];
 const SOUNDS: [&str; 6] = ["mp3", "wav", "m4a", "ogg", "flac", "aac"];
@@ -49,13 +49,13 @@ fn run(command: &mut Command, limit: Duration) -> std::io::Result<bool> {
 }
 
 fn ffmpeg(args: &[String]) -> Result<()> {
-    let program = std::env::var_os("ADES_FFMPEG").filter(|v| !v.is_empty()).unwrap_or_else(|| OsString::from("ffmpeg"));
-    let mut command = Command::new(program);
+    crate::ffmpeg::wait();
+    let mut command = Command::new(crate::ffmpeg::program());
     command.args(["-nostdin", "-v", "error", "-y"]).args(args);
     match run(&mut command, Duration::from_secs(900)) {
         Ok(true) => Ok(()),
         Ok(false) => Err(refused("Ce montage n'a pas pu être fabriqué (fichier abîmé ou format non géré).")),
-        Err(e) if e.kind() == ErrorKind::NotFound => Err(refused("Le montage demande ffmpeg : installe-le (ffmpeg.org) puis relance ADÈS.")),
+        Err(e) if e.kind() == ErrorKind::NotFound => Err(refused("Le montage demande ffmpeg, qu'ADÈS n'a pas pu installer : vérifie la connexion puis réessaie.")),
         Err(_) => Err(refused("ffmpeg ne démarre pas.")),
     }
 }
@@ -296,14 +296,27 @@ fn has_sound(path: &Path) -> bool {
     probe(path).is_some_and(|p| p.1)
 }
 
-/// (durée en secondes, a du son, dimensions) d'une vidéo ou d'un son.
+/// (durée en secondes, a du son, dimensions) d'une vidéo ou d'un son, lus dans ce qu'en dit ffmpeg.
 pub(crate) fn probe(path: &Path) -> Option<(f64, bool, String)> {
-    let program = std::env::var_os("ADES_FFPROBE").filter(|v| !v.is_empty()).unwrap_or_else(|| OsString::from("ffprobe"));
-    let out = Command::new(program).args(["-v", "error", "-protocol_whitelist", "file", "-show_entries", "format=duration:stream=codec_type,width,height", "-of", "json"]).arg(path).stdin(Stdio::null()).output().ok().filter(|o| o.status.success())?;
-    let v: Value = serde_json::from_slice(&out.stdout).ok()?;
-    let streams = v["streams"].as_array()?;
-    let size = streams.iter().find_map(|s| Some(format!("{}x{}", s["width"].as_u64()?, s["height"].as_u64()?))).unwrap_or_default();
-    Some((v["format"]["duration"].as_str().and_then(|d| d.parse().ok()).unwrap_or(0.0), streams.iter().any(|s| s["codec_type"] == "audio"), size))
+    crate::ffmpeg::wait();
+    let out = Command::new(crate::ffmpeg::program()).args(["-nostdin", "-hide_banner", "-protocol_whitelist", "file", "-i"]).arg(path).stdin(Stdio::null()).output().ok()?;
+    described(&String::from_utf8_lossy(&out.stderr))
+}
+
+fn described(text: &str) -> Option<(f64, bool, String)> {
+    let mut lines = text.lines().map(str::trim_start).skip_while(|l| !l.starts_with("Input #0"));
+    lines.next()?;
+    let (mut seconds, mut sound, mut size) = (0.0, false, String::new());
+    for line in lines {
+        if let Some(rest) = line.strip_prefix("Duration: ") {
+            seconds = rest.split(',').next().unwrap_or_default().split(':').try_fold(0.0, |total, part| part.parse::<f64>().ok().map(|n| total * 60.0 + n)).unwrap_or(0.0);
+        } else if line.starts_with("Stream #") && line.contains("Audio: ") {
+            sound = true;
+        } else if let Some((_, video)) = line.split_once("Video: ").filter(|_| line.starts_with("Stream #") && size.is_empty()) {
+            size = video.split([',', ' ']).find(|w| w.split_once('x').is_some_and(|(a, b)| a.parse::<u32>().is_ok_and(|n| n > 0) && b.parse::<u32>().is_ok())).unwrap_or_default().to_string();
+        }
+    }
+    Some((seconds, sound, size))
 }
 
 impl App {
@@ -342,6 +355,13 @@ impl App {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn la_duree_le_son_et_la_taille_se_lisent() {
+        let said = "Input #0, mov,mp4, from 'a.mp4':\n  Duration: 00:01:02.50, start: 0.0\n  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p, 640x360 [SAR 1:1], 25 fps\n  Stream #0:1: Audio: aac (LC), 44100 Hz\nAt least one output file must be specified";
+        assert_eq!(super::described(said), Some((62.5, true, "640x360".to_string())));
+        assert_eq!(super::described("a.mp4: Invalid data found when processing input"), None);
+    }
+
     #[test]
     fn une_retouche_recadre_et_tourne_sans_toucher_l_original() {
         let folder = std::env::temp_dir().join(format!("ades-test-{}", crate::db::uid()));

@@ -12,7 +12,7 @@
 ## Reste
 - Essais réels : modèle d'IA, boîte mail, API d'images, cloudflared, macOS, Windows.
 - GPU loué, comptes et droits d'équipe, passkey et chiffrement de bout en bout de Connect.
-- ffmpeg n'est pas fourni avec l'application.
+- ffmpeg est téléchargé au premier lancement (`ffmpeg.rs`, version figée, empreinte vérifiée) ; essayé sous Linux seulement. Version 0.5.1.
 
 ## En attente de Cherif
-- Publier la version 0.5.0 (brouillon) : sans cela la commande d'installation ne prend pas l'application de bureau.
+- Essayer puis publier la version 0.5.1 (brouillon) : sans cela la commande d'installation ne prend pas l'application de bureau.

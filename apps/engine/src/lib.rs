@@ -11,6 +11,7 @@ mod contract;
 mod db;
 mod error;
 mod files;
+mod ffmpeg;
 mod flow;
 mod git;
 mod history;
@@ -311,6 +312,7 @@ pub async fn serve(app: App, preferred: u16) -> io::Result<(SocketAddr, impl std
     };
     let address = listener.local_addr()?;
     app.port.store(address.port(), std::sync::atomic::Ordering::SeqCst);
+    ffmpeg::prepare(&app.data);
     let app = Arc::new(app);
     if let Err(e) = agents::resume_interrupted(&app) {
         eprintln!("reprise des missions : {e:?}");

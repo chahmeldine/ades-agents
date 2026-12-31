@@ -896,7 +896,7 @@ fn les_outils_des_agents_fabriquent_de_vrais_fichiers() {
         assert!(crate::office::extract(&folder.join("deux.pdf")).unwrap().matches("Devis").count() == 2);
         run("render_image", json!({ "path": "v.png", "html": "<div style='width:100%;height:100%;background:#7B6EF6'>Salut</div>", "width": "320", "height": "200" })).unwrap();
         run("edit_image", json!({ "path": "v.png", "out": "v.jpg", "ops": [{ "op": "gray" }] })).unwrap();
-        if std::process::Command::new("ffmpeg").arg("-version").output().is_ok() {
+        if std::process::Command::new(crate::ffmpeg::program()).arg("-version").output().is_ok() {
             run("montage", json!({ "path": "film.montage.json", "spec": { "size": "320x200", "clips": [{ "file": "v.png", "seconds": 1, "text": "Titre", "fade": 0.2 }, { "file": "v.jpg", "seconds": 1 }] } })).unwrap();
             let (seconds, sound, size) = crate::studio::probe(&folder.join("film.mp4")).unwrap();
             assert!(seconds > 1.8 && seconds < 2.3 && sound && size == "320x200", "{seconds} {sound} {size}");
