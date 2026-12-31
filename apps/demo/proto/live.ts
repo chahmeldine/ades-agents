@@ -1,4 +1,5 @@
 // Remplace les données factices de la maquette par les vraies, écran par écran (Vault et Modèles).
+import { parsePasswords, type Login } from "./passwords";
 import { h, reactive, watch } from "vue";
 import { useWorkspace } from "./workspace";
 import { useSync } from "./sync";
@@ -47,6 +48,22 @@ export function useLive(logic: any) {
       await loadVault();
       toast(`${entries.length > 1 ? `${entries.length} secrets enregistrés` : `${login?.label ?? entries[0]![0]} enregistré`} dans ${vaultName}.`);
     } catch (e: any) { toast(e.data?.message ?? "Nom attendu en majuscules, par exemple GITHUB_TOKEN"); }
+  }
+
+  // Un identifiant par appel : chacun garde son adresse, pour ne se remplir que sur son site.
+  async function importLogins(logins: Login[]) {
+    if (!logins.length) return toast("Aucun identifiant complet dans ce fichier.");
+    const s = logic.state;
+    const project = s.vLvl === "project" || s.vLvl === "space" ? s.vProj || s.project : undefined;
+    const space = s.vLvl === "space" ? s.vSp : undefined;
+    let done = 0;
+    for (const { key, value, label, url, username } of logins) {
+      try { await $fetch("/api/vault", { method: "POST", body: { key, value, project, space, login: { label, url, username } } }); done++; }
+      catch { /* un identifiant refusé n'arrête pas les autres */ }
+    }
+    logic.setState({ vm: "" });
+    await loadVault();
+    toast(`${done} identifiant${done > 1 ? "s" : ""} sur ${logins.length} enregistré${done > 1 ? "s" : ""} dans ${vaultName}. Supprime maintenant le fichier exporté.`);
   }
 
   let timer: any;
@@ -140,6 +157,11 @@ export function useLive(logic: any) {
     };
     out.vImport = () => {
       const box = field("imp-in");
+      const logins = parsePasswords(String(box?.value ?? ""));
+      if (logins) {
+        box!.value = "";
+        return void importLogins(logins);
+      }
       const entries = String(box?.value ?? "").split(/\r?\n/).flatMap((l) => {
         const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*[=:]\s*(.+?)\s*$/.exec(l);
         return m ? [[m[1]!.toUpperCase(), m[2]!.replace(/^(["'])(.*)\1$/, "$2")] as [string, string]] : [];
