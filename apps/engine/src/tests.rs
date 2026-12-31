@@ -893,7 +893,8 @@ fn les_outils_des_agents_fabriquent_de_vrais_fichiers() {
     if crate::browser::find().is_some() {
         run("write_document", json!({ "path": "d.pdf", "content": "<h1>Devis</h1>" })).unwrap();
         run("edit_pdf", json!({ "path": "deux.pdf", "parts": [{ "path": "d.pdf" }, { "path": "d.pdf", "rotate": 90 }] })).unwrap();
-        assert!(crate::office::extract(&folder.join("deux.pdf")).unwrap().matches("Devis").count() == 2);
+        let text = crate::office::extract(&folder.join("deux.pdf")).unwrap();
+        assert!(text.matches("Devis").count() == 2, "texte lu : {text:?}");
         run("render_image", json!({ "path": "v.png", "html": "<div style='width:100%;height:100%;background:#7B6EF6'>Salut</div>", "width": "320", "height": "200" })).unwrap();
         run("edit_image", json!({ "path": "v.png", "out": "v.jpg", "ops": [{ "op": "gray" }] })).unwrap();
         if std::process::Command::new(crate::ffmpeg::program()).arg("-version").output().is_ok() {
