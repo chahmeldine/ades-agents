@@ -10,6 +10,7 @@ mod contract;
 mod db;
 mod error;
 mod files;
+mod git;
 mod history;
 mod knowledge;
 mod llm;

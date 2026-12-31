@@ -4,6 +4,7 @@ import { isDesign } from "~/proto/types";
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from "vue";
 import { extOf, isCanvas } from "~/proto/workspace";
 import ArtefactBar from "./editors/ArtefactBar.vue";
+import GitBar from "./editors/GitBar.vue";
 import KnowledgePanel from "./editors/KnowledgePanel.vue";
 
 const CodeEditor = defineAsyncComponent(() => import("./editors/CodeEditor.vue"));
@@ -119,6 +120,7 @@ const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = 
 </script>
 <template>
   <div class="editor">
+    <GitBar v-if="coding" :ws="ws" />
         <div v-if="!ws.open" class="empty">
           <template v-if="graphic"><p>Ouverture du plan de travail…</p></template>
           <template v-else>

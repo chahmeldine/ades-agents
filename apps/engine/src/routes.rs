@@ -1138,6 +1138,38 @@ struct TermIn {
     stop: bool,
 }
 
+#[derive(Deserialize)]
+struct GitIn {
+    action: String,
+    #[serde(default)]
+    provider: String,
+    #[serde(default)]
+    repo: String,
+    #[serde(default)]
+    token: String,
+    #[serde(default)]
+    message: String,
+}
+async fn get_git(State(app): State<Shared>, Query(q): Query<Space>) -> Result<Json<Value>> {
+    work(move || Ok(Json(app.git_status(&q.project, &q.space)?))).await
+}
+/// Geste de la personne seulement : les agents n'ont aucun accès à cette route.
+async fn post_git(State(app): State<Shared>, Query(q): Query<Space>, headers: HeaderMap, Payload(d): Payload<GitIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    if headers.get("x-acrom").and_then(|v| v.to_str().ok()) != Some("git") {
+        return Err(Error::Forbidden("Geste réservé à l'interface d'ADÈS".into()));
+    }
+    bounded(&d.repo, 300)?;
+    bounded(&d.token, 500)?;
+    bounded(&d.message, 500)?;
+    work(move || Ok(Json(match d.action.as_str() {
+        "connect" => app.git_connect(&q.project, &q.space, &d.provider, &d.repo, &d.token)?,
+        "pull" => app.git_sync(&q.project, &q.space, false, "")?,
+        "push" => app.git_sync(&q.project, &q.space, true, &d.message)?,
+        _ => return Err(crate::error::refused("Action inconnue")),
+    }))).await
+}
+
 /// Le terminal : geste de la personne seulement, avec l'en-tête propre à l'interface.
 async fn post_term(State(app): State<Shared>, Query(q): Query<Space>, headers: HeaderMap, Payload(d): Payload<TermIn>) -> Result<Json<Value>> {
     from_page(&headers)?;
@@ -1381,6 +1413,7 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/table", get(get_table).post(post_table).layer(axum::extract::DefaultBodyLimit::max(20_000_000)))
         .route("/api/ui/docx", post(post_docx).layer(axum::extract::DefaultBodyLimit::max(6_000_000)))
         .route("/api/ui/term", get(get_term).post(post_term))
+        .route("/api/ui/git", get(get_git).post(post_git))
         .route("/api/ui/review", post(review))
         .route("/api/ui/knowledge/graph", get(knowledge_graph))
         .route("/api/ui/knowledge/links", get(knowledge_links))

@@ -32,14 +32,14 @@ fn client() -> Result<reqwest::blocking::Client> {
 
 impl App {
     /// La clé du projet passe avant celle du compte.
-    fn project_secret(&self, project: &str, key: &str) -> Result<String> {
+    pub(crate) fn project_secret(&self, project: &str, key: &str) -> Result<String> {
         match self.vault()?.get(key, Some(project))? {
             Some(v) if !v.is_empty() => Ok(v),
             _ => self.server_secret(key),
         }
     }
 
-    fn audit(&self, keys: &str, command: &str, ok: bool) -> Result<()> {
+    pub(crate) fn audit(&self, keys: &str, command: &str, ok: bool) -> Result<()> {
         let command: String = command.chars().take(4000).collect();
         self.db.run("insert into audit(ts,agent,keys,command,code) values(?,?,?,?,?)", params![now(), "Toi", keys, command, i64::from(!ok)])
     }

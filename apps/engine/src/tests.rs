@@ -319,3 +319,36 @@ async fn sans_la_cle_de_la_fenetre_rien_ne_repond() {
     assert_ne!(ask(&address, None).await.unwrap().status(), StatusCode::FORBIDDEN);
     assert_eq!(ask("/apercu/faux/a.css", None).await.unwrap().status(), StatusCode::BAD_REQUEST);
 }
+
+#[test]
+fn git_du_space_relie_envoie_et_n_ecrase_rien() {
+    let base = std::env::temp_dir().join(format!("ades-git-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let (bare, seed, work) = (base.join("origine.git"), base.join("graine"), base.join("space"));
+    for dir in [&bare, &seed, &work] {
+        std::fs::create_dir_all(dir).unwrap();
+    }
+    let run = |dir: &std::path::Path, args: &[&str]| {
+        assert!(std::process::Command::new("git").arg("-C").arg(dir).args(["-c", "user.name=t", "-c", "user.email=t@t"]).args(args).status().unwrap().success());
+    };
+    run(&bare, &["init", "-q", "--bare", "-b", "main"]);
+    run(&seed, &["init", "-q", "-b", "main"]);
+    std::fs::write(seed.join("a.txt"), "distant").unwrap();
+    std::fs::write(seed.join("b.txt"), "b").unwrap();
+    run(&seed, &["add", "-A"]);
+    run(&seed, &["commit", "-qm", "init"]);
+    run(&seed, &["push", "-q", bare.to_str().unwrap(), "main"]);
+    std::fs::write(work.join("a.txt"), "local").unwrap();
+    std::fs::write(work.join(".env"), "SECRET=1").unwrap();
+    let repo = crate::git::Repo { dir: base.join("interne"), work: work.clone(), url: bare.to_str().unwrap().to_string(), auth: None };
+    assert_eq!(repo.connect().unwrap(), "main");
+    assert_eq!(std::fs::read_to_string(work.join("a.txt")).unwrap(), "local");
+    assert_eq!(std::fs::read_to_string(work.join("b.txt")).unwrap(), "b");
+    assert!(!work.join(".git").exists());
+    assert!(repo.push("main", "maj").unwrap());
+    let sent = std::process::Command::new("git").arg("-C").arg(&bare).args(["ls-tree", "-r", "--name-only", "main"]).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&sent.stdout), "a.txt\nb.txt\n");
+    assert!(crate::git::repo_name("github", "https://github.com/chahmeldine/ades-agents.git").is_ok());
+    assert!(crate::git::repo_name("github", "../../etc").is_err());
+    let _ = std::fs::remove_dir_all(&base);
+}
