@@ -37,6 +37,7 @@ lettre = { version = "0.11", default-features = false, features = ["smtp-transpo
 mail-parser = { version = "0.9", default-features = false }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 webpki-roots = "0.26"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }

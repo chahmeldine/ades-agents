@@ -830,3 +830,38 @@ fn les_diapositives_d_un_powerpoint() {
     assert_eq!(slides[0]["lines"][0], "Lancement & suite");
     assert!(crate::office::extract(&file).unwrap().contains("## Diapositive 2\nBudget"));
 }
+
+#[tokio::test]
+async fn un_appareil_distant_n_entre_qu_apres_approbation_et_ne_touche_pas_au_vault() {
+    let data = temp("connect");
+    std::env::set_var("ADES_PUBLIC_HOST", "essai.trycloudflare.com");
+    let app = Arc::new(App::new(data.clone(), data.join("workspace"), OsString::new()).unwrap());
+    let send = |method: &'static str, uri: &'static str, body: String, cookie: String, host: &'static str| {
+        let app = app.clone();
+        async move {
+            let req = Request::builder().method(method).uri(uri).header("host", host).header("cf-connecting-ip", "203.0.113.9").header("content-type", "application/json").header("cookie", cookie).body(Body::from(body)).unwrap();
+            build(app).oneshot(req).await.unwrap().status()
+        }
+    };
+    let host = "essai.trycloudflare.com";
+    // Rien n'est ouvert : même la page d'entrée est refusée.
+    assert_eq!(send("GET", "/appareil", String::new(), String::new(), host).await, StatusCode::FORBIDDEN);
+    let shown = app.connect_start().unwrap();
+    let code = shown["url"].as_str().unwrap().split_once('#').unwrap().1.to_string();
+    assert!(app.connect_join("faux", "x").is_err());
+    let key = app.connect_join(&code, "Téléphone").unwrap()["key"].as_str().unwrap().to_string();
+    assert!(app.connect_join(&code, "Autre").is_err(), "un code ne sert qu'une fois");
+    let cookie = format!("ades_device={key}");
+    assert_eq!(send("GET", "/api/ui/missions", String::new(), cookie.clone(), host).await, StatusCode::FORBIDDEN);
+    let id = app.connect_status().unwrap()["pending"][0]["id"].as_str().unwrap().to_string();
+    app.connect_approve(&id, true).unwrap();
+    assert_eq!(send("GET", "/api/health", String::new(), cookie.clone(), host).await, StatusCode::OK);
+    assert_eq!(send("GET", "/api/vault", String::new(), cookie.clone(), host).await, StatusCode::FORBIDDEN);
+    assert_eq!(send("POST", "/api/ui/trash", "{}".into(), cookie.clone(), host).await, StatusCode::FORBIDDEN);
+    assert_eq!(send("POST", "/api/ui/connect", "{}".into(), cookie.clone(), host).await, StatusCode::FORBIDDEN);
+    // Un nom « localhost » présenté par le tunnel ne donne pas les droits de l'ordinateur.
+    assert_eq!(send("GET", "/api/vault", String::new(), String::new(), "localhost").await, StatusCode::FORBIDDEN);
+    app.connect_revoke(&id).unwrap();
+    assert_eq!(send("GET", "/api/ui/missions", String::new(), cookie, host).await, StatusCode::FORBIDDEN);
+    std::env::remove_var("ADES_PUBLIC_HOST");
+}

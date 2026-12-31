@@ -611,6 +611,63 @@ async fn post_brief(State(app): State<Shared>, Payload(d): Payload<BriefIn>) -> 
     Ok(Json(work(move || app.fill_brief(&d.id, &d.since)).await?))
 }
 
+async fn get_connect(State(app): State<Shared>) -> Result<Json<Value>> {
+    Ok(Json(app.connect_status()?))
+}
+
+#[derive(Deserialize)]
+struct LinkIn {
+    action: String,
+    #[serde(default)]
+    id: String,
+}
+
+async fn post_connect_action(State(app): State<Shared>, Payload(d): Payload<LinkIn>) -> Result<Json<Value>> {
+    Ok(Json(match d.action.as_str() {
+        "start" => work(move || app.connect_start()).await?,
+        "stop" => {
+            app.connect_stop();
+            app.connect_status()?
+        }
+        "approve" => app.connect_approve(&d.id, true)?,
+        "refuse" => app.connect_approve(&d.id, false)?,
+        "revoke" => app.connect_revoke(&d.id)?,
+        _ => return Err(refused("Action inconnue")),
+    }))
+}
+
+async fn device_page() -> Response {
+    served(crate::connect::PAGE.as_bytes().to_vec(), "text/html; charset=utf-8", "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'")
+}
+
+#[derive(Deserialize)]
+struct JoinIn {
+    code: String,
+    #[serde(default)]
+    name: String,
+}
+
+async fn device_join(State(app): State<Shared>, Payload(d): Payload<JoinIn>) -> Result<Json<Value>> {
+    Ok(Json(app.connect_join(&d.code, &d.name)?))
+}
+
+#[derive(Deserialize)]
+struct WaitIn {
+    key: String,
+}
+
+async fn device_wait(State(app): State<Shared>, Payload(d): Payload<WaitIn>) -> Result<Response> {
+    bounded(&d.key, 80)?;
+    let state = app.connect_wait(&d.key)?;
+    let mut res = Json(json!({ "state": state })).into_response();
+    if state == "ok" {
+        if let Ok(cookie) = format!("ades_device={}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=31536000", d.key).parse() {
+            res.headers_mut().insert(header::SET_COOKIE, cookie);
+        }
+    }
+    Ok(res)
+}
+
 #[derive(Deserialize)]
 struct CutIn {
     project: String,
@@ -1575,6 +1632,10 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/move", post(rename))
         .route("/api/ui/trash", post(trash))
         .route("/api/ui/upload", post(upload))
+        .route("/api/ui/connect", get(get_connect).post(post_connect_action))
+        .route("/appareil", get(device_page))
+        .route("/api/appareil/join", post(device_join))
+        .route("/api/appareil/wait", post(device_wait))
         .route("/api/ui/media/cut", post(post_cut))
         .route("/api/ui/mail/sync", post(post_mail_sync))
         .route("/api/ui/mail/send", post(post_mail_send))

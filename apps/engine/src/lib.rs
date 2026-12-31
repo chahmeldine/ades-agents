@@ -6,6 +6,7 @@
 mod agents;
 mod artefacts;
 mod canvas;
+mod connect;
 mod contract;
 mod db;
 mod error;
@@ -77,12 +78,14 @@ pub struct App {
     port: std::sync::atomic::AtomicU16,
     /// Les aperçus ouverts : adresse secrète → projet et Space.
     previews: Mutex<HashMap<String, (String, String)>>,
+    /// L'accès depuis un autre appareil, fermé tant que la personne ne l'ouvre pas.
+    link: Mutex<connect::Link>,
 }
 
 impl App {
     pub fn new(data: PathBuf, workspace: PathBuf, path: OsString) -> io::Result<App> {
         let db = db::Db::open(&data).map_err(|e| io::Error::other(format!("base de données : {e:?}")))?;
-        Ok(App { data, workspace, path, db, busy: Mutex::default(), vault: Mutex::default(), store_cache: Mutex::default(), skills_cache: Mutex::default(), key: None, previews: Mutex::default(), port: Default::default() })
+        Ok(App { data, workspace, path, db, busy: Mutex::default(), vault: Mutex::default(), store_cache: Mutex::default(), skills_cache: Mutex::default(), key: None, previews: Mutex::default(), port: Default::default(), link: Mutex::default() })
     }
 }
 
@@ -143,7 +146,33 @@ fn allowed(req: &Request) -> bool {
     local_host(host) && !elsewhere
 }
 
+/// Un appareil distant : nom du tunnel, même origine, clé d'appareil approuvé, et liste fermée d'actions.
+/// Rend la raison du refus, s'il y en a une.
+fn remote_refusal(app: &App, req: &Request) -> Option<&'static str> {
+    let value = |k: header::HeaderName| req.headers().get(k).and_then(|v| v.to_str().ok());
+    let host = value(header::HOST).unwrap_or_default();
+    let elsewhere = !matches!(*req.method(), Method::GET | Method::HEAD) && value(header::ORIGIN).is_some_and(|o| o.split_once("://").map(|(_, h)| h) != Some(host));
+    if !app.linked_host(host) || elsewhere {
+        return Some("Origine refusée");
+    }
+    let path = req.uri().path();
+    if ["/appareil", "/api/appareil/join", "/api/appareil/wait"].contains(&path) {
+        return None;
+    }
+    if !app.known_device(req.headers()) {
+        return Some("Cet appareil n'est pas approuvé. Scanne le QR code affiché par ADÈS.");
+    }
+    (!connect::permitted(req.method(), path)).then_some("Cette action se fait sur l'ordinateur.")
+}
+
 async fn gate(State(app): State<Shared>, req: Request, next: Next) -> Response {
+    let local = req.headers().get(header::HOST).and_then(|v| v.to_str().ok()).is_some_and(local_host);
+    if connect::remote(req.headers(), local) {
+        return match remote_refusal(&app, &req) {
+            Some(why) => fail(StatusCode::FORBIDDEN, why),
+            None => next.run(req).await,
+        };
+    }
     if !allowed(&req) {
         return fail(StatusCode::FORBIDDEN, "Origine refusée");
     }

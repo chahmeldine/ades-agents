@@ -64,3 +64,5 @@ CREATE TABLE IF NOT EXISTS vault_logins(project TEXT NOT NULL, key TEXT NOT NULL
 create table if not exists rag_files(project text, space text, path text, at real, primary key(project, space, path));
 -- Connexions à un site sensible (banque, impôts) : demandées par un agent, autorisées par la personne.
 create table if not exists login_asks(mission text, host text, ok integer not null default 0, primary key(mission, host));
+-- Appareils approuvés pour ADÈS Connect : seule l'empreinte de leur clé est gardée.
+create table if not exists devices(id text primary key, name text not null, hash text not null, at text not null);
