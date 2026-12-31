@@ -26,6 +26,7 @@ textarea,input[type=text]{font-weight:500}
 .frow:hover .fact,.frow:focus-within .fact{opacity:1}
 .frow:hover{background:#151423}
 .opt:hover{background:#1C1A2E!important}
+nav[aria-label="Sections"] button:not([aria-current="page"]):hover{color:#A79EFA!important}
 .card:hover{filter:brightness(1.2)}
 .sp:hover{border-color:#7B6EF6!important}
 .inp:focus{outline:none;box-shadow:inset 0 0 0 1px rgba(123,110,246,0.55)!important}
@@ -58,8 +59,8 @@ textarea,input[type=text]{font-weight:500}
 <div style="flex: 1; display: flex; min-height: 0">
 <nav aria-label="Sections" style="background: #131222; flex: 0 0 60px; width: 60px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; padding: 14px 0; gap: 8px; overflow-y: auto">
 <sc-for list="{{ railTop }}" as="ri" hint-placeholder-count="10">
-<button type="button" aria-label="{{ ri.label }}" title="{{ ri.label }}" aria-disabled="{{ ri.dis }}" onClick="{{ ri.onClick }}" style="flex: 0 0 auto; width: 44px; height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 10px; cursor: {{ ri.cursor }}; opacity: {{ ri.op }}; background: {{ ri.bg }}; color: {{ ri.fg }}">
-<sc-if value="{{ ri.one }}" hint-placeholder-val="{{ false }}"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="7" fill="#FFFFFF"/><circle cx="12" cy="12" r="3.6" fill="#0B0A12"/></svg></sc-if><sc-if value="{{ ri.trait }}" hint-placeholder-val="{{ true }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ ri.d }}"/></svg></sc-if>
+<button type="button" aria-label="{{ ri.label }}" title="{{ ri.label }}" aria-disabled="{{ ri.dis }}" onClick="{{ ri.onClick }}" style="flex: 0 0 auto; width: 44px; height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 10px; cursor: {{ ri.cursor }}; opacity: {{ ri.op }}; background: transparent; color: {{ ri.fg }}" aria-current="{{ ri.current }}">
+<sc-if value="{{ ri.one }}" hint-placeholder-val="{{ false }}"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="7" fill="currentColor"/><circle cx="12" cy="12" r="3.6" fill="#0B0A12"/></svg></sc-if><sc-if value="{{ ri.trait }}" hint-placeholder-val="{{ true }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ ri.d }}"/></svg></sc-if>
 </button>
 </sc-for>
 <div style="flex: 1"></div>
@@ -1009,7 +1010,7 @@ class Component extends DCLogic {
     const RICON = {"projects": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "files": "M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5", "store": "M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M9 20v-6h6v6", "history": "M12 7v5l3 2M21 12a9 9 0 1 1-3-6.7M21 4v4h-4", "one": "M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5zM12 9.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z", "world": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z", "blocks": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "folder": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "bag": "M5 8h14l-1 13H6zM9 10V6a3 3 0 0 1 6 0v4", "vault": "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3", "settings": "M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4"};
     const RAIL = [['newproject', 'Conversations avec ONE', 'one'], ['overview', 'Vue d’ensemble', 'world'], ['projects', 'Projets', 'blocks'], ['files', 'Explorateur de fichiers', 'folder'], ['vault', 'Vault', 'vault'], ['store', 'Store', 'bag'], ['history', 'Historique', 'history']];
     const railOn = (pg) => pg === 'projects' ? (s.page === 'projects' || s.page === 'project' || s.page === 'space') : s.page === pg;
-    const mk = (r) => { const on = railOn(r[0]); return { one: r[2] === 'one', trait: r[2] !== 'one', label: r[1], d: RICON[r[2]], dis: false, op: '1', cursor: 'pointer', bg: on ? 'rgba(123,110,246,0.2)' : 'transparent', fg: on ? '#A79EFA' : '#8C89A8', onClick: go({ page: r[0] }) }; };
+    const mk = (r) => { const on = railOn(r[0]); return { one: r[2] === 'one', trait: r[2] !== 'one', label: r[1], d: RICON[r[2]], dis: false, op: '1', cursor: 'pointer', bg: 'transparent', current: on ? 'page' : 'false', fg: on ? '#FFFFFF' : '#8C89A8', onClick: go({ page: r[0] }) }; };
     const railTop = RAIL.map(mk);
     const railBottom = [];
     const openSettings = go({ page: 'settings' });
