@@ -10,6 +10,9 @@ fn rx(pattern: &str) -> Regex {
     Regex::new(pattern).expect("expression fixe")
 }
 
+/// Le « projet » réservé aux documents de tout le compte.
+pub const ACCOUNT: &str = "compte-ades";
+
 pub static ID: LazyLock<Regex> = LazyLock::new(|| rx(r"^[A-Za-z0-9_~-]{1,40}$"));
 pub static IGNORED: LazyLock<Regex> = LazyLock::new(|| rx(r"(?i)(^|/)(node_modules|\.git|\.nuxt|\.output|\.vercel|\.originaux|dist|__pycache__|\.venv)(/|$)|(^|/)(\.env[^/]*|env_variables\.json)$"));
 pub static SENSITIVE: LazyLock<Regex> = LazyLock::new(|| rx(r"(?i)(^|/)(\.env[^/]*|\.git|\.ssh|\.aws|\.vercel|env_variables\.json)(/|$)"));
@@ -145,6 +148,11 @@ impl Files<'_> {
     pub fn space_dir(&self, project: &str, space: &str) -> Result<PathBuf> {
         if !ID.is_match(project) || !ID.is_match(space) {
             return Err(refused("Space inconnu"));
+        }
+        if (project, space) == (ACCOUNT, "skills") {
+            let dir = self.data.join("skills");
+            fs::create_dir_all(&dir)?;
+            return Ok(dir);
         }
         // Tant que le Space n'a pas de nom, ses fichiers restent dans les données de l'application.
         let dir = match self.registry().get(&format!("{project}|{space}")).and_then(Value::as_str) {

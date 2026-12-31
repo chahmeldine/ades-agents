@@ -47,14 +47,14 @@ export function useLive(logic: any) {
   watch(() => [logic.state.storeQ, live.kinds.join(), live.licences.join(), live.view], () => { clearTimeout(timer); timer = setTimeout(loadModels, 300); });
   async function loadStore() {
     live.connections = await $fetch<any[]>("/api/tools").catch(() => []);
-    try { live.skills = await $fetch<any[]>("/api/skills"); } catch (e: any) { toast(e.data?.message ?? "Compétences injoignables"); }
+    try { live.skills = await $fetch<any[]>("/api/skills"); } catch (e: any) { toast(e.data?.message ?? "Skills injoignables"); }
   }
   async function addTool(tool: string) {
     try { toast((await $fetch<any>("/api/tools/connect", { method: "POST", body: { tool, method: "none", url: "", value: "" } })).message); await loadStore(); }
     catch (e: any) { toast(e.data?.message ?? e.message); }
   }
   async function addSkill(id: string) {
-    try { await $fetch("/api/skills", { method: "POST", body: { id } }); await loadStore(); toast("Compétence copiée dans Mes compétences."); }
+    try { await $fetch("/api/skills", { method: "POST", body: { id } }); await loadStore(); toast("Skill enregistré dans Mes skills."); }
     catch (e: any) { toast(e.data?.message ?? e.message); }
   }
   async function assignLevel(level: string, id: string) {
@@ -93,7 +93,7 @@ export function useLive(logic: any) {
     options: [box("Tout", !selected.length, () => set([])), ...entries.map(([v, label]) => box(label, selected.includes(v), () => set(toggle(selected, v))))],
   });
   const subTab = (on: boolean, label: string, pick: () => void) => ({ label, pick, line: on ? "#7B6EF6" : "transparent", fg: on ? "#E8E6F5" : "#A9A6C6" });
-  const MINE: Record<string, string> = { agents: "Mes agents", skills: "Mes compétences", models: "Mes modèles", tools: "Mes outils" };
+  const MINE: Record<string, string> = { agents: "Mes agents", skills: "Mes skills", models: "Mes modèles", tools: "Mes outils" };
   const tile = (logo: string) => h("img", { src: logo, alt: "", style: "width:28px;height:28px;background:#fff;border-radius:7px;padding:3px;box-sizing:border-box" });
 
   const card = (c: any) => ({ hasIc: false, noIc: true, ic: "", ind: [], hasInd: false, ring: "none", menuOpen: false, menu: [], bg: "#7B6EF6", fg: "#0B0A12", ...c,
@@ -111,6 +111,11 @@ export function useLive(logic: any) {
     if (hf) return { link: `https://huggingface.co/${hf}`, linkLabel: "Hugging Face" };
     const routed = f.models.find((m: any) => m.source === "OpenRouter")?.id;
     return routed ? { link: `https://openrouter.ai/${routed}`, linkLabel: "OpenRouter" } : { link: "", linkLabel: "" };
+  }
+  /** La commande équivalente, déduite de l'adresse GitHub du skill. */
+  function command(url: string | undefined, name: string) {
+    const repo = /^https:\/\/github\.com\/([^/]+\/[^/]+)\//.exec(url ?? "")?.[1];
+    return repo ? `npx skills add ${repo} --skill ${name}` : "";
   }
   function patch(vals: any) {
     const out = { ...vals };
@@ -144,7 +149,7 @@ export function useLive(logic: any) {
     out.vaultRows = vals.vaultRows.map((r: any) => (r.isRow ? { ...r, remove: () => toast(`${r.name} : la suppression se fait dans ${vaultName}.`), edit: () => toast("Premier niveau seulement pour l'instant : tout le compte.") } : r));
 
     const tab = logic.state.storeTab || "agents";
-    // « Ajouter ma compétence » et « Ajouter mon modèle » partent d'une adresse.
+    // « Ajouter mon skill » et « Ajouter mon modèle » partent d'une adresse.
     if (tab === "skills" || tab === "models") out.stPub = () => (live.url = tab === "skills" ? "skill" : "model");
     out.stFilterOpen = !!live.filter;
     out.stFilterClose = () => (live.filter = "");
@@ -163,14 +168,15 @@ export function useLive(logic: any) {
         const cats = [...new Set(live.skills.map((s) => s.category))].sort();
         out.stFilters = [filter(tab, "Catégories", cats.map((n) => [n, n]), selected, (v) => (live.cats[tab] = v))];
         out.storeCards = live.skills.filter((s) => (view === "catalog" || s.mine) && keep(s.category) && `${s.name} ${s.description}`.toLowerCase().includes(needle)).map((s) => {
-          const open = () => (live.sheet = { title: s.name, sub: s.stars ? `${s.author} · ★ ${Math.round(s.stars / 1000)} k · mis à jour le ${s.updated}` : `${s.author} le ${s.updated}`, text: s.content, url: s.url });
-          return card({ name: s.name, sub: `${s.author} · ${s.category}`, does: s.description.length > 140 ? `${s.description.slice(0, 140)}…` : s.description, meta: "SKILL.md", link: s.url ?? "", linkLabel: "GitHub", stop: (e: Event) => e.stopPropagation(), badges: s.mine ? "Dans mes compétences" : "", open,
-            label: s.mine ? "" : "Ajouter", toggle: (e?: Event) => { e?.stopPropagation?.(); addSkill(s.id); } });
+          const open = () => (live.sheet = { title: s.name, sub: s.stars ? `${s.author} · ★ ${Math.round(s.stars / 1000)} k · mis à jour le ${s.updated}` : `${s.author} le ${s.updated}`, text: s.content, url: s.url,
+            savedAs: `Fichiers › Skills › ${s.id}.md`, command: command(s.url, s.name), install: s.mine ? undefined : () => { live.sheet = null; addSkill(s.id); } });
+          return card({ name: s.name, sub: `${s.author} · ${s.category}`, does: s.description.length > 140 ? `${s.description.slice(0, 140)}…` : s.description, meta: "SKILL.md", link: s.url ?? "", linkLabel: "GitHub", stop: (e: Event) => e.stopPropagation(), badges: s.mine ? "Dans mes skills" : "", open,
+            label: s.mine ? "" : "Installer", toggle: (e?: Event) => { e?.stopPropagation?.(); open(); } });
         });
       } else {
         const typeOk = (c: any) => tab !== "tools" || !live.types.length || live.types.includes(String(c.sub).split(" · ")[1]!);
         if (tab === "tools") {
-          out.stSub = "Un outil permet d'agir : serveur MCP, API, commande, navigateur ou script Python exécuté par un agent SIX. Une compétence, elle, explique comment faire.";
+          out.stSub = "Un outil permet d'agir : serveur MCP, API, commande, navigateur ou script Python exécuté par un agent SIX. Un skill, lui, explique comment faire.";
           out.stFilters = [filter("toolTypes", "Types", ["MCP", "API", "Commande", "Navigateur", "Script Python"].map((n) => [n, n]), live.types, (v) => (live.types = v)), ...out.stFilters];
         }
         out.storeCards = vals.storeCards.filter((c: any) => (view === "catalog" || (tab === "tools" ? live.connections.some((x) => x.tool === c.name) : c.mine)) && keep(c.cat) && typeOk(c)).map((c: any) => {
@@ -188,7 +194,7 @@ export function useLive(logic: any) {
         });
       }
       out.stNone = !out.storeCards.length;
-      // Un nouvel agent ne reçoit que les compétences déjà ajoutées.
+      // Un nouvel agent ne reçoit que les skills déjà ajoutés.
       out.fmSkills = live.skills.filter((s) => s.mine).map((s) => {
         const on = !!live.mySk[s.id];
         return { label: s.name, bg: on ? "rgba(123,110,246,0.2)" : "transparent", fg: on ? "#D9D5FF" : "#C7C4DE", bd: on ? "rgba(123,110,246,0.55)" : "rgba(123,110,246,0.2)", pick: () => (live.mySk[s.id] = !on) };

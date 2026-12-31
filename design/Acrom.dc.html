@@ -770,6 +770,7 @@ header{border-bottom:1px solid rgba(255,255,255,0.08)!important}
 <div><div style="margin-bottom: 8px; font-size: 14px; font-weight: 700">Ce que ça fait</div><div style="white-space: pre-line; font-size: 14px; color: #C7C4DE; line-height: 1.7">{{ dBul }}</div></div>
 <div style="display: flex; flex-direction: column; gap: 8px"><sc-for list="{{ dRows }}" as="r" hint-placeholder-count="8"><sc-if value="{{ r.head }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 8px; font-size: 14px; font-weight: 700">{{ r.label }}</div></sc-if><sc-if value="{{ r.isRow }}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: 1.4"><span style="flex: 0 0 118px; color: #A9A6C6">{{ r.label }}</span><sc-if value="{{ r.hasBar }}" hint-placeholder-val="{{ false }}"><span style="flex: 1; height: 6px; border-radius: 4px; background: #252238"><span style="display: block; height: 100%; width: {{ r.pct }}; border-radius: 4px; background: #7B6EF6"></span></span></sc-if><span style="flex: {{ r.vflex }}; min-width: 0; color: #E8E6F5; text-align: left">{{ r.value }}</span></div></sc-if></sc-for></div>
 <sc-if value="{{ hasNeeds }}" hint-placeholder-val="{{ false }}"><div><div style="margin-bottom: 8px; font-size: 14px; font-weight: 700">Il a besoin de</div><div style="font-size: 14px; color: #C7C4DE; line-height: 1.5">{{ dNeeds }}</div></div></sc-if>
+<sc-if value="{{ dInstall }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px"><div style="font-size: 14px; font-weight: 700">Installation</div><code style="padding: 10px 12px; border-radius: 10px; background: #0B0A12; color: #D9D5FF; font-family: 'DM Mono', monospace; font-size: 12.5px; overflow-wrap: anywhere; user-select: all">{{ dCmd }}</code><div style="font-size: 13px; color: #8C89A8; line-height: 1.45">Le bouton fait la même chose : le SKILL.md est enregistré dans {{ dPath }}, pour tout le compte.</div><sc-if value="{{ dDoc }}" hint-placeholder-val="{{ false }}"><a href="{{ dDoc }}" target="_blank" rel="noreferrer" style="font-size: 14px; font-weight: 600; color: #A79EFA; text-decoration: none">Documentation : {{ dDocText }} ↗</a></sc-if></div></sc-if>
 <sc-if value="{{ stPlace }}" hint-placeholder-val="{{ false }}"><div><div style="margin-bottom: 8px; font-size: 14px; font-weight: 700">Où l'installer ?</div><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ stTargets }}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{ c.pick }}" style="padding: 7px 14px; border: 0; border-radius: 999px; background: {{ c.bg }}; color: {{ c.fg }}; font-size: 14px; cursor: pointer">{{ c.label }}</button></sc-for></div><div style="margin-top: 8px; font-size: 13px; color: #8C89A8; line-height: 1.45">Chaque installation est une copie, avec sa propre mémoire. Tu peux l'installer dans plusieurs Spaces.</div></div></sc-if>
 <sc-if value="{{ stWhere }}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #D9D5FF">{{ dWhere }}</div></sc-if>
 <button type="button" onClick="{{ dDo }}" style="padding: 12px; border: 0; border-radius: 10px; background: {{ dBg }}; color: {{ dFg }}; font-size: 16px; font-weight: 600; cursor: pointer">{{ dLabel }}</button>
@@ -792,7 +793,7 @@ header{border-bottom:1px solid rgba(255,255,255,0.08)!important}
 <div><div style="margin-bottom: 8px; font-size: 14px; font-weight: 700">Clé API</div><input id="fm-key" class="inp" type="password" autocomplete="off" placeholder="Collée ici, jamais réaffichée" style="border: 0; border-radius: 10px; background: #151423; color: #E8E6F5; font-family: inherit; font-size: 15px; padding: 11px 12px; width: 100%; box-sizing: border-box"><div style="margin-top: 6px; font-size: 13px; color: #8C89A8; line-height: 1.45">Elle est enregistrée dans le Vault. Les agents s'en servent sans jamais la voir.</div></div></sc-if>
 <sc-if value="{{ fmAcp }}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #C7C4DE; line-height: 1.5">Relie ton abonnement existant avec ACP. Tu te connectes une fois ; tes agents l'utilisent, sans crédits ADÈS. Les limites de ton abonnement s'appliquent.</div></sc-if></sc-if>
 <sc-if value="{{ fmIsA }}" hint-placeholder-val="{{ false }}"><div><div style="margin-bottom: 8px; font-size: 14px; font-weight: 700">Modèle</div><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ fmModels }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ c.pick }}" style="padding: 7px 14px; border: 0; border-radius: 999px; background: {{ c.bg }}; color: {{ c.fg }}; font-size: 14px; cursor: pointer">{{ c.label }}</button></sc-for></div><div style="margin-top: 6px; font-size: 13px; color: #8C89A8">« Par défaut » : l'agent utilise le modèle par défaut de son niveau. Tu peux le changer plus tard.</div></div>
-<div><div style="margin-bottom: 8px; font-size: 14px; font-weight: 700">Compétences</div><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ fmSkills }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ c.pick }}" style="padding: 7px 14px; border: 0; border-radius: 999px; background: {{ c.bg }}; color: {{ c.fg }}; font-size: 14px; cursor: pointer">{{ c.label }}</button></sc-for></div></div>
+<div><div style="margin-bottom: 8px; font-size: 14px; font-weight: 700">Skills</div><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ fmSkills }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ c.pick }}" style="padding: 7px 14px; border: 0; border-radius: 999px; background: {{ c.bg }}; color: {{ c.fg }}; font-size: 14px; cursor: pointer">{{ c.label }}</button></sc-for></div></div>
 <div><div style="margin-bottom: 8px; font-size: 14px; font-weight: 700">Outils</div><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ fmTools }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ c.pick }}" style="padding: 7px 14px; border: 0; border-radius: 999px; background: {{ c.bg }}; color: {{ c.fg }}; font-size: 14px; cursor: pointer">{{ c.label }}</button></sc-for></div></div></sc-if>
 <sc-if value="{{ fmIsT }}" hint-placeholder-val="{{ false }}"><div><div style="margin-bottom: 8px; font-size: 14px; font-weight: 700">Type</div><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ fmKinds }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ c.pick }}" style="padding: 7px 14px; border: 0; border-radius: 999px; background: {{ c.bg }}; color: {{ c.fg }}; font-size: 14px; cursor: pointer">{{ c.label }}</button></sc-for></div></div></sc-if>
 <button type="button" onClick="{{ fmSave }}" style="padding: 12px; border: 0; border-radius: 10px; background: #7B6EF6; color: #0B0A12; font-size: 16px; font-weight: 600; cursor: pointer">{{ fmBtn }}</button>
@@ -994,8 +995,8 @@ class Component extends DCLogic {
 
   // Colonne du Store : les quatre rayons, et sous le rayon ouvert « Mes… » et « Catalogue ».
   stSideOf(tabs, current, viewOf, go) {
-    const D = { Agents: 'M7 9h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM12 5v4M9.5 13.5h.01M14.5 13.5h.01', 'Compétences': 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z', 'Modèles': 'M8 8h8v8H8zM5 5h14v14H5zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3', Outils: 'M14.5 6a4 4 0 0 0 4.9 4.9L11 19.3a2.3 2.3 0 0 1-3.3-3.3l8.4-8.4A4 4 0 0 0 14.5 6z' };
-    const MES = { agents: 'Mes agents', skills: 'Mes compétences', models: 'Mes modèles', tools: 'Mes outils' };
+    const D = { Agents: 'M7 9h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM12 5v4M9.5 13.5h.01M14.5 13.5h.01', 'Skills': 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z', 'Modèles': 'M8 8h8v8H8zM5 5h14v14H5zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3', Outils: 'M14.5 6a4 4 0 0 0 4.9 4.9L11 19.3a2.3 2.3 0 0 1-3.3-3.3l8.4-8.4A4 4 0 0 0 14.5 6z' };
+    const MES = { agents: 'Mes agents', skills: 'Mes skills', models: 'Mes modèles', tools: 'Mes outils' };
     const items = [];
     tabs.forEach((t) => {
       const on = t.key === current;
@@ -1007,6 +1008,8 @@ class Component extends DCLogic {
 
   explorateur(P, SP, scopeAll) {
     const s = this.state, x = s.fx || {}, set = (patch) => this.setState((st) => ({ fx: Object.assign({}, st.fx, patch) }));
+    const ACC = 'compte-ades';
+    if (scopeAll) { P = Object.assign({ [ACC]: { name: 'Compte', spaces: ['skills', 'documents'] } }, P); SP = Object.assign({}, SP, { skills: { name: 'Skills', files: [] }, documents: { name: 'Documents', files: [] } }); }
     const src = this.fxSource || this.fxDemo(SP);
     const floor = scopeAll ? 0 : 1, loc = scopeAll ? (s.fpath || []) : [s.project].concat(s.fpath || []);
     const special = String(loc[0] || '').charAt(0) === '@' ? loc[0] : '';
@@ -1014,7 +1017,7 @@ class Component extends DCLogic {
     const show = (to, extra) => this.setState((st) => ({ fpath: scopeAll ? to : to.slice(1), fx: Object.assign({}, st.fx, { sel: [], menu: null, q: '', editing: '' }, extra) }));
     const go = (to) => { if (to.join('/') !== loc.join('/')) show(to, { hist: hist.slice(0, pos + 1).concat(hist.length ? [to] : [loc, to]), pos: hist.length ? pos + 1 : 1 }); };
     const travel = (n) => show(hist[pos + n], { pos: pos + n });
-    const projects = scopeAll ? Object.keys(P) : [s.project];
+    const projects = scopeAll ? Object.keys(P).filter((k) => k !== ACC) : [s.project];
     const rowsOfLabels = src.labels(), tagsOf = {};
     rowsOfLabels.forEach((r) => { const k = r.project + '|' + r.space + '|' + r.path; (tagsOf[k] = tagsOf[k] || []).push(r.label); });
     const at = (e) => [e.pid, e.sid || '', e.path], mine = (e) => tagsOf[at(e).join('|')] || [];
@@ -1026,20 +1029,22 @@ class Component extends DCLogic {
       return { key: pid + '/' + sid + '/' + e.path, loc: [pid, sid].concat(parts), pid: pid, sid: sid, path: e.path, name: name, folder: !!e.folder, ext: ext, size: e.size || 0, at: e.at || 0 }; };
     const inSpace = (pid, sid) => (src.files(pid, sid) || []).map((e) => entry(pid, sid, e));
     const virtual = (l, name, count) => ({ key: l.join('/'), loc: l, pid: l[0], sid: l[1], path: '', name: name, folder: true, virtual: true, ext: '', size: 0, at: 0, count: count });
+    const account = scopeAll ? ['skills', 'documents'].map((sid) => Object.assign(virtual([ACC, sid], SP[sid].name, 'Compte'), { account: true })) : [];
     const under = (l) => l.length >= 2 ? inSpace(l[0], l[1]).filter((e) => l.length === 2 || e.path.indexOf(l.slice(2).join('/') + '/') === 0)
-      : (l.length ? [l[0]] : projects).flatMap((pid) => P[pid].spaces.flatMap((sid) => inSpace(pid, sid)));
+      : (l.length ? [l[0]] : projects.concat(scopeAll ? [ACC] : [])).flatMap((pid) => P[pid].spaces.flatMap((sid) => inSpace(pid, sid)));
     const q = (x.q || '').trim().toLowerCase();
     let list;
     if (special === '@recent') list = under(scopeAll ? [] : [s.project]).filter((e) => !e.folder).sort((a, b) => b.at - a.at).slice(0, 40);
     else if (special === '@fav') list = favs.filter((k) => projects.indexOf(k.split('/')[0]) >= 0).map((k) => { const p = k.split('/'); return inSpace(p[0], p[1]).find((e) => e.key === k); }).filter(Boolean);
     else if (special === '@tag') list = rowsOfLabels.filter((r) => r.label === loc[1] && projects.indexOf(r.project) >= 0).map((r) => !r.space ? virtual([r.project], (P[r.project] || {}).name || r.project, '') : !r.path ? virtual([r.project, r.space], (SP[r.space] || {}).name || r.space, '') : inSpace(r.project, r.space).find((e) => e.path === r.path)).filter(Boolean);
     else if (q) list = under(loc);
-    else if (loc.length === 0) list = projects.map((pid) => virtual([pid], P[pid].name, P[pid].spaces.length + ' Spaces'));
+    else if (loc.length === 0) list = account.concat(projects.map((pid) => virtual([pid], P[pid].name, P[pid].spaces.length + ' Spaces')));
+    else if (loc.length === 1 && loc[0] === ACC) list = account;
     else if (loc.length === 1) list = P[loc[0]].spaces.map((sid) => virtual([loc[0], sid], (SP[sid] || {}).name || sid, ''));
     else { const dir = loc.slice(2).join('/'); list = inSpace(loc[0], loc[1]).filter((e) => e.path.slice(0, Math.max(0, e.path.lastIndexOf('/'))) === dir); }
     if (q) list = list.filter((e) => e.name.toLowerCase().indexOf(q) >= 0 || mine(e).some((t) => t.toLowerCase().indexOf(q) >= 0));
     const sortBy = x.sort || (special === '@recent' ? 'at' : 'name'), asc = x.asc === undefined ? sortBy === 'name' : x.asc;
-    list = list.slice().sort((a, b) => (b.folder - a.folder) || (sortBy === 'name' ? a.name.localeCompare(b.name, 'fr', { numeric: true }) : a[sortBy] - b[sortBy]) * (asc ? 1 : -1));
+    list = list.slice().sort((a, b) => (b.folder - a.folder) || (!!b.account - !!a.account) || (sortBy === 'name' ? a.name.localeCompare(b.name, 'fr', { numeric: true }) : a[sortBy] - b[sortBy]) * (asc ? 1 : -1));
     const sel = (x.sel || []).filter((k) => list.some((e) => e.key === k)), picked = list.filter((e) => sel.indexOf(e.key) >= 0), real = picked.filter((e) => !e.virtual);
     const octets = (n) => n < 1024 ? n + ' o' : n < 1048576 ? Math.round(n / 1024) + ' Ko' : (n / 1048576).toFixed(1).replace('.', ',') + ' Mo';
     const jour = (t) => !t ? '—' : new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -1110,6 +1115,7 @@ class Component extends DCLogic {
     const node = (text, to, d, indent, extra) => { const on = to.join('/') === loc.join('/'); return Object.assign({ label: text, d: d, indent: indent, gap: '0px', current: on ? 'page' : 'false', bg: on ? '#2A2450' : 'transparent', fg: on ? '#FFFFFF' : '#C7C4DE', fill: 'none', stroke: 'currentColor', go: () => go(to) }, extra); };
     const DOSSIER = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z';
     const side = [node(scopeAll ? 'Tous les fichiers' : P[s.project].name, scopeAll ? [] : [s.project], DOSSIER, '8px'), node('Récents', ['@recent'], 'M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16M12 8v4l3 2', '8px'), node('Favoris', ['@fav'], 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6-4.5-4.2 6.1-.8z', '8px')];
+    account.forEach((a, i) => side.push(node(a.name, a.loc, DOSSIER, '8px', i ? {} : { gap: '14px' })));
     projects.forEach((pid, i) => { const inside = loc[0] === pid; if (scopeAll) side.push(node(P[pid].name, [pid], DOSSIER, '8px', { gap: i ? '0px' : '14px' }));
       if (inside || !scopeAll) P[pid].spaces.forEach((sid, j) => side.push(node((SP[sid] || {}).name || sid, [pid, sid], DOSSIER, scopeAll ? '28px' : '8px', !scopeAll && !j ? { gap: '14px' } : {}))); });
     allTags.forEach((t, i) => side.push(node(t, ['@tag', t], 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM7.5 7.5h.01', '8px', i ? {} : { gap: '14px' })));
@@ -1176,7 +1182,8 @@ class Component extends DCLogic {
   fxDemo(SP) {
     const mem = this.fxMem || (this.fxMem = {}), bump = () => this.setState((st) => ({ fxv: (st.fxv || 0) + 1 }));
     const hash = (n) => Array.from(n).reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
-    const of = (pid, sid) => mem[pid + '/' + sid] || (mem[pid + '/' + sid] = ((SP[sid] || {}).files || []).map((f) => ({ path: f, folder: false, size: 400 + hash(pid + f), at: Date.UTC(2026, 11, 1 + hash(f + pid) % 28) })));
+    const skillFiles = () => { const got = this.state.inst || {}; return (this.fxSkills || []).filter((k) => got[k.id]).map((k) => ({ path: k.file, folder: false, size: 1800, at: Date.UTC(2026, 11, 31) })); };
+    const of = (pid, sid) => pid + '/' + sid === 'compte-ades/skills' ? skillFiles() : mem[pid + '/' + sid] || (mem[pid + '/' + sid] = ((SP[sid] || {}).files || []).map((f) => ({ path: f, folder: false, size: 400 + hash(pid + f), at: Date.UTC(2026, 11, 1 + hash(f + pid) % 28) })));
     const moved = (e, from, to) => e.path === from ? to : e.path.indexOf(from + '/') === 0 ? to + e.path.slice(from.length) : e.path;
     return {
       files: of, url: (p, s, path) => (/\.(png|jpe?g|svg|webp|gif)$/i.test(path) ? this.fxSample(path) : ''),
@@ -1266,7 +1273,7 @@ class Component extends DCLogic {
     const crumbs = [NAMES[s.page] ? { label: NAMES[s.page], sep: '', on: true, go: go({}) } : { label: 'Accueil', sep: '', on: s.page === 'projects', go: go({ page: 'projects' }) }];
     if (s.page === 'newproject') crumbs.push({ label: 'ONE', sep: '›', on: true, go: go({ page: 'newproject' }) });
     if (s.page === 'project' || s.page === 'space') crumbs.push({ label: proj.name, sep: '›', on: s.page === 'project' && s.sub === 'overview', go: go({ page: 'project', sub: 'overview' }) });
-    const SUBN = { docs: 'Documentation', flow: 'Spaces', agents: 'Agents', brief: 'Brief', links: 'Liens', conn: 'Connexions', history: 'Historique', stats: 'Stats', vault: 'Vault', files: 'Fichiers', members: 'Membres', monitor: 'Monitoring', review: 'Revue de code', prefs: 'Réglages' };
+    const SUBN = { docs: 'Documentation', flow: 'Spaces', agents: 'Agents', brief: 'Brief', links: 'Liens', conn: 'Connexions', history: 'Historique', stats: 'Stats', vault: 'Vault', files: 'Fichiers', members: 'Membres', monitor: 'Monitoring', review: 'webapp-testing', prefs: 'Réglages' };
     if (s.page === 'project' && s.sub !== 'overview') crumbs.push({ label: SUBN[s.sub], sep: '›', on: true, go: go({ page: 'project', sub: s.sub }) });
     if (s.page === 'space') crumbs.push({ label: 'Spaces', sep: '›', on: false, go: go({ page: 'project', sub: 'flow' }) });
     if (s.page === 'space') crumbs.push({ label: CN[s.space] || SP[s.space].name, sep: '›', on: true, go: go({ page: 'space' }) });
@@ -1343,23 +1350,24 @@ class Component extends DCLogic {
     const projChips = Object.keys(P).map((id) => { const on = s.fproj === id; return { label: P[id].name, bg: on ? 'rgba(123,110,246,0.2)' : 'transparent', fg: on ? '#D9D5FF' : '#C7C4DE', bd: on ? 'rgba(123,110,246,0.55)' : 'rgba(123,110,246,0.2)', pick: () => this.setState({ fproj: id }) }; });
 
     const stK = s.storeTab || 'agents';
-    const SL = { agents: 'Agents', skills: 'Compétences', models: 'Modèles', tools: 'Outils' };
+    const SL = { agents: 'Agents', skills: 'Skills', models: 'Modèles', tools: 'Outils' };
     const SSUB = { agents: 'Des agents prêts à travailler. Un clic, et ils rejoignent ton équipe.', skills: 'Apprends de nouveaux gestes à tes agents.', models: 'Chaque rôle a un modèle par défaut. Tu peux en choisir un autre, ou ajouter le tien avec une clé API ou ton abonnement.', tools: 'Branche tes services. Les accès restent dans le Vault : les agents s\'en servent, ils ne les voient jamais.'  };
     const SCATS = { agents: ['Écriture', 'Code', 'Design', 'Juridique', 'Finance', 'Marketing', 'Communication'], skills: ['Code', 'Écriture', 'Design', 'Juridique', 'Données', 'Marketing'], models: ['Raisonnement', 'Code', 'Texte', 'Image', 'Voix', 'Local'], tools: ['Code et déploiement', 'Données', 'Communication', 'Finance', 'Marketing', 'Registres', 'Calcul'] };
-    const BL = { agents: ['Installer', 'Installé'], skills: ['Ajouter', 'Ajouté'], models: ['Activer', 'Activé'], tools: ['Connecter', 'Connecté'] };
-    const TNAME = { agents: 'Agent', skills: 'Compétence', models: 'Modèle', tools: 'Outil' };
+    const BL = { agents: ['Installer', 'Installé'], skills: ['Installer', 'Installé'], models: ['Activer', 'Activé'], tools: ['Connecter', 'Connecté'] };
+    const TNAME = { agents: 'Agent', skills: 'Skill', models: 'Modèle', tools: 'Outil' };
     const IT = [];
     const sx = (tab, id, name, cat, does, by, rate, pop, ex) => IT.push(Object.assign({ tab: tab, id: id, name: name, cat: cat, does: does, by: by, rate: rate, pop: pop, ord: IT.length, kind: '', badges: [], bullets: '', needs: '', long: '', meta: '' }, ex || {}));
-    sx('agents', 'a-contrats', 'Rédacteur de contrats', 'Juridique', 'Écrit des contrats prêts à relire.', 'ADÈS', 4.8, 1240, { long: 'Prépare des contrats, des CGU et des mentions légales à partir de ce que ton projet sait déjà de toi.', bullets: 'Rédige un contrat en quelques minutes\nReprend ton nom, ton adresse, ton SIREN\nTe laisse tout relire et corriger', needs: 'Compétence « docx »' });
+    sx('agents', 'a-contrats', 'Rédacteur de contrats', 'Juridique', 'Écrit des contrats prêts à relire.', 'ADÈS', 4.8, 1240, { long: 'Prépare des contrats, des CGU et des mentions légales à partir de ce que ton projet sait déjà de toi.', bullets: 'Rédige un contrat en quelques minutes\nReprend ton nom, ton adresse, ton SIREN\nTe laisse tout relire et corriger', needs: 'Skill « docx »' });
     sx('agents', 'a-factures', 'Analyste de factures', 'Finance', 'Repère les erreurs dans tes factures.', 'ADÈS', 4.6, 860, { long: 'Lit tes factures, les classe et te prévient quand un montant ou une date semble faux.', bullets: 'Classe les factures par mois\nRepère les doublons et les oublis\nPréviens-toi avant tout paiement', needs: 'Outil « Stripe » (facultatif)' });
     sx('agents', 'a-logos', 'Designer de logos', 'Design', 'Dessine des logos simples.', 'ADÈS', 4.5, 1510, { long: 'Propose des logos, des icônes et des formes géométriques, modifiables à la main dans ton Space Design.', bullets: 'Propose plusieurs pistes\nExporte en SVG, PNG et favicon\nChaque forme reste modifiable', needs: 'Agent « Contrôleur SVG » pour valider' });
     sx('agents', 'a-svg', 'Contrôleur SVG', 'Design', 'Vérifie les logos avant qu\'ils soient validés.', 'ADÈS', 4.7, 640, { long: 'Un agent à part, qui ne produit rien : il contrôle le travail des autres (format, dimensions, conformité) avant que le résultat devienne stable.', bullets: 'Contrôle les dimensions et le format\nRenvoie le motif si c\'est refusé\nNe valide jamais son propre travail' });
-    sx('agents', 'a-vue', 'Codeur Vue', 'Code', 'Construit des pages Vue et les branche à ton code.', 'ADÈS', 4.4, 980, { long: 'Écrit des composants et des pages, lance ton projet et vérifie qu\'il s\'affiche.', bullets: 'Crée des pages et des composants\nLit et modifie ton code\nLance l\'aperçu pour vérifier', needs: 'Compétence « frontend-design »' });
+    sx('agents', 'a-vue', 'Codeur Vue', 'Code', 'Construit des pages Vue et les branche à ton code.', 'ADÈS', 4.4, 980, { long: 'Écrit des composants et des pages, lance ton projet et vérifie qu\'il s\'affiche.', bullets: 'Crée des pages et des composants\nLit et modifie ton code\nLance l\'aperçu pour vérifier', needs: 'Skill « frontend-design »' });
     sx('agents', 'a-pr', 'Relecteur de code', 'Code', 'Commente chaque demande de fusion.', 'ADÈS', 4.6, 720, { long: 'Relit chaque PR ou MR de ton dépôt. Un autre agent contrôle sa revue avant tout merge.', bullets: 'Commente les différences\nSignale les risques\nTrace chaque revue dans l\'Historique', needs: 'Outil « GitHub » ou GitLab' });
-    sx('agents', 'a-seo', 'Analyste SEO', 'Marketing', 'Cherche les bons mots-clés et planifie.', 'ADÈS', 4.3, 530, { long: 'Étudie les mots-clés et les concurrents, puis prépare le plan. Il travaille avec le Rédacteur SEO.', bullets: 'Trouve les mots-clés\nCompare les concurrents\nPasse le plan au Rédacteur SEO', needs: 'Compétence « internal-comms »' });
-    sx('agents', 'a-seow', 'Rédacteur SEO', 'Écriture', 'Écrit les textes du plan SEO.', 'ines_t', 4.1, 210, { long: 'Rédige les articles et les pages à partir du plan de l\'Analyste SEO.', bullets: 'Écrit selon le plan reçu\nAdapte le ton à ta marque\nLivre des textes prêts à relire', needs: 'Compétence « brand-guidelines »' });
+    sx('agents', 'a-seo', 'Analyste SEO', 'Marketing', 'Cherche les bons mots-clés et planifie.', 'ADÈS', 4.3, 530, { long: 'Étudie les mots-clés et les concurrents, puis prépare le plan. Il travaille avec le Rédacteur SEO.', bullets: 'Trouve les mots-clés\nCompare les concurrents\nPasse le plan au Rédacteur SEO', needs: 'Skill « internal-comms »' });
+    sx('agents', 'a-seow', 'Rédacteur SEO', 'Écriture', 'Écrit les textes du plan SEO.', 'ines_t', 4.1, 210, { long: 'Rédige les articles et les pages à partir du plan de l\'Analyste SEO.', bullets: 'Écrit selon le plan reçu\nAdapte le ton à ta marque\nLivre des textes prêts à relire', needs: 'Skill « brand-guidelines »' });
     sx('agents', 'a-mail', 'Agent boîte mail', 'Communication', 'Lit tes mails et prépare les réponses.', 'ADÈS', 4.5, 690, { long: 'Trie ta boîte, résume les mails importants et rédige des brouillons de réponse. Rien ne part sans ton accord.', bullets: 'Résume les mails importants\nRédige des brouillons\nN\'envoie jamais seul', needs: 'Outil « Gmail » ou Outlook' });
     sx('agents', 'a-com', 'Community manager', 'Marketing', 'Prépare tes publications pour les réseaux.', 'lea_studio', 4.2, 340, { long: 'Propose des idées de posts, des légendes et un calendrier de publication.', bullets: 'Propose un calendrier\nÉcrit les légendes\nTe laisse valider chaque post', needs: 'Outil « Instagram Insights » (facultatif)' });
+    sx('skills', 's-taste', 'design-taste-frontend', 'Design', 'Des interfaces qui ne ressemblent pas à du généré.', 'Leonxlnx', 0, 0, { long: 'Concevoir, construire ou critiquer des sites, pages produit, portfolios et tableaux de bord au design soigné.', bullets: 'Nouvelles pages\nRefontes\nCorrige les interfaces trop génériques', needs: 'Format ouvert SKILL.md', link: 'https://github.com/Leonxlnx/taste-skill', doc: 'https://www.tasteskill.dev/', cmd: 'npx skills add Leonxlnx/taste-skill', file: 'design-taste-frontend.md' });
     sx('skills', 's-vue', 'frontend-design', 'Code', 'Construire des interfaces soignées.', 'Anthropic', 0, 0, { long: 'Des consignes pour qu\'un agent produise des interfaces web au design travaillé.', bullets: 'Pages et composants\nHiérarchie et typographie\nÉvite les rendus génériques', needs: 'Format ouvert SKILL.md', link: 'https://github.com/anthropics/skills/tree/main/skills/frontend-design' });
     sx('skills', 's-contrat', 'docx', 'Juridique', 'Lire et écrire des documents Word.', 'Anthropic', 0, 0, { long: 'Apprend à un agent à créer et modifier des fichiers .docx, comme un contrat.', bullets: 'Crée un document\nModifie un document existant\nGarde la mise en forme', needs: 'Format ouvert SKILL.md', link: 'https://github.com/anthropics/skills/tree/main/skills/docx' });
     sx('skills', 's-seo', 'internal-comms', 'Écriture', 'Rédiger des messages d\'équipe.', 'Anthropic', 0, 0, { long: 'Aide un agent à écrire les communications internes dans un format attendu.', bullets: 'Points d\'avancement\nAnnonces\nRéponses aux questions', needs: 'Format ouvert SKILL.md', link: 'https://github.com/anthropics/skills/tree/main/skills/internal-comms' });
@@ -1392,16 +1400,16 @@ class Component extends DCLogic {
       'm-local': { ind: [['Raisonnement', 45], ['Code', 50], ['Texte', 50], ['Outils', 30], ['Vision', 0]], w: 'S', ctx: '32 k', spd: 'Selon ta machine', pr: 'Gratuit (ta machine)', st: 'Auto-hébergé', av: 'Auto-hébergé', rate: 4.0, pop: 760 }
     };
     const AGX = {
-      'a-contrats': { dom: 'Texte', w: 'L', mdl: 'm-sonnet', sk: ['Revue de contrat', 'Résumé de PDF'], tl: [] },
-      'a-factures': { dom: 'Vision', w: 'M', mdl: 'm-haiku', sk: ['Lecture de tableaux'], tl: ['Stripe'] },
-      'a-logos': { dom: 'Image', w: 'M', mdl: 'm-img', sk: ['Validation SVG'], tl: [] },
-      'a-svg': { dom: 'Vision', w: 'S', mdl: 'm-haiku', sk: ['Validation SVG'], tl: [] },
-      'a-vue': { dom: 'Code', w: 'L', mdl: 'm-dseek', sk: ['Composants Vue', 'Revue de code'], tl: ['GitHub', 'Vercel'] },
-      'a-pr': { dom: 'Code', w: 'M', mdl: 'm-dseek', sk: ['Revue de code'], tl: ['GitHub'] },
-      'a-seo': { dom: 'Raisonnement', w: 'L', mdl: 'm-sonnet', sk: ['Recherche de mots-clés'], tl: ['Google Analytics'] },
-      'a-seow': { dom: 'Texte', w: 'M', mdl: 'm-haiku', sk: ['Rédaction SEO', 'Adaptation du ton'], tl: [] },
-      'a-mail': { dom: 'Texte', w: 'M', mdl: 'm-haiku', sk: ['Adaptation du ton'], tl: ['Gmail'] },
-      'a-com': { dom: 'Texte', w: 'M', mdl: 'm-haiku', sk: ['Adaptation du ton'], tl: ['Instagram Insights'] }
+      'a-contrats': { dom: 'Texte', w: 'L', mdl: 'm-sonnet', sk: ['docx', 'pdf'], tl: [] },
+      'a-factures': { dom: 'Vision', w: 'M', mdl: 'm-haiku', sk: ['xlsx'], tl: ['Stripe'] },
+      'a-logos': { dom: 'Image', w: 'M', mdl: 'm-img', sk: ['webapp-testing'], tl: [] },
+      'a-svg': { dom: 'Vision', w: 'S', mdl: 'm-haiku', sk: ['webapp-testing'], tl: [] },
+      'a-vue': { dom: 'Code', w: 'L', mdl: 'm-dseek', sk: ['frontend-design', 'webapp-testing'], tl: ['GitHub', 'Vercel'] },
+      'a-pr': { dom: 'Code', w: 'M', mdl: 'm-dseek', sk: ['webapp-testing'], tl: ['GitHub'] },
+      'a-seo': { dom: 'Raisonnement', w: 'L', mdl: 'm-sonnet', sk: ['internal-comms'], tl: ['Google Analytics'] },
+      'a-seow': { dom: 'Texte', w: 'M', mdl: 'm-haiku', sk: ['internal-comms', 'brand-guidelines'], tl: [] },
+      'a-mail': { dom: 'Texte', w: 'M', mdl: 'm-haiku', sk: ['brand-guidelines'], tl: ['Gmail'] },
+      'a-com': { dom: 'Texte', w: 'M', mdl: 'm-haiku', sk: ['brand-guidelines'], tl: ['Instagram Insights'] }
     };
     IT.forEach((x) => { if (x.tab === 'models' && MX[x.id]) { Object.assign(x, MX[x.id]); x.meta = ''; x.badges = [x.st].concat(x.badges.filter((b) => b !== x.st)); } if (x.tab === 'agents' && AGX[x.id]) Object.assign(x, AGX[x.id]); });
     const TOOLIC = { 't-github': 'M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9', 't-vercel': 'M12 4l9 16H3z', 't-stripe': 'M3 6h18v12H3zM3 10h18M7 15h4', 't-gmail': 'M3 6h18v12H3zM3 7l9 7 9-7', 't-insta': 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', 't-analytics': 'M4 20V10M10 20V4M16 20v-7M22 20H2', 't-inpi': 'M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18', 't-texte': 'M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14' };
@@ -1424,15 +1432,12 @@ class Component extends DCLogic {
       if (x.tab === 'agents') {
         o.push(H('Composé de'), R('Modèle par défaut', x.mdl ? MD[x.mdl].name + (x.by === 'Toi' ? ' (choisi par toi)' : ' (' + x.dom + ', niveau ' + x.w + ')') : 'Celui de son niveau dans la hiérarchie'), R('Changeable', 'Oui, parmi les modèles compatibles'));
         if (x.mdl) MD[x.mdl].ind.slice(0, 3).forEach((i) => o.push(B(i[0], i[1])));
-        x.sk.forEach((k) => o.push(R('Compétence', k + ' · ★ ' + kf(SKS[k] || 0) + ' sur GitHub')));
+        x.sk.forEach((k) => o.push(R('Skill', k)));
         x.tl.forEach((k) => o.push(R('Outil', k + ' · accès dans le Vault')));
-        if (!x.sk.length && !x.tl.length) o.push(R('Compétences', 'Aucune'));
+        if (!x.sk.length && !x.tl.length) o.push(R('Skills', 'Aucune'));
         if (x.by === 'Toi') o.push(H('Fiche'), R('Auteur', 'Toi'), R('Visibilité', 'Visible par toi seulement'));
         else o.push(H('Fiche'), R('Auteur', x.by === 'ADÈS' ? 'ADÈS' : (x.by === 'Toi' ? 'Toi' : '@' + x.by + ' · Communauté')), R('Note', '★ ' + rs(x.rate) + ' · ' + kf(Math.round(x.pop / 9)) + ' avis'), R('Installations', kf(x.pop)), R('Installation', 'Une copie par Space, avec sa propre mémoire'));
       } else if (x.tab === 'skills') {
-        o.push(H('Sur GitHub'), R('Dépôt', x.repo ? x.repo : 'github.com/' + x.by + '/' + gslug(x.name)), R('Étoiles', '★ ' + kf(x.pop)), R('Mis à jour', UPD[x.ord % 4]), R('Auteur', '@' + x.by));
-        o.push(H('Dans ADÈS'), R('Installée dans', kf(Math.round(x.pop / 12)) + ' projets'), R('Note ADÈS', 'Arrive bientôt'));
-        o.push(H('Contenu'), R('Fichiers', 'SKILL.md · scripts · références'), R('Format', 'Ouvert : marche aussi hors d\'ADÈS'));
       } else if (x.tab === 'models') {
         if (x.mine) { o.push(H('Fiche'), R('Connexion', x.st), R('Fournisseur', x.by), R('Identifiant', x.mid || '—'), R('Domaine', x.cat), R('Prix', x.pr), R('Indicateurs', 'Aucun : modèle ajouté à la main'), R('Visibilité', 'Visible par toi seulement')); return o; }
         o.push(H('Indicateurs'));
@@ -1446,7 +1451,7 @@ class Component extends DCLogic {
       }
       return o;
     };
-    const stInd = (x) => (x.tab === 'models' ? x.ind.slice(0, 3).map((i) => i[0] + ' ' + sbar(i[1])).join('  ') : x.tab === 'agents' ? (x.by === 'Toi' ? (x.mdl ? MD[x.mdl].name : 'Modèle auto') : 'Modèle auto') + ' · ' + x.sk.length + (x.sk.length > 1 ? ' compétences' : ' compétence') + ' · ' + x.tl.length + (x.tl.length > 1 ? ' outils' : ' outil') : x.tab === 'skills' ? x.needs.replace('Marche avec : ', 'Pour : ') : '');
+    const stInd = (x) => (x.tab === 'models' ? x.ind.slice(0, 3).map((i) => i[0] + ' ' + sbar(i[1])).join('  ') : x.tab === 'agents' ? (x.by === 'Toi' ? (x.mdl ? MD[x.mdl].name : 'Modèle auto') : 'Modèle auto') + ' · ' + x.sk.length + (x.sk.length > 1 ? ' skills' : ' skill') + ' · ' + x.tl.length + (x.tl.length > 1 ? ' outils' : ' outil') : x.tab === 'skills' ? x.needs.replace('Marche avec : ', 'Pour : ') : '');
     const inst = s.inst || {};
     const stQ = (s.storeQ || '').trim().toLowerCase();
     const stCat = s.storeCat || 'all';
@@ -1456,6 +1461,7 @@ class Component extends DCLogic {
     const stTargetNow = s.stTarget || 'TWO choisit';
     const stSig = (x) => (x.mine ? x.meta : x.tab === 'models' ? '★ ' + rs(x.rate) + ' · ' + kf(x.pop) + ' projets' : x.meta ? x.meta : x.tab === 'skills' ? '★ ' + kf(x.pop) + ' sur GitHub' : (x.rate ? '★ ' + rs(x.rate) + ' · ' : '') + kf(x.pop) + (x.tab === 'auto' ? ' activations' : ' installations'));
     const stDo = (x) => { const next = Object.assign({}, inst); const was = !!next[x.id]; if (!was && x.tab === 'models') { this.setState({ cx: x.id, cxWay: '', stSel: '', fm: '' }); return; } if (was) delete next[x.id]; else next[x.id] = x.tab === 'agents' ? stTargetNow : 'ok'; this.setState({ inst: next, toast: was ? 'Retiré : ' + x.name : x.name + ' : ' + BL[x.tab][1].toLowerCase() }); };
+    this.fxSkills = IT.filter((x) => x.tab === 'skills').map((x) => ({ id: x.id, file: x.file || x.name + '.md' }));
     const stCard = (x) => { const on = !!inst[x.id]; const sel = !!stSel && stSel.id === x.id; return { cat: x.cat, mine: on || x.by === 'Toi', name: x.name, ini: x.name.charAt(0), hasIc: !!x.ic, noIc: !x.ic, ic: x.ic || '', sub: x.cat + (x.kind ? ' · ' + x.kind : ''), tab: x.tab, id: x.id, does: x.does, meta: x.tab === 'skills' && x.link ? x.by : (x.by === 'ADÈS' ? 'ADÈS' : x.tab === 'models' ? x.by : (x.by === 'Toi' ? 'Toi' : '@' + x.by + ' · Communauté')) + ' · ' + stSig(x), badges: x.tab === 'models' ? x.tag : x.kind || x.badges.join(' · '), hasBadges: !!(x.tab === 'models' ? x.tag : x.kind || x.badges.length), link: x.link || '', linkLabel: x.link && x.link.indexOf('github.com') >= 0 ? 'GitHub' : 'Page du modèle', stop: (e) => e.stopPropagation(), ind: stInd(x), hasInd: !!stInd(x), label: on ? BL[x.tab][1] : BL[x.tab][0], bg: 'transparent', fg: on ? '#8C89A8' : '#A79EFA', ring: sel ? 'inset 0 0 0 1px rgba(123,110,246,0.7)' : 'none', open: () => this.setState({ stSel: x.id, fm: '' }), toggle: (e) => { if (e && e.stopPropagation) e.stopPropagation(); stDo(x); } }; };
     let stList = IT.filter((x) => x.tab === stK && (stCat === 'all' || x.cat === stCat) && (!stQ || (x.name + ' ' + x.does + ' ' + x.cat + ' ' + x.kind).toLowerCase().indexOf(stQ) >= 0));
     stList = stList.sort((a, b) => (stSort === 'rate' ? (b.rate - a.rate) || (b.pop - a.pop) : stSort === 'new' ? b.ord - a.ord : (b.pop - a.pop) || (b.rate - a.rate)));
@@ -1465,8 +1471,8 @@ class Component extends DCLogic {
     const viewOf = (k) => (s.stViews || {})[k] || 'catalog';
     const stView = viewOf(stK);
     const goStore = (k, id) => this.setState((st) => ({ storeTab: k, stViews: Object.assign({}, st.stViews, { [k]: id }), storeCat: 'all', stSel: '', storeQ: '', fm: '', cx: '', stDrop: false }));
-    const storeCards = stList.map(stCard).filter((c) => stView === 'catalog' || c.mine).map((c) => Object.assign(c, { hasBtn: true, hasInd: false, meta: c.meta.replace(' installations', '').replace(' · Communauté', ''), label: c.fg === '#8C89A8' ? c.label : 'Ajouter', bg: c.fg === '#8C89A8' ? '#1C1A2E' : '#2A2350', fg: c.fg === '#8C89A8' ? '#A9A6C6' : '#D9D5FF' }));
-    const MES = { agents: 'Mes agents', skills: 'Mes compétences', models: 'Mes modèles', tools: 'Mes outils' };
+    const storeCards = stList.map(stCard).filter((c) => stView === 'catalog' || c.mine).map((c) => Object.assign(c, { hasBtn: true, hasInd: false, meta: c.meta.replace(' installations', '').replace(' · Communauté', ''), label: c.fg === '#8C89A8' ? c.label : c.tab === 'skills' ? 'Installer' : 'Ajouter', toggle: c.tab === 'skills' ? (e) => { e.stopPropagation(); c.open(); } : c.toggle, bg: c.fg === '#8C89A8' ? '#1C1A2E' : '#2A2350', fg: c.fg === '#8C89A8' ? '#A9A6C6' : '#D9D5FF' }));
+    const MES = { agents: 'Mes agents', skills: 'Mes skills', models: 'Mes modèles', tools: 'Mes outils' };
     const stSubTabs = [['mine', MES[stK]], ['catalog', 'Catalogue']].map((o) => ({ label: o[1], line: stView === o[0] ? '#7B6EF6' : 'transparent', fg: stView === o[0] ? '#E8E6F5' : '#A9A6C6', pick: () => goStore(stK, o[0]) }));
     const stTargets = ['TWO choisit'].concat(stSpaces).map((k) => { const on = stTargetNow === k; return { label: k, bg: on ? 'rgba(123,110,246,0.2)' : 'transparent', fg: on ? '#D9D5FF' : '#C7C4DE', bd: on ? 'rgba(123,110,246,0.55)' : 'rgba(123,110,246,0.2)', pick: () => this.setState({ stTarget: k }) }; });
     const sOn = !!stSel && !!inst[stSel.id];
@@ -1481,7 +1487,7 @@ class Component extends DCLogic {
     ];
     const cxSecret = cxW === 'api' || cxW === 'or' || cxW === 'hf';
     const fmK = s.fm || '';
-    const FMT = { models: ['Ajouter mon modèle', 'Ajouter un modèle', 'Branche un modèle avec ta clé API ou ton abonnement.', 'Ajouter le modèle'],  agents: ['Créer mon agent', 'Créer un agent', 'Donne-lui un nom, un modèle, des compétences et des outils.', 'Créer l\'agent'], skills: ['Ajouter ma compétence', 'Ajouter une compétence', 'Partage une compétence au format ouvert SKILL.md.', 'Ajouter la compétence'], tools: ['Ajouter mon outil', 'Ajouter un outil', 'Branche un service ou un script que tes agents pourront utiliser.', 'Ajouter l\'outil'] };
+    const FMT = { models: ['Ajouter mon modèle', 'Ajouter un modèle', 'Branche un modèle avec ta clé API ou ton abonnement.', 'Ajouter le modèle'],  agents: ['Créer mon agent', 'Créer un agent', 'Donne-lui un nom, un modèle, des skills et des outils.', 'Créer l\'agent'], skills: ['Ajouter mon skill', 'Ajouter un skill', 'Partage un skill au format ouvert SKILL.md.', 'Ajouter le skill'], tools: ['Ajouter mon outil', 'Ajouter un outil', 'Branche un service ou un script que tes agents pourront utiliser.', 'Ajouter l\'outil'] };
     const fmSkNames = IT.filter((x) => x.tab === 'skills' && x.by !== 'Toi').map((x) => x.name), fmTlNames = IT.filter((x) => x.tab === 'tools' && x.by !== 'Toi').map((x) => x.name);
     const fmModelId = s.fmModel || 'auto', fmSkSel = s.fmSk || {}, fmTlSel = s.fmTl || {}, fmKindSel = s.fmKind || 'MCP';
     const chip = (label, on, pick) => ({ label: label, bg: on ? 'rgba(123,110,246,0.2)' : 'transparent', fg: on ? '#D9D5FF' : '#C7C4DE', bd: on ? 'rgba(123,110,246,0.55)' : 'rgba(123,110,246,0.2)', pick: pick });
@@ -1572,15 +1578,15 @@ class Component extends DCLogic {
     const TK = XA({ coding: ['Écrire la page de connexion', 'Relire les erreurs', 'Page de profil', 'Écran des messages'], graphic: ['Préparer 3 visuels', 'Logo noir et blanc'], write: ['Relire le texte du site', 'Rédiger la notice', 'Newsletter de décembre'], legal: ['Vérifier les CGU', 'Relire la politique de confidentialité'], finance: ['Mettre à jour le budget', 'Classer les factures'], comms: ['Préparer 2 posts', 'Planifier la newsletter'], marketing: ['Trier la liste de contacts'], custom: ['Traiter la demande'] }, true);
     const DOT = { done: ['#7B6EF6', '#D9D5FF'], doing: ['#A79EFA', '#E8E6F5'], todo: ['#6F6C8C', '#A9A6C6'] };
     const TIC = XA({ admin: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5', write: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5', graphic: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01', coding: 'M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12', legal: 'M12 4v16M6 8h12M6 8l-3 7h6zM18 8l-3 7h6z', finance: 'M4 7h16v11H4zM4 11h16M8 15h3', comms: 'M4 5h16v11H9l-5 4z', marketing: 'M5 19c1-4 3-6 6-7M14 4c4 0 6 2 6 6-3 0-5 2-6 6l-4-4c0-4 2-6 4-8zM9 15l-3 3', custom: 'M12 4l2 5 5 2-5 2-2 5-2-5-5-2 5-2z', mail: 'M4 6h16v12H4zM4 7l8 6 8-6' });
-    const RS3 = XA({ admin: ['Texte', 'L', 'm-sonnet', [], []], coding: ['Raisonnement', 'L', 'm-sonnet', ['Composants Vue', 'Revue de code'], ['GitHub', 'Vercel']], graphic: ['Raisonnement', 'L', 'm-sonnet', ['Validation SVG'], []], write: ['Texte', 'L', 'm-sonnet', ['Rédaction SEO', 'Adaptation du ton'], []], legal: ['Raisonnement', 'L', 'm-sonnet', ['Revue de contrat'], ['INPI']], finance: ['Raisonnement', 'L', 'm-sonnet', ['Lecture de tableaux'], ['Stripe']], comms: ['Texte', 'L', 'm-sonnet', ['Adaptation du ton'], ['Gmail']], marketing: ['Raisonnement', 'L', 'm-sonnet', ['Recherche de mots-clés', 'Rédaction SEO'], ['Instagram Insights', 'Google Analytics']], mail: ['Texte', 'L', 'm-sonnet', ['Adaptation du ton'], ['Gmail']], custom: ['Code', 'L', 'm-sonnet', ['Composants Vue'], []] });
+    const RS3 = XA({ admin: ['Texte', 'L', 'm-sonnet', [], []], coding: ['Raisonnement', 'L', 'm-sonnet', ['frontend-design', 'webapp-testing'], ['GitHub', 'Vercel']], graphic: ['Raisonnement', 'L', 'm-sonnet', ['webapp-testing'], []], write: ['Texte', 'L', 'm-sonnet', ['internal-comms', 'brand-guidelines'], []], legal: ['Raisonnement', 'L', 'm-sonnet', ['Revue de contrat'], ['INPI']], finance: ['Raisonnement', 'L', 'm-sonnet', ['xlsx'], ['Stripe']], comms: ['Texte', 'L', 'm-sonnet', ['Adaptation du ton'], ['Gmail']], marketing: ['Raisonnement', 'L', 'm-sonnet', ['internal-comms', 'Rédaction SEO'], ['Instagram Insights', 'Google Analytics']], mail: ['Texte', 'L', 'm-sonnet', ['Adaptation du ton'], ['Gmail']], custom: ['Code', 'L', 'm-sonnet', ['Composants Vue'], []] });
     const RS4 = XA({
-      coding: [['Relecteur', 'Relit chaque demande de fusion.', 'Code', 'M', 'm-dseek', ['Revue de code'], ['GitHub'], false], ['Contrôleur', 'Contrôle la revue du Relecteur.', 'Code', 'S', 'm-haiku', ['Revue de code'], ['GitHub'], true]],
+      coding: [['Relecteur', 'Relit chaque demande de fusion.', 'Code', 'M', 'm-dseek', ['webapp-testing'], ['GitHub'], false], ['Contrôleur', 'Contrôle la revue du Relecteur.', 'Code', 'S', 'm-haiku', ['webapp-testing'], ['GitHub'], true]],
       graphic: [['Producteur', 'Écrit les textes et dispose les maquettes.', 'Texte', 'M', 'm-haiku', [], [], false], ['Illustrateur', 'Crée les images et les illustrations.', 'Image', 'M', 'm-img', [], [], false], ['Observateur', 'Regarde les visuels et les vérifie.', 'Vision', 'M', 'm-haiku', [], [], true]],
       write: [['Relecteur', 'Corrige et améliore les textes.', 'Texte', 'M', 'm-haiku', ['Adaptation du ton'], [], false], ['Contrôleur', 'Vérifie le ton et les chiffres.', 'Texte', 'S', 'm-haiku', [], [], true]],
       legal: [['Rédacteur', 'Rédige les contrats et les CGU.', 'Texte', 'M', 'm-sonnet', ['Revue de contrat'], [], false], ['Contrôleur de clauses', 'Vérifie chaque clause.', 'Raisonnement', 'M', 'm-sonnet', ['Revue de contrat'], [], true]],
-      finance: [['Classeur', 'Classe les factures.', 'Vision', 'S', 'm-haiku', ['Lecture de tableaux'], [], false], ['Contrôleur de montants', 'Vérifie les totaux.', 'Raisonnement', 'S', 'm-haiku', ['Lecture de tableaux'], [], true]],
+      finance: [['Classeur', 'Classe les factures.', 'Vision', 'S', 'm-haiku', ['xlsx'], [], false], ['Contrôleur de montants', 'Vérifie les totaux.', 'Raisonnement', 'S', 'm-haiku', ['xlsx'], [], true]],
       comms: [['Rédacteur', 'Écrit les brouillons de messages.', 'Texte', 'M', 'm-haiku', ['Adaptation du ton'], ['Gmail'], false]],
-      marketing: [['Analyste', 'Étudie les chiffres des réseaux.', 'Raisonnement', 'M', 'm-sonnet', ['Recherche de mots-clés'], ['Google Analytics'], false], ['Rédacteur de posts', 'Écrit les publications.', 'Texte', 'M', 'm-haiku', ['Adaptation du ton'], ['Instagram Insights'], false]],
+      marketing: [['Analyste', 'Étudie les chiffres des réseaux.', 'Raisonnement', 'M', 'm-sonnet', ['internal-comms'], ['Google Analytics'], false], ['Rédacteur de posts', 'Écrit les publications.', 'Texte', 'M', 'm-haiku', ['Adaptation du ton'], ['Instagram Insights'], false]],
       mail: [['Rédacteur de réponses', 'Prépare les brouillons.', 'Texte', 'M', 'm-haiku', ['Adaptation du ton'], ['Gmail'], false]],
       custom: [['Testeur', 'Vérifie les widgets avant livraison.', 'Code', 'S', 'm-haiku', [], [], true]]
     }, true);
@@ -1602,7 +1608,7 @@ class Component extends DCLogic {
         o.push(H('Équipe'), R('Répond à', 'ONE'), R('Dirige', P[s.project].spaces.map((k) => N3(k)).join(', ')));
         o.push(H('Mémoire'), R('Lit', 'tout le projet'), R('Écrit', 'les décisions et le plan du projet'));
       } else {
-        o.push(H('Compétences'));
+        o.push(H('Skills'));
         if (a.sk.length) a.sk.forEach((k) => o.push(R(k, '★ ' + kf(SKS[k] || 0) + ' sur GitHub'))); else o.push(R('Aucune', ''));
         o.push(H('Outils'));
         if (a.tl.length) a.tl.forEach((k) => o.push(R(k, 'accès dans le Vault'))); else o.push(R('Aucun', ''));
@@ -2415,7 +2421,7 @@ class Component extends DCLogic {
     const msAll = [];
     const msRows = cnProj.filter((x) => x.mon).map((x) => ({ name: x.name, url: x.url || x.secret, kind: x.lv, d: LIC.mon, open: x.open, remove: x.remove }));
     const msSave = () => { const a = typeof document !== 'undefined' ? document.getElementById('ms-name') : null, b = typeof document !== 'undefined' ? document.getElementById('ms-url') : null; const n = a ? a.value.trim() : '', u = b ? b.value.trim() : ''; if (!n || !u) { this.setState({ toast: 'Donne un nom et une adresse' }); return; } const ex = Object.assign({}, this.state.msExtra); ex[this.state.project] = (ex[this.state.project] || []).concat([[n, u, this.state.msKind || 'dash']]); this.setState({ msExtra: ex, msForm: false, toast: n + ' connecté' }); };
-    const PN = [['overview', 'Vue d\'ensemble'], ['flow', 'Spaces'], ['agents', 'Agents'], ['brief', 'Brief'], ['links', 'Liens'], ['docs', 'Documentation'], ['history', 'Historique'], ['stats', 'Stats'], ['monitor', 'Monitoring'], ['review', 'Revue de code'], ['vault', 'Vault'], ['members', 'Membres'], ['files', 'Fichiers'], ['prefs', 'Réglages']];
+    const PN = [['overview', 'Vue d\'ensemble'], ['flow', 'Spaces'], ['agents', 'Agents'], ['brief', 'Brief'], ['links', 'Liens'], ['docs', 'Documentation'], ['history', 'Historique'], ['stats', 'Stats'], ['monitor', 'Monitoring'], ['review', 'webapp-testing'], ['vault', 'Vault'], ['members', 'Membres'], ['files', 'Fichiers'], ['prefs', 'Réglages']];
     const projNav = PN.map((n) => { const on = (s.page === 'project' && s.sub === n[0]) || (s.page === 'space' && n[0] === 'flow'); return { label: n[1], d: n[0] === 'prefs' ? 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4' : n[0] === 'docs' ? 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11' : n[0] === 'overview' ? 'M3 11l9-7 9 7M5 9.5V20h14V9.5' : n[0] === 'flow' ? 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' : n[0] === 'monitor' ? 'M3 12h4l3-8 4 16 3-8h4' : n[0] === 'review' ? 'M6 3v12M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9' : n[0] === 'brief' ? 'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3' : n[0] === 'links' ? LIC.other : n[0] === 'conn' ? 'M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3' : n[0] === 'agents' ? 'M12 3v3M8 6h8a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3zM9.5 12h.01M14.5 12h.01M9 21h6' : n[0] === 'members' ? 'M15 11a3.5 3.5 0 1 0-6 0 3.5 3.5 0 0 0 6 0zM4 20a8 8 0 0 1 16 0' : (RICON[n[0]] || 'M5 20V10M12 20V4M19 20v-7'), bg: on ? 'rgba(123,110,246,0.2)' : 'transparent', fg: on ? '#FFFFFF' : '#C7C4DE', fw: on ? 600 : 500, pick: () => { const kn = n[0] === 'docs' ? (P[s.project] ? P[s.project].spaces : []).find((x) => base(x) === 'knowledge') : null; this.setState(kn ? { page: 'space', space: kn, toast: '' } : { page: 'project', sub: n[0], toast: '', agSel: '', agChg: false, plusOpen: false, modelOpen: false, fpath: [], ftype: 'all', vf: 'all' }); } }; });
 
     return {
@@ -2493,7 +2499,7 @@ class Component extends DCLogic {
       dRows: stSel ? stRowsOf(stSel) : [], stOpen: !!stSel, stClose: () => this.setState({ stSel: '' }), dName: stSel ? stSel.name : '', dIni: stSel ? stSel.name.charAt(0) : '', dHasIc: !!stSel && !!stSel.ic, dNoIc: !stSel || !stSel.ic, dIc: stSel && stSel.ic ? stSel.ic : '', dSub: stSel ? TNAME[stSel.tab] + ' · ' + stSel.cat + (stSel.kind ? ' · ' + stSel.kind : '') : '',
       dMeta: stSel ? (stSel.by === 'ADÈS' ? 'Par ADÈS' : stSel.tab === 'models' ? 'Par ' + stSel.by : (stSel.by === 'Toi' ? 'Par toi' : 'Par @' + stSel.by + ' · Communauté')) + (stSel.tab === 'skills' && stSel.link ? '' : ' · ' + stSig(stSel)) : '', dLong: stSel ? stSel.long : '', dBul: stSel ? stSel.bullets : '', dNeeds: stSel ? stSel.needs : '', hasNeeds: !!stSel && !!stSel.needs,
       dBadges: stSel ? stSel.badges.join(' · ') : '', hasDBadges: !!stSel && stSel.badges.length > 0, stPlace: !!stSel && stSel.tab === 'agents' && !sOn, stTargets: stTargets, stWhere: !!stSel && stSel.tab === 'agents' && sOn, dWhere: stSel && sOn ? 'Installé dans : ' + inst[stSel.id] : '',
-      dLabel: stSel ? (sOn ? 'Retirer' : BL[stSel.tab][0]) : '', dBg: sOn ? '#1C1A2E' : '#7B6EF6', dFg: sOn ? '#C7C4DE' : '#0B0A12', dDo: () => { if (stSel) stDo(stSel); }, dLink: stSel && stSel.link ? stSel.link : '', dLinkText: stSel && stSel.link ? stSel.link.replace('https://', '') : '', dNoLink: stSel && !stSel.link ? (stSel.tab === 'agents' ? 'Exemple : cet agent n\'a pas de dépôt GitHub.' : stSel.tab === 'tools' ? 'Pas de dépôt officiel à montrer.' : '') : '',
+      dLabel: stSel ? (sOn ? 'Retirer' : BL[stSel.tab][0]) : '', dBg: sOn ? '#1C1A2E' : '#7B6EF6', dFg: sOn ? '#C7C4DE' : '#0B0A12', dDo: () => { if (stSel) stDo(stSel); }, dInstall: !!stSel && stSel.tab === 'skills' && !!stSel.link, dCmd: stSel && stSel.tab === 'skills' && stSel.link ? stSel.cmd || 'npx skills add anthropics/skills --skill ' + stSel.name : '', dPath: stSel && stSel.tab === 'skills' ? 'Fichiers › Skills › ' + stSel.name + '.md' : '', dDoc: (stSel && stSel.doc) || '', dDocText: stSel && stSel.doc ? stSel.doc.replace('https://', '') : '', dLink: stSel && stSel.link ? stSel.link : '', dLinkText: stSel && stSel.link ? stSel.link.replace('https://', '') : '', dNoLink: stSel && !stSel.link ? (stSel.tab === 'agents' ? 'Exemple : cet agent n\'a pas de dépôt GitHub.' : stSel.tab === 'tools' ? 'Pas de dépôt officiel à montrer.' : '') : '',
       setTabs: setTabs, isVault: s.page === 'vault', setRows: setRows, keys: keys,
       addKey: () => this.setState({ toast: 'Clé enregistrée. Elle ne s\'affichera plus jamais.' }),
       hasToast: !!s.toast, toast: s.toast

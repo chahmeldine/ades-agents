@@ -1,4 +1,4 @@
-//! Une compétence est un fichier Markdown (SKILL.md). Seules celles de « Mes compétences » vont à un agent. Portage de `skills.py`.
+//! Un skill est un fichier Markdown (SKILL.md). Seuls ceux de « Mes skills » vont à un agent. Portage de `skills.py`.
 
 use crate::{db::now, error::{refused, Result}, llm::{self, Tool}, tools::arg, App};
 use regex::Regex;
@@ -6,9 +6,10 @@ use serde_json::{json, Value};
 use std::{fs, path::PathBuf, time::{Duration, Instant}};
 
 /// (dépôt, auteur, préfixe d'identifiant, chemins retenus)
-const REPOS: [(&str, &str, &str, &str); 2] = [
+const REPOS: [(&str, &str, &str, &str); 3] = [
     ("anthropics/skills", "Anthropic", "", r"^skills/([a-z0-9-]+)/SKILL\.md$"),
     ("openai/skills", "OpenAI", "openai-", r"^skills/\.curated/([a-z0-9-]+)/SKILL\.md$"),
+    ("Leonxlnx/taste-skill", "Leonxlnx", "taste-", r"^skills/([a-z0-9-]+)/SKILL\.md$"),
 ];
 const CATEGORIES: [(&str, &str); 6] = [
     ("Sécurité", r"security|threat"),
@@ -110,7 +111,7 @@ impl App {
         self.data.join("skills")
     }
 
-    /// (identifiant, contenu) de « Mes compétences ».
+    /// (identifiant, contenu) de « Mes skills ».
     fn my_skills(&self) -> Result<Vec<(String, String)>> {
         let mut out = Vec::new();
         if let Ok(entries) = fs::read_dir(self.skills_dir()) {
@@ -166,7 +167,7 @@ impl App {
             let meta: Value = serde_json::from_str(&fs::read_to_string(self.skills_dir().join(format!("{id}.json"))).unwrap_or_default()).unwrap_or_default();
             let name = &id[6..];
             let updated: String = meta["at"].as_str().unwrap_or_default().chars().take(10).collect();
-            all.push(json!({ "id": id, "name": name, "description": describe(content), "content": content, "author": "Ajoutée par toi", "url": meta["url"], "stars": 0, "updated": updated, "category": category(name) }));
+            all.push(json!({ "id": id, "name": name, "description": describe(content), "content": content, "author": "Ajouté par toi", "url": meta["url"], "stars": 0, "updated": updated, "category": category(name) }));
         }
         all.extend(self.remote_skills().unwrap_or_default());
         for s in &mut all {
@@ -177,7 +178,7 @@ impl App {
     }
 
     pub fn add_skill(&self, id: &str) -> Result<()> {
-        let skill = self.remote_skills()?.into_iter().find(|s| s["id"] == id).ok_or_else(|| refused("Compétence inconnue"))?;
+        let skill = self.remote_skills()?.into_iter().find(|s| s["id"] == id).ok_or_else(|| refused("Skill inconnu"))?;
         fs::create_dir_all(self.skills_dir())?;
         fs::write(self.skills_dir().join(format!("{id}.md")), skill["content"].as_str().unwrap_or_default())?;
         Ok(())
@@ -212,16 +213,16 @@ impl App {
         fs::create_dir_all(self.skills_dir())?;
         fs::write(self.skills_dir().join(format!("perso-{name}.md")), content)?;
         fs::write(self.skills_dir().join(format!("perso-{name}.json")), json!({ "url": value.trim(), "at": now() }).to_string())?;
-        Ok(format!("{name} ajoutée à Mes compétences."))
+        Ok(format!("{name} ajouté à Mes skills."))
     }
 
     /// L'outil de lecture, et la liste à montrer à l'agent.
     pub fn skill_tool<'a>(&self) -> (Tool<'a>, String) {
         let owned = self.my_skills().unwrap_or_default();
         let names = owned.iter().map(|(id, c)| format!("- {id} : {}", describe(c).chars().take(160).collect::<String>())).collect::<Vec<_>>().join("\n");
-        let tool = Tool::new("read_skill", "Lit une compétence de « Mes compétences ».", &[("id", "texte")], move |a| {
+        let tool = Tool::new("read_skill", "Lit un skill de « Mes skills ».", &[("id", "texte")], move |a| {
             let id = arg(a, "id");
-            Ok(owned.iter().find(|s| s.0 == id).map_or_else(|| "Compétence inconnue.".into(), |s| s.1.clone()))
+            Ok(owned.iter().find(|s| s.0 == id).map_or_else(|| "Skill inconnu.".into(), |s| s.1.clone()))
         });
         (tool, if names.is_empty() { "(aucune)".into() } else { names })
     }

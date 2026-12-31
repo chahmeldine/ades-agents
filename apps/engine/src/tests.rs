@@ -412,3 +412,15 @@ fn etiquettes_suivent_les_fichiers_et_la_synchronisation_ne_supprime_rien() {
     assert!(space.join("c.txt").exists() && !cloud.join("c.txt").exists());
     let _ = std::fs::remove_dir_all(&base);
 }
+
+#[test]
+fn les_skills_du_compte_se_voient_dans_l_explorateur() {
+    let data = temp("skills-compte");
+    let workspace = data.join("ws");
+    let db = crate::db::Db::open(&data).unwrap();
+    let files = crate::files::Files { db: &db, data: &data, workspace: &workspace };
+    let folder = files.space_dir(crate::files::ACCOUNT, "skills").unwrap();
+    assert_eq!(folder, data.join("skills"));
+    files.save(&folder, "perso-demo.md", b"---\nname: demo\n---\n").unwrap();
+    assert_eq!(crate::files::listing(&folder).unwrap().len(), 1);
+}

@@ -23,14 +23,14 @@ async function keep() {
 </script>
 <template>
   <div class="veil" @click.self="emit('close')">
-    <form class="box" role="dialog" :aria-label="skill ? 'Ajouter ma compétence' : 'Ajouter mon modèle'" @submit.prevent="read">
-      <h2>{{ skill ? "Ajouter ma compétence" : "Ajouter mon modèle" }}</h2>
+    <form class="box" role="dialog" :aria-label="skill ? 'Ajouter mon skill' : 'Ajouter mon modèle'" @submit.prevent="read">
+      <h2>{{ skill ? "Ajouter mon skill" : "Ajouter mon modèle" }}</h2>
       <p class="sub">{{ skill ? "Colle l'adresse GitHub ou GitLab d'un dépôt, d'un dossier ou d'un fichier." : "Colle l'adresse Hugging Face du modèle." }}</p>
       <div class="line"><input v-model="url" aria-label="Adresse" :placeholder="skill ? 'https://github.com/…' : 'https://huggingface.co/organisation/modele'" /><button class="main" type="submit" :disabled="busy || url.length < 10">{{ busy ? "Lecture…" : "Lire" }}</button></div>
       <p v-if="error" class="sub">⚠ {{ error }}</p>
       <template v-if="content">
         <p class="sub">{{ generated ? "Aucun SKILL.md trouvé : brouillon rédigé par le modèle. Relis-le." : "SKILL.md trouvé, repris tel quel." }}</p>
-        <textarea v-model="content" aria-label="Contenu de la compétence" rows="14"></textarea>
+        <textarea v-model="content" aria-label="Contenu du skill" rows="14"></textarea>
       </template>
       <template v-if="card">
         <h3>{{ card.name }}</h3>
@@ -38,7 +38,7 @@ async function keep() {
         <dl><template v-for="[k, v] in card.rows" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></template></dl>
         <ul><li v-for="b in card.bench" :key="b">{{ b }}</li></ul>
       </template>
-      <div class="foot"><button type="button" @click="emit('close')">Fermer</button><button v-if="content || card" type="button" class="main" :disabled="busy" @click="keep">{{ skill ? "Ajouter à Mes compétences" : "Ajouter à Mes modèles" }}</button></div>
+      <div class="foot"><button type="button" @click="emit('close')">Fermer</button><button v-if="content || card" type="button" class="main" :disabled="busy" @click="keep">{{ skill ? "Ajouter à Mes skills" : "Ajouter à Mes modèles" }}</button></div>
     </form>
   </div>
 </template>

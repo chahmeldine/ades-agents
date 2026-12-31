@@ -9,7 +9,7 @@
 //! ```
 //!
 //! L'ordre des étapes est dans le code. Chaque étape est enregistrée : après une coupure, la mission reprend.
-//! Portage de `agents.py` ; la mémoire, les apprentissages, les compétences, les plans et les images ne sont pas encore portés.
+//! Portage de `agents.py` ; la mémoire, les apprentissages, les skills, les plans et les images ne sont pas encore portés.
 
 use crate::{canvas, contract, db::{int, now, text, uid}, error::{refused, Error, Result}, files, llm::{self, Tool}, tools::{self, arg, said}, App};
 use regex::Regex;
@@ -271,7 +271,7 @@ impl App {
         let system = format!("Tu es {name}, chef du Space « {} » ({}) du projet « {} ». Tu réponds en français, simplement.\nPour une question, réponds toi-même après avoir lu les fichiers utiles. Pour créer ou modifier un fichier, confie-le à {FOUR} avec delegate_fourth en nommant les fichiers attendus. N'affirme jamais avoir fait ce que tu n'as pas fait. Ne devine pas une information qui manque : pose la question avec ask_human.{}{focus}\n{}\nTu ne peux ni lancer de code, ni envoyer de message, ni publier : dis-le si on te le demande.\nSpecs du Space (consignes de l'utilisateur) :\n{specs}",
             m.space.name, m.space.r#type, m.project_name, reach(&others), kind_rules(&m.space.r#type));
         let asked = demand(&m.task);
-        let system = format!("{system}\nMes compétences (lis-les avec read_skill avant de t'en servir) :\n{skill_names}{}{}", self.recalled(&m.project, &m.spaces, &asked, &m.space.key), self.known(m, &asked));
+        let system = format!("{system}\nMes skills (lis-les avec read_skill avant de t'en servir) :\n{skill_names}{}{}", self.recalled(&m.project, &m.spaces, &asked, &m.space.key), self.known(m, &asked));
         let t0 = Instant::now();
         let (key, who) = (m.key.clone(), name.clone());
         let r = self.think("three", m.model.as_ref(), &name, &system, &m.task, &mut tools, &m.images, &mut |tool| {
@@ -333,7 +333,7 @@ impl App {
         let specs = if m.space.specs.is_empty() { "(non renseignées)" } else { &m.space.specs };
         let system = format!("Tu es {FOUR} du Space « {} » ({}). Réalise la mission en lisant et écrivant les fichiers du Space. Fais seulement ce qui est demandé. Une valeur précise que d'autres Spaces réutiliseront s'enregistre avec set_fact ; ce qui vient d'un autre Space se relie avec link_artefact. Les liens de ce Space (list_artefacts) pointent vers ce que les autres Spaces lui ont remis : lis-les avec read_link avant de produire. Une valeur déjà fixée comme fact ne se recopie pas : écris {{{{chemin#nom}}}} (ou {{{{space:chemin#nom}}}} pour un autre Space) et elle restera à jour. Un fichier d'un autre Space (logo, mentions légales) ne se recopie pas non plus : écris {{{{space:chemin}}}}, par exemple {{{{design:logo.svg}}}} dans une image ou une signature, et il suivra ses changements. Termine par un résumé court. Si une information indispensable manque, remonte-la avec need_info au lieu de l'inventer.{}{}\n{}\nSpecs du Space (consignes de l'utilisateur) :\n{specs}",
             m.space.name, m.space.r#type, reach(&others), focus(m), kind_rules(&m.space.r#type));
-        let system = format!("{system}\nMes compétences (lis-les avec read_skill avant de t'en servir) :\n{skill_names}{}", self.known(m, &order.task));
+        let system = format!("{system}\nMes skills (lis-les avec read_skill avant de t'en servir) :\n{skill_names}{}", self.known(m, &order.task));
         let mut prompt = format!("{}\n\nFichiers attendus : {}", order.task, order.expected.join(", "));
         for (title, key) in [("État de départ", "state_a"), ("État visé", "state_b")] {
             if let Some(d) = order.contract[key]["description"].as_str().filter(|d| !d.is_empty()) {
