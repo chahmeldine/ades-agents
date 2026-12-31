@@ -310,12 +310,14 @@ function setZoom(z: number, center = { x: stage.width() / 2, y: stage.height() /
   clearTimeout(settling); settling = setTimeout(draw, 160);
 }
 let settling: any;
-/** Montre une planche en taille réelle (100 %), la première par défaut. */
+/** Montre une planche entière, au plus en taille réelle (100 %), la première par défaut. */
 function show(board = [...frames.value].sort((a, b) => a.y - b.y || a.x - b.x)[0]) {
   if (!board) return fit();
-  zoom.value = 1;
-  stage.scale({ x: 1, y: 1 });
-  stage.position({ x: Math.max(40, (stage.width() - board.w) / 2) - board.x, y: 64 - board.y });
+  // À droite de la barre d'outils, et sous le titre de la planche.
+  const z = Math.max(0.05, Math.min(1, (stage.width() - 100) / board.w, (stage.height() - 90) / board.h));
+  zoom.value = z;
+  stage.scale({ x: z, y: z });
+  stage.position({ x: Math.max(60, (stage.width() - board.w * z) / 2) - board.x * z, y: 40 - board.y * z });
   draw();
 }
 function fit() {
@@ -570,8 +572,8 @@ const num = (e: Event) => Number(val(e)) || 0;
       <div class="float tools" role="toolbar" aria-label="Outils">
         <button v-for="[id, title, d, k] in TOOLS" :key="id" type="button" :title="`${title} (${k.toUpperCase()})`" :aria-label="title" :aria-pressed="tool === id" :class="{ on: tool === id }" @click="pickTool(id)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="d" /></svg></button>
         <span class="sep" aria-hidden="true"></span>
-        <button type="button" class="txt" title="Ajouter une planche à ce plan" @click="addBoard">+ Planche</button>
-        <button type="button" class="txt" title="Nouvel espace de travail : un dossier avec son propre plan" @click="ws.newSpace?.()">+ Espace</button>
+        <button type="button" title="Ajouter une planche à ce plan" aria-label="Ajouter une planche" @click="addBoard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4H4v16h16V10M18 2v6M15 5h6" /></svg></button>
+        <button type="button" title="Nouvel espace de travail : un dossier avec son propre plan" aria-label="Nouvel espace de travail" @click="ws.newSpace?.()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2zM12 10v6M9 13h6" /></svg></button>
         <button type="button" title="Importer un fichier Adobe XD (.xd) ou un export Figma (.figacrom)" aria-label="Importer un fichier XD ou Figma" @click="ws.pickFiles((f: File[]) => importFiles(f))"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg></button>
       </div>
       <div v-if="sel" class="float add">
@@ -683,8 +685,8 @@ const num = (e: Event) => Number(val(e)) || 0;
 .corner { background: #151423; } .ruler { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; } .ruler.v { position: absolute; left: 0; top: 18px; width: 18px; height: calc(100% - 18px); } .ruler.h { height: 18px; }
 .plane { grid-column: 2; grid-row: 2; min-width: 0; min-height: 0; overflow: hidden; background-color: #0B0A12; background-image: radial-gradient(rgba(123,110,246,0.22) 1px, transparent 1px); background-size: 24px 24px; } .plane.hand { cursor: grab; } .plane.dropping { outline: 2px dashed #7B6EF6; outline-offset: -6px; }
 .float { position: absolute; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; padding: 5px; border-radius: 10px; background: #151423; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
-.tools { top: 28px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 40px); } .history { left: 26px; bottom: 10px; } .add { right: 10px; bottom: 10px; }
-.float.tools button.txt { width: auto; padding: 0 9px; white-space: nowrap; } .sep { width: 1px; margin: 5px 3px; align-self: stretch; background: #252238; }
+.tools { top: 28px; left: 26px; flex-direction: column; flex-wrap: nowrap; max-height: calc(100% - 90px); overflow-y: auto; } .history { left: 26px; bottom: 10px; } .add { right: 10px; bottom: 10px; }
+.float.tools button { flex: 0 0 30px; } .sep { flex: 0 0 1px; margin: 3px 5px; align-self: stretch; background: #252238; }
 .float.add button { width: auto; padding: 0 10px; background: #1C1A2E; }
 .float.add button.main { background: #7B6EF6; color: #0B0A12; font-weight: 700; }
 .reopen { position: absolute; top: 8px; right: 8px; z-index: 2; width: 30px; height: 30px; background: #151423; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
