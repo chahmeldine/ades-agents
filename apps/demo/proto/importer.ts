@@ -83,7 +83,6 @@ export function useImporter(logic: any) {
     attempts: m.attempts || [], timeline: (m.timeline || []).filter((e: any) => !HIDDEN.has(e.event)),
     total: { ...(m.total || {}), cost: Math.round(((m.total || {}).cost_usd || 0) * 92) / 100 },
   });
-  let ficheClic = false; // la flèche ouvre la fiche, le reste de la ligne ouvre l'output
   let metas: { project: string; space: string; files: { path: string; line?: number; node?: string }[] }[] = [];
   async function loadHist() {
     try {
@@ -214,10 +213,9 @@ export function useImporter(logic: any) {
       const m = metas[row.idx];
       if (!m || !m.space) return;
       const f = m.files.at(-1);
-      // Sans fichier produit, la ligne garde sa page de preuve (vérifications enregistrées).
+      // Sans fichier produit, la ligne ouvre le Space sur les vérifications enregistrées.
       if (!f) return;
-      row.fiche = () => { ficheClic = true; logic.setState({ msnSel: row.idx }); };
-      row.open = () => { if (ficheClic) { ficheClic = false; return; } logic.setState({ page: "space", project: m.project, space: m.space, openAt: f ? JSON.stringify(f) : "", toast: m.files.map((x) => x.path + (x.line ? ` (ligne ${x.line})` : "")).join(", ") }); };
+      row.open = () => { logic.setState({ page: "space", project: m.project, space: m.space, openAt: f ? JSON.stringify(f) : "", toast: m.files.map((x) => x.path + (x.line ? ` (ligne ${x.line})` : "")).join(", ") }); };
     });
     const sel = metas[logic.state.msnSel];
     if (typeof logic.state.msnSel === "number" && sel?.space) out.msnGo = () => logic.setState({ msnSel: "", page: "space", project: sel.project, space: sel.space, openAt: sel.files.at(-1) ? JSON.stringify(sel.files.at(-1)) : "", toast: sel.files.length ? sel.files.map((x: any) => x.path).join(", ") : "Tâche antérieure au suivi des fichiers." });
