@@ -52,11 +52,14 @@
   .langs button { padding: 5px 13px; border-radius: 999px; font-size: 13.5px; color: #A9A6C6; }
   .langs button[aria-pressed=true] { background: #252238; color: #e8e6f5; }
   h2 { margin: 40px 0 16px; font: 600 14px system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #9b98ad; text-align: left; }
-  #foot { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; padding: 26px 16px 22px; text-align: center; background: linear-gradient(transparent, #0B0A12 55%); }
-  #foot .main { margin: 0; }
-  body.small #stage { padding-bottom: 130px; }
-  #more { margin-top: 16px; } #more #chevron { color: #9b98ad; transition: transform .2s; } #more[aria-expanded=true] #chevron { transform: rotate(180deg); }
-  #panel { margin-top: 12px; padding: 20px; border-radius: 20px; background: rgba(21,20,35,.86); border: 1px solid #252238; text-align: left; animation: rise .4s cubic-bezier(.2,.8,.2,1) both; }
+  #more { margin-top: 10px; } #more #chevron { color: #9b98ad; }
+  #s2 .cards { gap: 10px; } #s2 .card { min-height: 66px; padding: 10px 18px; } #keep { margin-top: 18px; } #again { margin-top: 6px; }
+  #panel { width: min(600px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow: auto; padding: 20px; border-radius: 22px; background: #151423; color: inherit; border: 1px solid #2f2b4a; text-align: left; }
+  #panel[open] { animation: rise .35s cubic-bezier(.2,.8,.2,1) both; }
+  #panel::backdrop { background: rgba(5,4,10,.72); }
+  .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .head h2 { margin: 0; } #close { color: #9b98ad; font-size: 18px; padding: 4px 8px; }
+  #doneButton { display: block; margin: 8px auto 0; }
   .tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 18px; border-radius: 14px; background: #100F1A; }
   .tabs button { flex: 1; padding: 9px; border-radius: 10px; color: #A9A6C6; font-size: 15px; } .tabs button[aria-selected=true] { background: #252238; color: #e8e6f5; }
   .done { list-style: none; margin: 0; padding: 0; } .done li { padding: 10px 14px; margin-bottom: 10px; border-radius: 12px; background: #1c1836; color: #D9D5FF; font-size: 14.5px; }
@@ -83,8 +86,11 @@
     <div class="scan" id="scan"></div>
     <div id="choices" hidden>
       <div class="cards" id="list"></div>
-      <button type="button" class="card" id="more" aria-expanded="false" aria-controls="panel"><span class="mark">+</span><span class="name"><b data-t="other"></b><small data-t="otherHint"></small></span><span id="chevron">▾</span></button>
-      <div id="panel" hidden>
+      <button type="button" class="card" id="more" aria-expanded="false" aria-haspopup="dialog"><span class="mark">+</span><span class="name"><b data-t="other"></b><small></small></span><span id="chevron">▾</span></button>
+      <button class="main" id="keep" data-t="next"></button>
+      <button class="quiet" id="again" data-t="again"></button>
+      <dialog id="panel" aria-labelledby="panelTitle">
+        <div class="head"><h2 id="panelTitle" data-t="other"></h2><button type="button" id="close">✕</button></div>
         <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="api" data-t="tabApi"></button><button type="button" role="tab" data-tab="local" data-t="tabLocal"></button></div>
         <ul class="done" id="done"></ul>
         <div id="apiPane">
@@ -99,8 +105,8 @@
           <a id="ollamaLink" href="https://ollama.com/library" target="_blank" rel="noopener"></a>
         </div>
         <p class="note" id="note" role="status"></p>
-      </div>
-      <button class="quiet" id="again" data-t="again"></button>
+        <button type="button" class="quiet" id="doneButton" data-t="done"></button>
+      </dialog>
     </div>
   </section>
 
@@ -110,7 +116,6 @@
     <div class="bar"><i id="progress"></i></div>
   </section>
 </div>
-<div id="foot" hidden><button class="main" id="keep" data-t="next"></button></div>
 <script>
 const $ = (id) => document.getElementById(id)
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n }
@@ -228,7 +233,7 @@ const TEXT = {
   fr: { hello: 'Bienvenue sur ADÈS', intro: "Ici, des agents travaillent pour toi. Pour ça, il leur faut au moins un modèle d'IA : connectons-en un.", start: 'Commencer',
     searching: 'Je cherche les IA sur ton ordinateur…', searchingLead: 'Abonnements installés et modèles locaux.', found1: "J'ai trouvé 1 IA prête", found: "J'ai trouvé {n} IA prêtes", none: "Je n'ai trouvé aucune IA prête",
     foundLead: 'Active, installe ou ajoute ce que tes agents ont le droit d’utiliser.', noneLead: 'Installe un outil ou ajoute une clé API. Sans IA, tes agents ne pourront pas répondre.',
-    other: 'Autre modèle', otherHint: 'Avec une clé API, ou installé sur ton ordinateur', tabApi: 'Clé API', tabLocal: 'Sur mon ordinateur', download: 'Télécharger', pick: 'Choisis un fournisseur', pullName: 'Nom du modèle, ex. llama3.2', library: 'Voir les modèles disponibles ↗', noOllama: 'Pour installer un modèle sur ton ordinateur, installe d’abord Ollama, puis vérifie à nouveau.', noModel: 'Aucun modèle installé pour l’instant : télécharges-en un.', downloading: 'Téléchargement de {name}… {percent} %',
+    other: 'Autre modèle', done: 'Terminé', close: 'Fermer', otherHint: 'Avec une clé API, ou installé sur ton ordinateur', tabApi: 'Clé API', tabLocal: 'Sur mon ordinateur', download: 'Télécharger', pick: 'Choisis un fournisseur', pullName: 'Nom du modèle, ex. llama3.2', library: 'Voir les modèles disponibles ↗', noOllama: 'Pour installer un modèle sur ton ordinateur, installe d’abord Ollama, puis vérifie à nouveau.', noModel: 'Aucun modèle installé pour l’instant : télécharges-en un.', downloading: 'Téléchargement de {name}… {percent} %',
     subs: 'Abonnements', again: 'Vérifier à nouveau', localTitle: 'Modèles sur ton ordinateur', keyTitle: 'Clés API', connect: 'Connecter', where: 'Où trouver cette clé ↗', next: 'Continuer',
     connected: 'Connecté', not_connected: 'Installé. Connecte-toi dans cet outil.', not_installed: 'Pas installé sur cet ordinateur', unknown: 'Installé, connexion non vérifiable', install: 'Installer ↗',
     onDevice: 'Sur ton ordinateur, gratuit et privé', use: 'Utiliser', used: '✓ Ajouté', ollama: 'Aucun pour l’instant', ollamaHint: 'Installe Ollama, télécharge un modèle, puis reviens ici.',
@@ -237,7 +242,7 @@ const TEXT = {
   en: { hello: 'Welcome to ADÈS', intro: 'Here, agents work for you. They need at least one AI model: let’s connect one.', start: 'Get started',
     searching: 'Looking for AI on your computer…', searchingLead: 'Installed subscriptions and local models.', found1: 'I found 1 AI ready to use', found: 'I found {n} AIs ready to use', none: 'I found no AI ready to use',
     foundLead: 'Turn on, install or add what your agents are allowed to use.', noneLead: 'Install a tool or add an API key. Without an AI, your agents cannot answer.',
-    other: 'Another model', otherHint: 'With an API key, or installed on your computer', tabApi: 'API key', tabLocal: 'On my computer', download: 'Download', pick: 'Choose a provider', pullName: 'Model name, e.g. llama3.2', library: 'See available models ↗', noOllama: 'To install a model on your computer, install Ollama first, then check again.', noModel: 'No model installed yet: download one.', downloading: 'Downloading {name}… {percent}%',
+    other: 'Another model', done: 'Done', close: 'Close', otherHint: 'With an API key, or installed on your computer', tabApi: 'API key', tabLocal: 'On my computer', download: 'Download', pick: 'Choose a provider', pullName: 'Model name, e.g. llama3.2', library: 'See available models ↗', noOllama: 'To install a model on your computer, install Ollama first, then check again.', noModel: 'No model installed yet: download one.', downloading: 'Downloading {name}… {percent}%',
     subs: 'Subscriptions', again: 'Check again', localTitle: 'Models on your computer', keyTitle: 'API keys', connect: 'Connect', where: 'Where to find this key ↗', next: 'Continue',
     connected: 'Connected', not_connected: 'Installed. Sign in inside this tool.', not_installed: 'Not installed on this computer', unknown: 'Installed, sign-in cannot be checked', install: 'Install ↗',
     onDevice: 'On your computer, free and private', use: 'Use', used: '✓ Added', ollama: 'None yet', ollamaHint: 'Install Ollama, download a model, then come back here.',
@@ -268,7 +273,6 @@ function go(n) {
     document.body.classList.toggle('small', n > 1)
     document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === 's' + n))
   })
-  $('foot').hidden = true
   if (n === 2) detect()
 }
 document.addEventListener('click', (e) => { const n = e.target.closest('[data-go]'); if (n) go(+n.dataset.go) })
@@ -277,10 +281,10 @@ const SITES = { claude: 'https://docs.claude.com/en/docs/claude-code/overview', 
 const load = () => fetch('/api/ui/subscriptions').then((r) => r.json()).then((d) => { data = { ...data, ...d } })
 
 async function detect() {
-  searching = true; $('scan').hidden = false; $('choices').hidden = true; $('foot').hidden = true; render()
+  searching = true; $('scan').hidden = false; $('choices').hidden = true; render()
   await Promise.all([load().catch(() => {}), new Promise((r) => setTimeout(r, calm ? 0 : 1600))])
   if (step !== 2) return
-  searching = false; $('scan').hidden = true; $('choices').hidden = false; $('foot').hidden = false; render()
+  searching = false; $('scan').hidden = true; $('choices').hidden = false; render()
 }
 const card = (tag, mark, title, text, end) => el(tag, { className: 'card' }, el('span', { className: 'mark', textContent: mark }), el('span', { className: 'name' }, el('b', { textContent: title }), el('small', { textContent: text })), ...(end ? [end] : []))
 // Ce que la personne a coché reste coché, même quand la liste est redessinée.
@@ -300,7 +304,11 @@ function render() {
   }))
   // Autre modèle : ce qui est déjà ajouté, puis une liste déroulante pour le suivant.
   const names = Object.fromEntries(PROVIDERS.map((p) => [p[0], p[1]]))
-  $('done').replaceChildren(...[...new Set([...data.keys, ...added])].map((id) => el('li', { textContent: '✓ ' + (names[id] || id) })))
+  const ready = [...new Set([...data.keys, ...added])].map((id) => names[id] || id)
+  $('done').replaceChildren(...ready.map((name) => el('li', { textContent: '✓ ' + name })))
+  const summary = $('more').querySelector('small')
+  summary.textContent = ready.length ? '✓ ' + ready.join(' · ') : tr('otherHint')
+  $('close').setAttribute('aria-label', tr('close'))
   document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab))
   $('apiPane').hidden = tab !== 'api'; $('localPane').hidden = tab !== 'local'
   const left = PROVIDERS.filter((p) => !data.keys.includes(p[0]))
@@ -318,11 +326,9 @@ function render() {
   $('ollamaLink').textContent = tr(data.ollama ? 'library' : 'install')
 }
 $('again').onclick = detect
-$('more').onclick = () => {
-  const open = $('panel').hidden
-  $('panel').hidden = !open; $('more').setAttribute('aria-expanded', open)
-  if (open) $('panel').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' })
-}
+$('more').onclick = () => { $('note').textContent = ''; render(); $('panel').showModal(); $('more').setAttribute('aria-expanded', true) }
+$('close').onclick = $('doneButton').onclick = () => $('panel').close()
+$('panel').onclose = () => $('more').setAttribute('aria-expanded', false)
 document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; $('note').textContent = ''; render() }))
 $('provider').onchange = () => { provider = PROVIDERS.find((p) => p[0] === $('provider').value) || null; $('key').value = ''; $('note').textContent = ''; render(); if (provider) $('key').focus() }
 $('use').onclick = async () => { const name = $('model').value; if (!name) return; $('use').disabled = true; await onboard({ local: name }, tr('testing', { name }), name); $('use').disabled = false }
