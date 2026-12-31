@@ -13,6 +13,7 @@ const TableEditor = defineAsyncComponent(() => import("./editors/TableEditor.vue
 const DesignCanvas = defineAsyncComponent(() => import("./editors/DesignCanvas.vue"));
 const AudioEditor = defineAsyncComponent(() => import("./editors/AudioEditor.vue"));
 const ModelView = defineAsyncComponent(() => import("./editors/ModelView.vue"));
+const PdfView = defineAsyncComponent(() => import("./editors/PdfView.vue"));
 const props = defineProps<{ ws: any; mode: string }>();
 const ws = props.ws;
 const coding = computed(() => props.mode === "ide"), graphic = computed(() => props.mode === "design");
@@ -146,7 +147,7 @@ const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = 
           </template>
         </div>
         <div v-else-if="kind === 'image'" class="view"><img :src="ws.raw(ws.open)" :alt="ws.open" /></div>
-        <iframe v-else-if="kind === 'pdf'" class="frame" :src="ws.raw(ws.open)" :title="ws.open"></iframe>
+        <PdfView v-else-if="kind === 'pdf'" :key="ws.open" :ws="ws" :path="ws.open" />
         <AudioEditor v-else-if="kind === 'audio'" :key="ws.open" :ws="ws" :path="ws.open" />
         <div v-else-if="kind === 'video'" class="view"><video :key="ws.open" :src="ws.raw(ws.open)" controls></video></div>
         <ModelView v-else-if="kind === 'model'" :key="ws.open" :ws="ws" :path="ws.open" />
