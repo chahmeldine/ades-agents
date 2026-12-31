@@ -4,7 +4,7 @@
 use crate::error::{refused, Result};
 use regex::Regex;
 use serde_json::{json, Value};
-use std::{collections::HashMap, io::Read, path::{Path, PathBuf}, process::{Command, Stdio}, sync::{Arc, LazyLock, Mutex}};
+use std::{collections::HashMap, io::Read, path::{Path, PathBuf}, process::{Command, Stdio}, sync::{atomic::{AtomicBool, Ordering}, Arc, LazyLock, Mutex}};
 
 const ENV: [&str; 15] = ["PATH", "Path", "PATHEXT", "SystemRoot", "SystemDrive", "ComSpec", "TEMP", "TMP", "APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME", "ProgramFiles", "ProgramData", "LANG"];
 
@@ -13,6 +13,8 @@ struct Term {
     cwd: PathBuf,
     output: String,
     pid: Option<u32>,
+    /// Une commande en sandbox : lever ce drapeau l'arrête.
+    sandbox: Option<Arc<AtomicBool>>,
 }
 
 type Shared = Arc<Mutex<Term>>;
@@ -51,14 +53,14 @@ pub fn state(key: &str, folder: &Path) -> Result<Value> {
     let root = root_of(folder)?;
     let held = term(key, &root);
     let t = lock(&held);
-    Ok(json!({ "output": t.output, "running": t.pid.is_some(), "cwd": crate::files::relative(&root, &t.cwd) }))
+    Ok(json!({ "output": t.output, "running": t.pid.is_some() || t.sandbox.is_some(), "cwd": crate::files::relative(&root, &t.cwd) }))
 }
 
 pub fn exec(key: &str, folder: &Path, command: &str) -> Result<()> {
     let root = root_of(folder)?;
     let held = term(key, &root);
     let mut t = lock(&held);
-    if t.pid.is_some() {
+    if t.pid.is_some() || t.sandbox.is_some() {
         return Err(refused("Une commande tourne déjà : arrête-la d'abord"));
     }
     add(&mut t, &format!("\n> {command}\n"));
@@ -74,9 +76,15 @@ pub fn exec(key: &str, folder: &Path, command: &str) -> Result<()> {
         }
         return Ok(());
     }
-    // Une sandbox demandée mais pas encore portée : jamais de repli sur la machine.
-    if std::env::var("ADES_SANDBOX_KEY").is_ok_and(|v| !v.is_empty()) {
-        add(&mut t, "La sandbox Tartaros n'est pas encore disponible dans cette version : rien n'a été lancé.\n");
+    // Sandbox demandée : la commande y tourne, et jamais de repli sur la machine si elle échoue.
+    if let Some(config) = crate::tartaros::Config::from_env() {
+        add(&mut t, "[sandbox Tartaros]\n");
+        let cancel = Arc::new(AtomicBool::new(false));
+        t.sandbox = Some(cancel.clone());
+        let cwd = crate::files::relative(&root, &t.cwd);
+        drop(t);
+        let command = command.to_string();
+        std::thread::spawn(move || sandboxed(config, &root, &cwd, &command, &cancel, &held));
         return Ok(());
     }
     let mut process = if cfg!(windows) {
@@ -125,9 +133,37 @@ pub fn exec(key: &str, folder: &Path, command: &str) -> Result<()> {
     Ok(())
 }
 
+/// La même commande, dans une sandbox Tartaros ; les changements sont ensuite reportés dans le Space.
+fn sandboxed(config: crate::tartaros::Config, root: &Path, cwd: &str, command: &str, cancel: &Arc<AtomicBool>, held: &Shared) {
+    let done = crate::tartaros::run(&config, root, cwd, command, cancel, &mut |text| add(&mut lock(held), text));
+    let message = match done {
+        Ok(out) if !cancel.load(Ordering::SeqCst) => {
+            let refused = crate::tartaros::apply(root, &out);
+            let mut said = String::new();
+            if !refused.is_empty() {
+                said = format!("Non reporté dans le Space (changé entre-temps ou lien) : {}\n", refused.iter().take(20).cloned().collect::<Vec<_>>().join(", "));
+            }
+            match out.code {
+                Some(0) | None => said,
+                Some(code) => format!("{said}(code {code})\n"),
+            }
+        }
+        _ if cancel.load(Ordering::SeqCst) => "Arrêté : rien n'a été reporté dans le Space\n".into(),
+        Err(e) => format!("Sandbox Tartaros : {e}\n"),
+        Ok(_) => String::new(),
+    };
+    let mut t = lock(held);
+    add(&mut t, &message);
+    t.sandbox = None;
+}
+
 /// Arrête la commande et tout ce qu'elle a lancé.
 pub fn stop(key: &str) {
     let Some(held) = lock(&TERMS).get(key).cloned() else { return };
+    if let Some(cancel) = &lock(&held).sandbox {
+        cancel.store(true, Ordering::SeqCst);
+        return;
+    }
     let Some(pid) = lock(&held).pid else { return };
     let mut kill = if cfg!(windows) {
         let mut c = Command::new("taskkill");

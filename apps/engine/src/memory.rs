@@ -166,6 +166,17 @@ impl App {
         if words.is_empty() {
             return Ok(Vec::new());
         }
+        // Recherche par le sens, si ses services sont branchés. S'ils ne répondent pas, la recherche par les mots reste.
+        let meaning = match crate::rag::Config::from_env() {
+            Some(c) => {
+                let scoped: Vec<String> = allowed.iter().filter(|k| *k != INBOX).cloned().collect();
+                self.rag_search(&c, project, &scoped, query).unwrap_or_else(|e| {
+                    eprintln!("recherche par le sens : {e:?}");
+                    Vec::new()
+                })
+            }
+            None => Vec::new(),
+        };
         allowed.push(String::new());
         let marks = vec!["?"; allowed.len()].join(",");
         let mut args = vec![words.join(" OR "), project.to_string()];
@@ -185,6 +196,26 @@ impl App {
                 || self.store(project, &space).find(&path)?.is_some_and(|a| int(&a, "stable_version") > 0);
             let score = 1.0 / (60.0 + rank as f64) * if stable { 1.25 } else { 1.0 };
             hits.push((score, row, stable));
+        }
+        // Fusion par rang : ce que plusieurs recherches trouvent remonte.
+        for list in meaning {
+            for (rank, (space, path, body)) in list.into_iter().enumerate() {
+                if self.hidden(project, here, &space, &path, "")? {
+                    continue;
+                }
+                let stable = self.store(project, &space).find(&path)?.is_some_and(|a| int(&a, "stable_version") > 0);
+                let score = 1.0 / (60.0 + rank as f64) * if stable { 1.25 } else { 1.0 };
+                match hits.iter_mut().find(|h| text(&h.1, "space") == space && text(&h.1, "path") == path) {
+                    Some(h) => h.0 += score,
+                    None => {
+                        let mut row = Row::new();
+                        for (k, v) in [("space", space), ("kind", "file".into()), ("path", path), ("body", body)] {
+                            row.insert(k.into(), v.into());
+                        }
+                        hits.push((score, row, stable));
+                    }
+                }
+            }
         }
         hits.sort_by(|a, b| b.0.total_cmp(&a.0));
         Ok(hits.into_iter().take(8).map(|h| (h.1, h.2)).collect())

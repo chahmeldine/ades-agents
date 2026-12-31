@@ -577,3 +577,129 @@ fn lookout_alerte_puis_referme() {
     assert_eq!(open(&app), 1);
     assert!(crate::lookout::sentry_url("a", "b", "evil.com").is_err());
 }
+
+/// La recherche par le sens, avec de faux services : le fichier est indexé, retrouvé, et rien ne sort du périmètre.
+#[test]
+fn la_recherche_par_le_sens_reste_dans_le_perimetre() {
+    use std::io::{BufRead, BufReader, Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let (mut first, mut line, mut length) = (String::new(), String::new(), 0usize);
+            reader.read_line(&mut first).unwrap();
+            while reader.read_line(&mut line).unwrap() > 2 {
+                if let Some(v) = line.to_lowercase().strip_prefix("content-length:") {
+                    length = v.trim().parse().unwrap();
+                }
+                line.clear();
+            }
+            let mut body = vec![0; length];
+            reader.read_exact(&mut body).unwrap();
+            let body: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
+            let hit = |scope: &str, space: &str| serde_json::json!({ "scope": scope, "space": space, "path": "note.md", "text": "le tarif" });
+            let reply = if first.contains("/embed") {
+                serde_json::json!({ "vectors": body["inputs"].as_array().unwrap().iter().map(|_| [0.1, 0.2]).collect::<Vec<_>>() })
+            } else if first.contains("/points/search") {
+                serde_json::json!({ "result": [{ "payload": hit("p1/office", "office") }, { "payload": hit("p2/secret", "secret") }] })
+            } else if first.contains("/search") {
+                serde_json::json!({ "hits": [hit("p1/office", "office")] })
+            } else {
+                serde_json::json!({})
+            };
+            let reply = reply.to_string();
+            write!(stream, "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply}", reply.len()).unwrap();
+        }
+    });
+    let d = temp("sens");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let folder = app.files().space_dir("p1", "office").unwrap();
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("note.md"), "le tarif").unwrap();
+    let c = crate::rag::Config { embed: url.clone(), meili: url.clone(), meili_key: "k".into(), qdrant: url.clone(), qdrant_key: "k".into(), index: "t".into() };
+    let lists = app.rag_search(&c, "p1", &["office".to_string()], "tarif").unwrap();
+    assert!(lists.iter().flatten().all(|(space, ..)| space == "office"));
+    assert_eq!(lists[0].len(), 1);
+    assert_eq!(app.db.all("select path from rag_files", []).unwrap().len(), 1);
+    assert_eq!(crate::rag::pieces(&"a".repeat(3000)).len(), 3);
+}
+
+/// Une requête HTTP reçue par un faux service : (première ligne, corps).
+fn fake_http(handler: impl Fn(&str, &[u8]) -> Vec<u8> + Send + 'static) -> String {
+    use std::io::{BufRead, BufReader, Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let (mut first, mut line, mut length) = (String::new(), String::new(), 0usize);
+            if reader.read_line(&mut first).unwrap_or(0) == 0 {
+                continue;
+            }
+            while reader.read_line(&mut line).unwrap() > 2 {
+                if let Some(v) = line.to_lowercase().strip_prefix("content-length:") {
+                    length = v.trim().parse().unwrap();
+                }
+                line.clear();
+            }
+            let mut body = vec![0; length];
+            reader.read_exact(&mut body).unwrap();
+            let reply = handler(&first, &body);
+            write!(stream, "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", reply.len()).unwrap();
+            stream.write_all(&reply).unwrap();
+        }
+    });
+    url
+}
+
+/// La commande tourne sur une copie ; ses changements reviennent, les secrets ne partent pas, rien ne sort du Space.
+#[test]
+fn tartaros_reporte_les_changements_sans_envoyer_les_secrets() {
+    use std::{collections::BTreeSet, sync::{atomic::AtomicBool, Arc, Mutex}};
+    let d = temp("bac");
+    let root = d.join("space");
+    fs::create_dir_all(&root).unwrap();
+    fs::write(root.join("a.txt"), "avant").unwrap();
+    fs::write(root.join("vieux.txt"), "x").unwrap();
+    fs::write(root.join(".env"), "CLE=1").unwrap();
+    let seen: Arc<Mutex<Vec<u8>>> = Arc::default();
+    let kept = seen.clone();
+    let address: Arc<Mutex<String>> = Arc::default();
+    let mine = address.clone();
+    let url = fake_http(move |first, body| {
+        if first.contains("/endpoints/") {
+            serde_json::json!({ "endpoint": *mine.lock().unwrap(), "headers": {} }).to_string().into_bytes()
+        } else if first.starts_with("POST /v1/sandboxes") {
+            br#"{"id":"sb1"}"#.to_vec()
+        } else if first.contains("/files/upload") {
+            kept.lock().unwrap().extend_from_slice(body);
+            b"{}".to_vec()
+        } else if first.contains("/command") {
+            b"data: {\"type\":\"stdout\",\"text\":\"bonjour\\n\"}\n\ndata: {\"type\":\"execution_complete\"}\n\n".to_vec()
+        } else if first.contains("/files/download") {
+            let mut files = crate::tartaros::Files::new();
+            files.insert("a.txt".into(), b"apres".to_vec());
+            files.insert("sortie/neuf.txt".into(), b"neuf".to_vec());
+            files.insert(".env".into(), b"vole".to_vec());
+            crate::tartaros::pack(&files, &BTreeSet::from(["sortie".to_string()]), std::path::Path::new("/nulle-part")).unwrap()
+        } else {
+            b"{}".to_vec()
+        }
+    });
+    *address.lock().unwrap() = url.clone();
+    let config = crate::tartaros::Config { url, key: "k".into(), image: "i".into(), allow: vec![], timeout: 30 };
+    let mut said = String::new();
+    let out = crate::tartaros::run(&config, &root, "", "echo bonjour", &Arc::new(AtomicBool::new(false)), &mut |t| said.push_str(t)).unwrap();
+    assert!(said.contains("bonjour"));
+    assert_eq!(out.code, Some(0));
+    assert!(!out.before.contains_key(".env"), "le secret reste sur la machine");
+    fs::write(root.join("a.txt"), "changé entre-temps").unwrap();
+    assert_eq!(crate::tartaros::apply(&root, &out), ["a.txt"]);
+    assert_eq!(fs::read_to_string(root.join("sortie/neuf.txt")).unwrap(), "neuf");
+    assert!(!root.join("vieux.txt").exists());
+    assert_eq!(fs::read_to_string(root.join(".env")).unwrap(), "CLE=1");
+    assert!(!seen.lock().unwrap().is_empty());
+}

@@ -5,6 +5,8 @@ edition = "2021"
 description = "Le moteur d'ADÈS en Rust : l'API locale et l'interface, dans un seul programme."
 
 [dependencies]
+flate2 = "1"
+tar = { version = "0.4", default-features = false }
 axum = { version = "0.8", features = ["multipart"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "process", "time", "fs"] }
 serde = { version = "1", features = ["derive"] }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Le moteur du Space Knowledge : ce que cite le fichier ouvert, ce qui le cite, ce qui reste à créer, et le graphe des liens.
 import { computed, ref, watch } from "vue";
+import MemoryPanel from "./MemoryPanel.vue";
 const props = defineProps<{ ws: any; open: (path: string) => void; create: (title: string) => void }>();
 const ws = props.ws;
 const links = ref<{ out: any[]; back: any[]; broken: string[] }>({ out: [], back: [], broken: [] });
@@ -72,6 +73,7 @@ const short = (t: string) => (t.length > 18 ? `${t.slice(0, 17)}…` : t);
       </g>
     </svg>
     <p v-if="showGraph && graph && !graph.nodes.length" class="hint">Aucun fichier pour l'instant.</p>
+    <MemoryPanel :ws="ws" />
     <p class="hint">Écris [[titre]] pour lier un fichier. Ctrl+clic sur un lien l'ouvre.</p>
   </div>
 </template>
