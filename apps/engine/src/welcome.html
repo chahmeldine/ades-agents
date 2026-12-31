@@ -177,13 +177,14 @@ function frameOf(c, f, dx, dy) {
 }
 let start = performance.now(), running = false
 function frame(now) {
-  const t = calm ? 10 : (now - start) / 1000, f = inOut((t - 1.6) / .8)
+  const t = calm ? 10 : (now - start) / 1000, f = inOut((t - 1.2) / .75)
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 720, 720); place()
-  running = t < 2.4
+  running = t < 2
   if (!running) { ctx.fillStyle = VIOLET; ctx.fill(shape, 'evenodd'); return }
   if (f <= 0) {
-    ;[TOP, LEFT, RIGHT].forEach((end) => wire([MID, end], inOut((t - .7) / .42)))
-    ;[[A, B], [mirror(A), mirror(B)]].forEach((side) => wire(side, inOut((t - 1.15) / .42)))
+    // Les cinq traits se mettent en place ensemble.
+    const k = inOut((t - .7) / .45)
+    ;[[MID, TOP], [MID, LEFT], [MID, RIGHT], [A, B], [mirror(A), mirror(B)]].forEach((line) => wire(line, k))
   } else {
     // Chaque trait s'épaissit sur place jusqu'à sa forme dans le logo.
     for (const part of PARTS) {
@@ -332,6 +333,6 @@ const enter = () => (location.href = '/')
 render()
 // Première fois : le logo se construit, puis la bienvenue. Depuis les réglages : directement la liste des IA.
 load().catch(() => {}).then(() => {
-  if (data.allowed) { start -= 10000; go(2) } else setTimeout(() => go(1), calm ? 0 : 2300)
+  if (data.allowed) { start -= 10000; go(2) } else setTimeout(() => go(1), calm ? 0 : 1900)
 })
 </script>
