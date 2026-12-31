@@ -92,7 +92,7 @@ export function useLive(logic: any) {
     label: !selected.length ? `${title} : tout` : selected.length === 1 ? entries.find((e) => e[0] === selected[0])![1] : `${title} : ${selected.length}`,
     options: [box("Tout", !selected.length, () => set([])), ...entries.map(([v, label]) => box(label, selected.includes(v), () => set(toggle(selected, v))))],
   });
-  const subTab = (on: boolean, label: string, pick: () => void) => ({ label, pick, line: on ? "#7B6EF6" : "transparent", fg: on ? "#E8E6F5" : "#A9A6C6" });
+  const subTab = (on: boolean, label: string, pick: () => void) => ({ label, pick, on: on ? "true" : "false", line: on ? "#FFFFFF" : "transparent", fg: on ? "#E8E6F5" : "#A9A6C6" });
   const MINE: Record<string, string> = { agents: "Mes agents", skills: "Mes skills", models: "Mes modèles", tools: "Mes outils" };
   const tile = (logo: string) => h("img", { src: logo, alt: "", style: "width:28px;height:28px;background:#fff;border-radius:7px;padding:3px;box-sizing:border-box" });
 
@@ -158,7 +158,7 @@ export function useLive(logic: any) {
       const view = live.sub[tab] || "catalog";
       const selected = live.cats[tab] || [];
       const names: string[] = vals.stCats.slice(1).map((c: any) => c.label);
-      out.stSubTabs = [["mine", MINE[tab]!], ["catalog", "Catalogue"]].map(([id, label]) => subTab(view === id, label!, () => (live.sub[tab] = id!)));
+      out.stSubTabs = [["catalog", "Catalogue"], ["mine", MINE[tab]!]].map(([id, label]) => subTab(view === id, label!, () => (live.sub[tab] = id!)));
       out.stFilters = [filter(tab, "Catégories", names.map((n) => [n, n]), selected, (v) => (live.cats[tab] = v))];
       const keep = (cat: string) => !selected.length || selected.includes(cat);
       if (tab === "skills") {
@@ -200,7 +200,7 @@ export function useLive(logic: any) {
         return { label: s.name, bg: on ? "rgba(123,110,246,0.2)" : "transparent", fg: on ? "#D9D5FF" : "#C7C4DE", bd: on ? "rgba(123,110,246,0.55)" : "rgba(123,110,246,0.2)", pick: () => (live.mySk[s.id] = !on) };
       });
     } else {
-      out.stSubTabs = ([["mine", MINE.models!], ["catalog", "Catalogue"]] as const).map(([id, label]) => subTab(live.view === id, label, () => (live.view = id)));
+      out.stSubTabs = ([["catalog", "Catalogue"], ["mine", MINE.models!]] as const).map(([id, label]) => subTab(live.view === id, label, () => (live.view = id)));
       out.stSorts = [];
       out.stHasSort = false;
       out.stFilters = [filter("kinds", "Types", Object.entries(KINDS), live.kinds, (v) => (live.kinds = v))];
