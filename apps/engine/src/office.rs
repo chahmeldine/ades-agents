@@ -448,6 +448,10 @@ pub fn extract(full: &Path) -> Result<String> {
             format!("## {}\n{rows}", s["name"].as_str().unwrap_or_default())
         }).collect::<Vec<_>>().join("\n\n"),
         "png" | "jpg" | "jpeg" | "gif" | "webp" => "(image : joins-la au message pour que je la voie)".into(),
+        "mp4" | "webm" | "mov" | "m4v" | "mp3" | "wav" | "m4a" | "ogg" | "flac" | "aac" => match crate::studio::probe(full) {
+            Some((seconds, sound, size)) => format!("(média : {seconds:.1} s{}{})", if size.is_empty() { String::new() } else { format!(", image {size}") }, if sound { ", avec son" } else { ", sans son" }),
+            None => "(média : durée inconnue)".into(),
+        },
         _ => {
             let bytes = fs::read(full)?;
             if bytes.iter().take(4000).any(|b| *b == 0) {

@@ -86,7 +86,7 @@ impl App {
         Ok(json!({ "outputs": outputs }))
     }
 
-    fn draw(&self, project: &str, space: &str, prompt: &str, size: &str) -> Result<Vec<u8>> {
+    pub(crate) fn draw(&self, project: &str, space: &str, prompt: &str, size: &str) -> Result<Vec<u8>> {
         let get = |key: &str| self.space_secret(project, space, key).ok().filter(|v| !v.trim().is_empty());
         let base = get("IMAGE_API_URL").ok_or_else(|| refused("Aucun générateur d'images : ajoute IMAGE_API_URL et IMAGE_MODEL (et IMAGE_API_KEY) dans le Vault."))?;
         let model = get("IMAGE_MODEL").ok_or_else(|| refused("Ajoute IMAGE_MODEL dans le Vault : le nom du modèle d'images."))?;

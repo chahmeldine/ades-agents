@@ -29,7 +29,7 @@ const LOOK: &str = r#"(() => {
   return { url: location.href, title: document.title, text: (document.body?.innerText || "").slice(0, 6000), elements: lines.join("\n") };
 })()"#;
 
-fn find() -> Option<PathBuf> {
+pub(crate) fn find() -> Option<PathBuf> {
     if let Some(set) = std::env::var_os("ADES_BROWSER").filter(|v| !v.is_empty()) {
         return Some(PathBuf::from(set));
     }
@@ -285,11 +285,12 @@ impl App {
                 let Some(found) = found else {
                     return Err("Aucun identifiant du Vault pour ce site. La personne l'ajoute dans le Vault (type Identifiant, avec l'adresse du site), jamais dans la discussion.".into());
                 };
-                if let Some(host) = sensitive(&url) {
+                if let Some(site) = sensitive(&url) {
+                    let host = format!("te connecter à {site}");
                     let granted = self.db.all("select ok from login_asks where mission=? and host=? and ok=1", [&mission, &host]).map_err(said)?;
                     if granted.is_empty() {
                         self.db.run("insert or ignore into login_asks(mission,host) values(?,?)", [&mission, &host]).map_err(said)?;
-                        return Err(format!("{host} est un site sensible : la personne doit autoriser la connexion. Appelle ask_human en disant pourquoi tu dois t'y connecter."));
+                        return Err(format!("{site} est un site sensible : la personne doit autoriser la connexion. Appelle ask_human en disant pourquoi tu dois t'y connecter."));
                     }
                 }
                 let secret = self.space_secret(&project, &space, text(found, "key")).map_err(said)?;

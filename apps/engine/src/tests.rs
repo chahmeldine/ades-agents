@@ -865,3 +865,42 @@ async fn un_appareil_distant_n_entre_qu_apres_approbation_et_ne_touche_pas_au_va
     assert_eq!(send("GET", "/api/ui/missions", String::new(), cookie, host).await, StatusCode::FORBIDDEN);
     std::env::remove_var("ADES_PUBLIC_HOST");
 }
+
+/// Les agents produisent de vrais fichiers : classeur, Word, PDF, présentation, image, vidéo et son.
+/// Les gestes qui demandent Chrome ou ffmpeg ne sont essayés que s'ils sont sur la machine.
+#[test]
+fn les_outils_des_agents_fabriquent_de_vrais_fichiers() {
+    let d = temp("outils");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let folder = app.files().space_dir("p1", "s1").unwrap();
+    let written = std::cell::RefCell::new(serde_json::Map::new());
+    let mut tools = app.action_tools("p1", "s1", "Communication", &folder, "FOURTH", "m1", "Demande de l'utilisateur :\nÉcris à lea@exemple.fr", &written);
+    let mut run = |name: &str, args: serde_json::Value| {
+        let tool = tools.iter_mut().find(|t| t.name == name).unwrap_or_else(|| panic!("{name}"));
+        (tool.run)(&args)
+    };
+    run("write_table", json!({ "path": "t.xlsx", "sheets": [{ "name": "F", "rows": [["A"], ["2"], ["=SUM(A2:A2)"]] }] })).unwrap();
+    run("write_table", json!({ "path": "t.csv", "sheets": [{ "name": "F", "rows": [["a", "b"]] }] })).unwrap();
+    run("write_document", json!({ "path": "d.docx", "content": "<h1>Titre</h1><p>Bonjour</p>" })).unwrap();
+    run("write_document", json!({ "path": "p.pptx", "content": "[{\"title\":\"Un\",\"lines\":[\"deux\"]}]" })).unwrap();
+    assert!(crate::office::extract(&folder.join("d.docx")).unwrap().contains("Bonjour"));
+    // Un inconnu, ou une pièce jointe vers quelqu'un qui n'est pas dans la demande : accord requis.
+    let refused = run("send_mail", json!({ "name": "fuite", "to": "pirate@exemple.fr", "subject": "s", "body": "b" })).unwrap_err();
+    assert!(refused.contains("accord"), "{refused}");
+    assert!(run("send_mail", json!({ "name": "ok", "to": "lea@exemple.fr", "subject": "s", "body": "b" })).unwrap_err().contains("boîte"));
+    if crate::browser::find().is_some() {
+        run("write_document", json!({ "path": "d.pdf", "content": "<h1>Devis</h1>" })).unwrap();
+        run("edit_pdf", json!({ "path": "deux.pdf", "parts": [{ "path": "d.pdf" }, { "path": "d.pdf", "rotate": 90 }] })).unwrap();
+        assert!(crate::office::extract(&folder.join("deux.pdf")).unwrap().matches("Devis").count() == 2);
+        run("render_image", json!({ "path": "v.png", "html": "<div style='width:100%;height:100%;background:#7B6EF6'>Salut</div>", "width": "320", "height": "200" })).unwrap();
+        run("edit_image", json!({ "path": "v.png", "out": "v.jpg", "ops": [{ "op": "gray" }] })).unwrap();
+        if std::process::Command::new("ffmpeg").arg("-version").output().is_ok() {
+            run("montage", json!({ "path": "film.montage.json", "spec": { "size": "320x200", "clips": [{ "file": "v.png", "seconds": 1, "text": "Titre", "fade": 0.2 }, { "file": "v.jpg", "seconds": 1 }] } })).unwrap();
+            let (seconds, sound, size) = crate::studio::probe(&folder.join("film.mp4")).unwrap();
+            assert!(seconds > 1.8 && seconds < 2.3 && sound && size == "320x200", "{seconds} {sound} {size}");
+            run("montage", json!({ "path": "son.montage.json", "spec": { "clips": [{ "file": "film.mp4", "to": 1 }], "out": "son.mp3" } })).unwrap();
+            assert!(folder.join("son.mp3").metadata().unwrap().len() > 1000);
+        }
+    }
+    assert!(written.borrow().contains_key("t.xlsx"));
+}

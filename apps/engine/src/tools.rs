@@ -212,11 +212,11 @@ pub fn write_tool<'a>(app: &'a App, folder: &'a Path, chat_key: &'a str, agent: 
     Tool::new("write_file", "Crée ou remplace un fichier du Space, contenu COMPLET. Texte (md, csv, json, html, svg, code).", &[("path", "texte"), ("content", "texte")], move |a| {
         let (path, content) = (arg(a, "path"), arg(a, "content"));
         let low = path.to_lowercase();
-        if [".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp"].iter().any(|e| low.ends_with(e)) {
-            return Ok("Tu ne peux pas écrire ce format : propose .md, .csv ou .svg.".into());
+        if [".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".mp3", ".wav"].iter().any(|e| low.ends_with(e)) {
+            return Ok("Pour une image : render_image, edit_image ou generate_image. Pour une vidéo ou un son : montage.".into());
         }
-        if low.ends_with(".docx") || low.ends_with(".xlsx") {
-            return Ok("Word et Excel ne sont pas encore disponibles dans cette version : propose .md ou .csv.".into());
+        if [".docx", ".pdf", ".pptx", ".xlsx"].iter().any(|e| low.ends_with(e)) {
+            return Ok("Pour Excel : write_table. Pour Word, PDF ou PowerPoint : write_document.".into());
         }
         if path == "SPACE.md" {
             return Ok("SPACE.md est tenu par Acrom.".into());

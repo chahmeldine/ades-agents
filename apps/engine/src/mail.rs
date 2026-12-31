@@ -1,9 +1,9 @@
 //! La boîte mail d'un Space. Les mails reçus deviennent des fichiers « Reçus/… .md » ; une réponse est un
-//! fichier « Brouillons/… .md » que les agents écrivent. Seul un clic de la personne l'envoie.
+//! fichier « Brouillons/… .md ». La personne l'envoie, ou un agent quand elle le lui demande.
 //! Réglages dans le Vault : MAIL_USER, MAIL_PASSWORD, MAIL_IMAP et MAIL_SMTP (serveur, ou serveur:port).
 
 use crate::{error::{refused, Result}, files, App};
-use lettre::{message::Mailbox, transport::smtp::authentication::Credentials, Message, SmtpTransport, Transport};
+use lettre::{message::{header::ContentType, Attachment, Mailbox, MultiPart, SinglePart}, transport::smtp::authentication::Credentials, Message, SmtpTransport, Transport};
 use serde_json::{json, Value};
 use std::{io::{BufRead, BufReader, Read, Write}, net::TcpStream, sync::Arc, time::Duration};
 
@@ -149,10 +149,20 @@ pub(crate) fn note(uid: u32, raw: &[u8]) -> Option<(String, String)> {
 
 /// Un brouillon : des lignes « À : » et « Objet : » en tête, puis le message.
 /// L'éditeur de texte peut changer une adresse en lien ou séparer les lignes d'un blanc : c'est toléré.
-pub(crate) fn draft(text: &str) -> Result<(Vec<Mailbox>, String, String)> {
+pub(crate) struct Draft {
+    pub to: Vec<Mailbox>,
+    pub cc: Vec<Mailbox>,
+    pub subject: String,
+    pub body: String,
+    /// Fichiers du Space à joindre (ligne « Joindre : a.pdf, b.png »).
+    pub files: Vec<String>,
+}
+
+pub(crate) fn draft(text: &str) -> Result<Draft> {
     static LINK: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"\[([^\]]*)\]\(mailto:[^)]*\)|<mailto:([^>]*)>").expect("expression fixe"));
     let text = text.replace("\r\n", "\n");
     let (mut to, mut subject, mut body) = (None, None, Vec::new());
+    let (mut cc, mut files) = (String::new(), Vec::new());
     for raw in text.lines() {
         if !body.is_empty() {
             body.push(raw);
@@ -163,18 +173,21 @@ pub(crate) fn draft(text: &str) -> Result<(Vec<Mailbox>, String, String)> {
         match header {
             Some((key, value)) if to.is_none() && ["à", "a", "to"].contains(&key.as_str()) => to = Some(LINK.replace_all(value, "$1$2").into_owned()),
             Some((key, value)) if subject.is_none() && ["objet", "subject"].contains(&key.as_str()) => subject = Some(value.to_string()),
+            Some((key, value)) if key == "cc" => cc = LINK.replace_all(value, "$1$2").into_owned(),
+            Some((key, value)) if key == "joindre" => files.extend(value.split(',').map(str::trim).filter(|f| !f.is_empty()).map(str::to_string)),
             _ if clean.is_empty() => {}
             _ => body.push(raw),
         }
     }
     let to = to.filter(|v| !v.is_empty()).ok_or_else(|| refused("Le brouillon n'a pas de destinataire : ajoute « À : adresse »."))?;
-    let to = to.split([',', ';']).map(str::trim).filter(|a| !a.is_empty()).map(|a| a.parse::<Mailbox>().map_err(|_| refused(format!("Adresse invalide : {a}")))).collect::<Result<Vec<_>>>()?;
+    let parsed = |list: &str| list.split([',', ';']).map(str::trim).filter(|a| !a.is_empty()).map(|a| a.parse::<Mailbox>().map_err(|_| refused(format!("Adresse invalide : {a}")))).collect::<Result<Vec<_>>>();
+    let (to, cc) = (parsed(&to)?, parsed(&cc)?);
     let subject = subject.filter(|v| !v.is_empty()).ok_or_else(|| refused("Le brouillon n'a pas d'objet : ajoute « Objet : … »."))?;
     let body = LINK.replace_all(&body.join("\n"), "$1$2").trim().to_string();
     if body.is_empty() {
         return Err(refused("Le message est vide."));
     }
-    Ok((to, subject, body))
+    Ok(Draft { to, cc, subject, body, files })
 }
 
 struct Account {
@@ -213,7 +226,8 @@ impl App {
         Ok(json!({ "added": added }))
     }
 
-    /// Envoie un brouillon, puis le range dans « Envoyés ». Réservé à la personne : aucun agent n'a cet outil.
+    /// Envoie un brouillon puis le range dans « Envoyés ». La personne clique ; un agent l'appelle
+    /// par son outil, qui vérifie d'abord les destinataires.
     pub(crate) fn mail_send(&self, project: &str, space: &str, path: &str) -> Result<Value> {
         let folder = self.files().space_dir(project, space)?;
         let full = files::inside(&folder, path)?;
@@ -221,14 +235,33 @@ impl App {
             return Err(refused("Seul un fichier de « Brouillons » part."));
         }
         let text = std::fs::read_to_string(&full).map_err(|_| refused("Brouillon introuvable."))?;
-        let (to, subject, body) = draft(&text)?;
+        let d = draft(&text)?;
         let account = self.mail_account(project, space)?;
         let (host, port) = server(&account.smtp, 465);
-        let mut message = Message::builder().from(account.user.parse().map_err(|_| refused("MAIL_USER doit être une adresse mail."))?).subject(&subject);
-        for one in &to {
+        let mut message = Message::builder().from(account.user.parse().map_err(|_| refused("MAIL_USER doit être une adresse mail."))?).subject(&d.subject);
+        for one in &d.to {
             message = message.to(one.clone());
         }
-        let message = message.body(body).map_err(|_| refused("Message impossible à préparer."))?;
+        for one in &d.cc {
+            message = message.cc(one.clone());
+        }
+        let impossible = |_| refused("Message impossible à préparer.");
+        let message = if d.files.is_empty() {
+            message.header(ContentType::TEXT_PLAIN).body(d.body.clone()).map_err(impossible)?
+        } else {
+            let mut parts = MultiPart::mixed().singlepart(SinglePart::plain(d.body.clone()));
+            let mut size = 0;
+            for file in &d.files {
+                let bytes = std::fs::read(files::inside(&folder, file)?).map_err(|_| refused(format!("Pièce jointe introuvable : {file}")))?;
+                size += bytes.len();
+                if size > 20_000_000 {
+                    return Err(refused("Pièces jointes trop lourdes (20 Mo au plus)."));
+                }
+                let kind = ContentType::parse(mime_guess::from_path(file).first_or_octet_stream().essence_str()).map_err(|_| refused("Pièce jointe non reconnue."))?;
+                parts = parts.singlepart(Attachment::new(file.rsplit('/').next().unwrap_or(file).to_string()).body(bytes, kind));
+            }
+            message.multipart(parts).map_err(impossible)?
+        };
         let builder = if local(&host) {
             SmtpTransport::builder_dangerous(&host)
         } else if port == 587 {
@@ -241,13 +274,29 @@ impl App {
             builder = builder.credentials(Credentials::new(account.user.clone(), account.password.clone()));
         }
         let sent = builder.build().send(&message);
-        self.audit("MAIL_PASSWORD", &format!("envoi de {path} à {}", to.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ")), sent.is_ok())?;
+        let to = d.to.iter().chain(&d.cc).map(ToString::to_string).collect::<Vec<_>>().join(", ");
+        self.audit("MAIL_PASSWORD", &format!("envoi de {path} à {to}"), sent.is_ok())?;
         sent.map_err(|_| refused("Le serveur a refusé l'envoi (vérifie l'adresse, l'identifiant et le mot de passe)."))?;
         let name = path.rsplit('/').next().unwrap_or("message.md");
-        let kept = format!("{SENT}/{} {name}", &crate::db::now()[..10]);
+        let kept = files::free_path(&folder, &format!("{SENT}/{name}"))?;
         self.files().save(&folder, &kept, text.as_bytes())?;
         let _ = std::fs::remove_file(full);
         Ok(json!({ "sent": kept }))
+    }
+
+    /// Ce qu'un agent peut écrire sans redemander : une adresse citée dans la demande, déjà écrite par la
+    /// personne, ou une réponse (sans pièce jointe) à qui a écrit.
+    pub(crate) fn unknown_recipients(&self, project: &str, space: &str, request: &str, text: &str) -> Result<Vec<String>> {
+        let folder = self.files().space_dir(project, space)?;
+        let d = draft(text)?;
+        let read_all = |dir: &str| std::fs::read_dir(folder.join(dir)).into_iter().flatten().flatten().filter_map(|e| std::fs::read_to_string(e.path()).ok()).collect::<Vec<_>>();
+        let sent: Vec<String> = read_all(SENT).iter().filter_map(|t| draft(t).ok()).flat_map(|d| d.to.into_iter().chain(d.cc)).map(|m| m.email.to_string().to_lowercase()).collect();
+        let senders: Vec<String> = read_all(INBOX).iter().filter_map(|t| t.lines().find_map(|l| l.strip_prefix("De : ")).map(str::to_lowercase)).collect();
+        let request = request.to_lowercase();
+        Ok(d.to.iter().chain(&d.cc).map(|m| m.email.to_string().to_lowercase()).filter(|a| {
+            let reply = d.files.is_empty() && senders.iter().any(|s| s.contains(&format!("<{a}>")) || s.trim() == a);
+            !(request.contains(a.as_str()) || sent.contains(a) || reply)
+        }).collect())
     }
 }
 
@@ -286,10 +335,10 @@ mod tests {
 
     #[test]
     fn un_brouillon_sans_destinataire_ne_part_pas() {
-        let (to, subject, body) = draft("À : lea@exemple.fr, Max <max@exemple.fr>\nObjet : Suite\n\nMerci.").unwrap();
+        let Draft { to, subject, body, .. } = draft("À : lea@exemple.fr, Max <max@exemple.fr>\nObjet : Suite\n\nMerci.").unwrap();
         assert_eq!((to.len(), subject.as_str(), body.as_str()), (2, "Suite", "Merci."));
         assert!(draft("Objet : Suite\n\nMerci.").is_err());
-        let (to, subject, body) = draft("À : [lea@exemple.fr](mailto:lea@exemple.fr)\n\nObjet : Re\n\nVoici.").unwrap();
+        let Draft { to, subject, body, .. } = draft("À : [lea@exemple.fr](mailto:lea@exemple.fr)\n\nObjet : Re\n\nVoici.").unwrap();
         assert_eq!((to[0].email.to_string(), subject, body), ("lea@exemple.fr".into(), "Re".into(), "Voici.".into()));
         assert!(draft("À : pas une adresse\nObjet : x\n\ny").is_err());
     }
