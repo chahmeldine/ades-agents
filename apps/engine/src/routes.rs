@@ -1327,6 +1327,47 @@ async fn docx_html(State(app): State<Shared>, Query(q): Query<InSpace>) -> Resul
     work(move || Ok(Json(json!({ "html": crate::office::docx_html(&full)? })))).await
 }
 
+#[derive(Deserialize)]
+struct PagesPart {
+    path: String,
+    #[serde(default)]
+    pages: String,
+    #[serde(default)]
+    rotate: i64,
+}
+
+#[derive(Deserialize)]
+struct MakeIn {
+    project: String,
+    space: String,
+    out: String,
+    /// Pour un PDF : les pages à assembler. Pour une présentation : les diapositives.
+    #[serde(default)]
+    parts: Vec<PagesPart>,
+    #[serde(default)]
+    slides: Vec<Value>,
+}
+
+/// Un nouveau PDF ou PowerPoint à partir des gestes faits à la main ; l'original reste.
+async fn post_make(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<MakeIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    bounded(&d.out, 300)?;
+    work(move || {
+        let folder = app.files().space_dir(&d.project, &d.space)?;
+        let out = files::free_path(&folder, &d.out)?;
+        let bytes = match crate::studio::extension(&out).as_str() {
+            "pdf" => {
+                let parts = d.parts.iter().map(|p| Ok((files::inside(&folder, &p.path)?, p.pages.clone(), p.rotate))).collect::<Result<Vec<_>>>()?;
+                crate::papers::assemble(&parts)?
+            }
+            "pptx" => crate::papers::presentation(&d.slides)?,
+            _ => return Err(refused("PDF ou PowerPoint attendu.")),
+        };
+        app.files().save(&folder, &out, &bytes)?;
+        Ok(Json(json!({ "path": out })))
+    }).await
+}
+
 async fn get_slides(State(app): State<Shared>, Query(q): Query<InSpace>) -> Result<Json<Value>> {
     let full = app.full(&q)?;
     work(move || Ok(Json(json!({ "slides": crate::office::slides(&full)? })))).await
@@ -1724,6 +1765,7 @@ pub fn routes() -> Router<Shared> {
         .route("/api/appareil/wait", post(device_wait))
         .route("/api/ui/flow/run", post(post_flow))
         .route("/api/ui/flow/state", get(get_flow))
+        .route("/api/ui/make", post(post_make))
         .route("/api/ui/media/montage", post(post_montage))
         .route("/api/ui/media/cut", post(post_cut))
         .route("/api/ui/mail", get(get_mail))
