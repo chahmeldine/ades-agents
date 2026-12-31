@@ -66,8 +66,11 @@ fn line(reader: &mut impl BufRead) -> Result<String> {
     Ok(String::from_utf8_lossy(&raw).trim_end().to_string())
 }
 
+/// Un message relevé : son UID et son contenu brut.
+type Fetched = (u32, Vec<u8>);
+
 /// Envoie une commande et lit jusqu'à sa réponse. Chaque bloc « {n} » est lu tel quel, avec l'UID de son message.
-fn command<S: Read + Write>(reader: &mut BufReader<S>, tag: &str, what: &str) -> Result<(Vec<String>, Vec<(u32, Vec<u8>)>)> {
+fn command<S: Read + Write>(reader: &mut BufReader<S>, tag: &str, what: &str) -> Result<(Vec<String>, Vec<Fetched>)> {
     let broken = || refused("La boîte mail ne répond plus.");
     reader.get_mut().write_all(format!("{tag} {what}\r\n").as_bytes()).and_then(|()| reader.get_mut().flush()).map_err(|_| broken())?;
     let uid = |l: &str| l.split_once("UID ").and_then(|(_, rest)| rest.split(|c: char| !c.is_ascii_digit()).next()?.parse::<u32>().ok());
@@ -100,7 +103,7 @@ fn command<S: Read + Write>(reader: &mut BufReader<S>, tag: &str, what: &str) ->
 }
 
 /// Les derniers messages de la boîte de réception, sans les marquer comme lus.
-pub(crate) fn fetch<S: Read + Write>(stream: S, user: &str, password: &str) -> Result<Vec<(u32, Vec<u8>)>> {
+pub(crate) fn fetch<S: Read + Write>(stream: S, user: &str, password: &str) -> Result<Vec<Fetched>> {
     let mut reader = BufReader::new(stream);
     line(&mut reader)?;
     command(&mut reader, "a1", &format!("LOGIN {} {}", quoted(user)?, quoted(password)?))?;
