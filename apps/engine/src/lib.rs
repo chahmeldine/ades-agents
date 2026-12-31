@@ -21,6 +21,7 @@ mod plans;
 mod publish;
 mod reactive;
 mod styx;
+mod sync;
 mod onebot;
 mod protection;
 mod refs;

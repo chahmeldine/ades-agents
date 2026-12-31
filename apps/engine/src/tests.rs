@@ -366,3 +366,44 @@ fn one_lit_les_pieces_jointes_puis_les_efface() {
     assert!(!image.exists());
     assert!(crate::one::attached(&[piece("gros.bin", &vec![1; 8_000_001])]).is_err());
 }
+
+#[test]
+fn etiquettes_suivent_les_fichiers_et_la_synchronisation_ne_supprime_rien() {
+    let base = std::env::temp_dir().join(format!("ades-sync-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let (data, home) = (base.join("data"), base.join("home"));
+    std::fs::create_dir_all(home.join("Dropbox")).unwrap();
+    std::fs::create_dir_all(home.join(".cache")).unwrap();
+    let app = App::new(data.clone(), data.join("workspace"), OsString::new()).unwrap();
+    let space = app.files().space_dir("p", "coding").unwrap();
+    std::fs::write(space.join("a.txt"), "un").unwrap();
+    std::fs::write(space.join(".env"), "SECRET=1").unwrap();
+
+    app.set_labels("p", "coding", "a.txt", &["Urgent".into()]).unwrap();
+    app.files().rename(&space, "a.txt", "b.txt").unwrap();
+    assert_eq!(app.labels().unwrap()[0]["path"], "b.txt");
+
+    assert_eq!(crate::sync::detect(&home)[0].0, "Dropbox");
+    assert!(app.cloud_link_from(&home, "p", "coding", &home.join(".cache").to_string_lossy()).is_err());
+    let cloud = home.join("Dropbox/ADES/p/coding");
+    app.cloud_link_from(&home, "p", "coding", &home.join("Dropbox").to_string_lossy()).unwrap();
+    assert_eq!(std::fs::read_to_string(cloud.join("b.txt")).unwrap(), "un");
+    assert!(!cloud.join(".env").exists());
+
+    std::fs::write(cloud.join("b.txt"), "du cloud").unwrap();
+    std::fs::write(cloud.join("c.txt"), "nouveau").unwrap();
+    app.cloud_sync("p", "coding").unwrap();
+    assert_eq!(std::fs::read_to_string(space.join("b.txt")).unwrap(), "du cloud");
+    assert!(space.join("c.txt").exists());
+
+    std::fs::write(space.join("b.txt"), "ici").unwrap();
+    std::fs::write(cloud.join("b.txt"), "là-bas").unwrap();
+    assert_eq!(app.cloud_sync("p", "coding").unwrap()["conflicts"], 1);
+    assert_eq!(std::fs::read_to_string(cloud.join("b.txt")).unwrap(), "ici");
+    assert_eq!(std::fs::read_to_string(space.join("b (conflit cloud).txt")).unwrap(), "là-bas");
+
+    std::fs::remove_file(cloud.join("c.txt")).unwrap();
+    app.cloud_sync("p", "coding").unwrap();
+    assert!(space.join("c.txt").exists() && !cloud.join("c.txt").exists());
+    let _ = std::fs::remove_dir_all(&base);
+}

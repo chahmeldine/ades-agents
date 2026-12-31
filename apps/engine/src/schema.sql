@@ -53,3 +53,8 @@ create table if not exists plans(id text primary key, project text, mission text
 create table if not exists plan_steps(plan text, id text, space text, task text, needs text, after text, mission text, status text, note text, primary key(plan, id));
 -- Moteur Rust : où en est chaque mission de Space, pour reprendre après une coupure ou une réponse de la personne.
 create table if not exists engine_missions(id text primary key, next text, state text);
+-- Étiquettes posées par la personne sur un fichier, un dossier, un Space ou un projet.
+create table if not exists labels(project text, space text, path text, label text, primary key(project, space, path, label));
+-- Synchronisation avec un dossier cloud : le lien, et l'état de chaque fichier au dernier passage.
+create table if not exists cloud_links(project text, space text, folder text, last_sync text, primary key(project, space));
+create table if not exists cloud_seen(project text, space text, path text, hash text, primary key(project, space, path));

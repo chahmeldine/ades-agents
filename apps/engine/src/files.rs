@@ -46,6 +46,11 @@ fn resolve(path: &Path) -> Result<PathBuf> {
     Ok(dunce::canonicalize(&out).unwrap_or(out))
 }
 
+/// Jamais listé ni synchronisé : dépendances, secrets, fichiers système.
+pub fn private(path: &str) -> bool {
+    IGNORED.is_match(path) || SENSITIVE.is_match(path) || ZIP_SECRET.is_match(path)
+}
+
 pub fn relative(root: &Path, full: &Path) -> String {
     full.strip_prefix(root).unwrap_or(full).components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/")
 }
@@ -181,6 +186,8 @@ impl Files<'_> {
         fs::rename(inside(folder, src)?, &target)?;
         if let Some((project, space)) = self.space_of(folder)? {
             Store { db: self.db, data: self.data, project: &project, space: &space }.record_move(src, dst)?;
+            // Les étiquettes suivent le fichier ou le dossier.
+            self.db.run("update or replace labels set path = ?4 || substr(path, length(?3) + 1) where project=?1 and space=?2 and (path=?3 or substr(path, 1, length(?3) + 1) = ?3 || '/')", [&project, &space, src, dst])?;
         }
         Ok(())
     }
@@ -197,6 +204,7 @@ impl Files<'_> {
         move_tree(&full, &bin.join(name))?;
         if let Some((project, space)) = self.space_of(folder)? {
             Store { db: self.db, data: self.data, project: &project, space: &space }.record_trash(p)?;
+            self.db.run("delete from labels where project=?1 and space=?2 and (path=?3 or substr(path, 1, length(?3) + 1) = ?3 || '/')", [&project, &space, p])?;
         }
         Ok(())
     }

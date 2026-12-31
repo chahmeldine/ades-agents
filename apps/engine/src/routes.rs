@@ -110,7 +110,9 @@ async fn raw(State(app): State<Shared>, Query(q): Query<InSpace>) -> Result<Resp
     let ext = full.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     let kind = match ext.as_str() {
         "png" => "image/png", "jpg" | "jpeg" => "image/jpeg", "gif" => "image/gif", "webp" => "image/webp",
-        "svg" => "image/svg+xml", "pdf" => "application/pdf", _ => "text/plain; charset=utf-8",
+        "svg" => "image/svg+xml", "pdf" => "application/pdf",
+        "mp4" => "video/mp4", "webm" => "video/webm", "mp3" => "audio/mpeg", "wav" => "audio/wav", "ogg" => "audio/ogg",
+        _ => "text/plain; charset=utf-8",
     };
     let mut res = Body::from(tokio::fs::read(&full).await?).into_response();
     let headers = res.headers_mut();
@@ -1154,6 +1156,55 @@ struct TermIn {
 }
 
 #[derive(Deserialize)]
+struct LabelsIn {
+    project: String,
+    #[serde(default)]
+    space: String,
+    #[serde(default)]
+    path: String,
+    labels: Vec<String>,
+}
+async fn get_labels(State(app): State<Shared>) -> Result<Json<Value>> {
+    work(move || Ok(Json(app.labels()?))).await
+}
+async fn post_labels(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<LabelsIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    work(move || {
+        app.set_labels(&d.project, &d.space, &d.path, &d.labels)?;
+        Ok(Json(app.labels()?))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+struct CloudIn {
+    action: String,
+    #[serde(default)]
+    folder: String,
+}
+async fn get_cloud(State(app): State<Shared>, Query(q): Query<Space>) -> Result<Json<Value>> {
+    work(move || Ok(Json(app.cloud_status(&q.project, &q.space)?))).await
+}
+/// Geste de la personne seulement : les agents n'ont aucun accès à cette route.
+async fn post_cloud(State(app): State<Shared>, Query(q): Query<Space>, headers: HeaderMap, Payload(d): Payload<CloudIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    if headers.get("x-acrom").and_then(|v| v.to_str().ok()) != Some("cloud") {
+        return Err(Error::Forbidden("Geste réservé à l'interface d'ADÈS".into()));
+    }
+    bounded(&d.folder, 500)?;
+    work(move || Ok(Json(match d.action.as_str() {
+        "link" => app.cloud_link(&q.project, &q.space, &d.folder)?,
+        "sync" => app.cloud_sync(&q.project, &q.space)?,
+        "unlink" => {
+            app.cloud_unlink(&q.project, &q.space)?;
+            json!({})
+        }
+        _ => return Err(crate::error::refused("Action inconnue")),
+    })))
+    .await
+}
+
+#[derive(Deserialize)]
 struct GitIn {
     action: String,
     #[serde(default)]
@@ -1429,6 +1480,8 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/docx", post(post_docx).layer(axum::extract::DefaultBodyLimit::max(6_000_000)))
         .route("/api/ui/term", get(get_term).post(post_term))
         .route("/api/ui/git", get(get_git).post(post_git))
+        .route("/api/ui/labels", get(get_labels).post(post_labels))
+        .route("/api/ui/cloud", get(get_cloud).post(post_cloud))
         .route("/api/ui/review", post(review))
         .route("/api/ui/knowledge/graph", get(knowledge_graph))
         .route("/api/ui/knowledge/links", get(knowledge_links))
