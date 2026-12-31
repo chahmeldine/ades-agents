@@ -58,3 +58,5 @@ create table if not exists labels(project text, space text, path text, label tex
 -- Synchronisation avec un dossier cloud : le lien, et l'état de chaque fichier au dernier passage.
 create table if not exists cloud_links(project text, space text, folder text, last_sync text, primary key(project, space));
 create table if not exists cloud_seen(project text, space text, path text, hash text, primary key(project, space, path));
+-- Ce qui accompagne un identifiant de connexion ; le mot de passe reste dans le coffre.
+CREATE TABLE IF NOT EXISTS vault_logins(project TEXT NOT NULL, key TEXT NOT NULL, label TEXT NOT NULL, url TEXT NOT NULL, username TEXT NOT NULL, PRIMARY KEY(project,key));

@@ -120,6 +120,17 @@ impl App {
         Ok(())
     }
 
+    /// Les identifiants de connexion, sans leur mot de passe.
+    pub(crate) fn logins(&self) -> Result<Value> {
+        let rows = self.db.all("select project,key,label,url,username from vault_logins order by label", [])?;
+        Ok(Value::Array(rows.iter().map(|r| json!({ "project": text(r, "project"), "key": text(r, "key"), "label": text(r, "label"), "url": text(r, "url"), "username": text(r, "username") })).collect()))
+    }
+
+    pub(crate) fn set_login(&self, project: &str, key: &str, label: &str, url: &str, username: &str) -> Result<()> {
+        self.db.run("insert or replace into vault_logins values(?,?,?,?,?)", [project, key, label, url, username])?;
+        Ok(())
+    }
+
     pub(crate) fn cloud_status(&self, project: &str, space: &str) -> Result<Value> {
         let providers: Vec<Value> = home().map(|h| detect(&h)).unwrap_or_default().into_iter().map(|(name, path)| json!({ "name": name, "path": path.to_string_lossy() })).collect();
         let link = self.db.one("select folder,last_sync from cloud_links where project=? and space=?", [project, space])?;

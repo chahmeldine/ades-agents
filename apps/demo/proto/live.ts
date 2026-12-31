@@ -18,7 +18,11 @@ export function useLive(logic: any) {
       vaultName = v.name || vaultName;
       const rows = [...v.keys.map((name: string) => ({ name, level: "account", project: "" })),
         ...Object.entries<string[]>(v.projects || {}).flatMap(([project, keys]) => keys.map((name) => ({ name, level: "project", project })))];
-      logic.setState({ vsec: rows.map((r, i) => ({ id: i + 1, ...r, space: "", crit: 0 })) });
+      const login = (r: any) => {
+        const l = (v.logins || []).find((x: any) => x.key === r.name && x.project === r.project);
+        return l ? { ...r, type: "login", label: l.label, url: l.url, user: l.username } : r;
+      };
+      logic.setState({ vsec: rows.map((r, i) => ({ id: i + 1, ...login(r), space: "", crit: 0 })) });
     } catch (e: any) { logic.setState({ vsec: [] }); toast(`Vault injoignable : ${e.data?.message ?? e.message}`); }
   }
   async function loadModels() {
@@ -27,15 +31,15 @@ export function useLive(logic: any) {
     catch (e: any) { toast(e.data?.message ?? e.message); }
     live.loading = false;
   }
-  async function save(entries: [string, string][]) {
+  async function save(entries: [string, string][], login?: { label: string; url: string; username: string }) {
     try {
       const s = logic.state;
       if (s.vLvl === "space") return toast("Une clé se range pour tout le compte ou pour un projet.");
       const project = s.vLvl === "project" ? s.vProj || s.project : undefined;
-      for (const [key, value] of entries) await $fetch("/api/vault", { method: "POST", body: { key, value, project } });
+      for (const [key, value] of entries) await $fetch("/api/vault", { method: "POST", body: { key, value, project, login } });
       logic.setState({ vm: "" });
       await loadVault();
-      toast(`${entries.length > 1 ? `${entries.length} secrets enregistrés` : `${entries[0]![0]} enregistré`} dans ${vaultName}.`);
+      toast(`${entries.length > 1 ? `${entries.length} secrets enregistrés` : `${login?.label ?? entries[0]![0]} enregistré`} dans ${vaultName}.`);
     } catch (e: any) { toast(e.data?.message ?? "Nom attendu en majuscules, par exemple GITHUB_TOKEN"); }
   }
 
@@ -104,6 +108,15 @@ export function useLive(logic: any) {
   function patch(vals: any) {
     const out = { ...vals };
     out.vAdd = () => {
+      if (logic.state.vkind === "login") {
+        const [label, url, user, pass] = ["vl-label", "vl-url", "vl-user", "vl-pass"].map(field);
+        const l = label?.value.trim() ?? "", u = user?.value.trim() ?? "", secret = pass?.value ?? "";
+        const key = `LOGIN_${l.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 50)}`;
+        if (key === "LOGIN_" || !u || !secret) return toast("Il faut le service, l’identifiant et le mot de passe");
+        const address = url?.value.trim() ?? "";
+        for (const box of [label, url, user, pass]) if (box) box.value = "";
+        return save([[key, secret]], { label: l, url: address, username: u });
+      }
       const name = field("vk-name"), value = field("vk-val");
       const n = String(name?.value ?? "").trim().toUpperCase().replace(/[\s-]+/g, "_"), v = value?.value ?? "";
       if (!n || !v) return toast("Donne un nom et colle la valeur du secret");

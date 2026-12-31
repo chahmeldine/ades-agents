@@ -195,6 +195,11 @@ async fn un_secret_range_ne_ressort_pas() {
     assert!(!String::from_utf8_lossy(&fs::read(d.join("vault.enc")).unwrap()).contains("tres-secret-123"));
     let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
     assert_eq!(app.vault().unwrap().get("MA_CLE", Some("p1")).unwrap().as_deref(), Some("tres-secret-123"));
+    let login = r#"{"key":"LOGIN_OVH","value":"mot-de-passe-factice","login":{"label":"OVH","url":"ovh.com","username":"alex"}}"#;
+    assert_eq!(call(&d, "POST", "/api/vault", "localhost", ours, login).await.0, StatusCode::OK);
+    let (_, listed) = call(&d, "GET", "/api/vault", "localhost", None, "").await;
+    let listed = listed.to_string();
+    assert!(listed.contains("ovh.com") && listed.contains("LOGIN_OVH") && !listed.contains("mot-de-passe-factice"));
 }
 
 /// Un apprentissage n'est appliqué qu'après relecture puis validation ; la recherche ne sort pas du périmètre.

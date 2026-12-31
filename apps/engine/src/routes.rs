@@ -621,7 +621,7 @@ async fn get_vault(State(app): State<Shared>) -> Result<Json<Value>> {
                 projects.insert(p, keys.into());
             }
         }
-        Ok(Json(json!({ "name": v.name(), "keys": v.keys(None)?, "projects": projects })))
+        Ok(Json(json!({ "name": v.name(), "keys": v.keys(None)?, "projects": projects, "logins": app.logins()? })))
     }).await
 }
 
@@ -631,6 +631,16 @@ struct SecretIn {
     value: String,
     #[serde(default)]
     project: Option<String>,
+    #[serde(default)]
+    login: Option<LoginIn>,
+}
+
+#[derive(Deserialize)]
+struct LoginIn {
+    label: String,
+    #[serde(default)]
+    url: String,
+    username: String,
 }
 
 /// Saisie par la personne : la valeur va au coffre et n'est jamais renvoyée.
@@ -644,8 +654,19 @@ async fn post_vault(State(app): State<Shared>, headers: HeaderMap, Payload(d): P
     if let Some(p) = &d.project {
         id_like(p, true)?;
     }
+    if let Some(l) = &d.login {
+        bounded(&l.label, 60)?;
+        bounded(&l.url, 300)?;
+        bounded(&l.username, 200)?;
+        if l.label.trim().is_empty() || l.username.trim().is_empty() {
+            return Err(refused("Requête invalide"));
+        }
+    }
     work(move || {
         app.vault()?.put(&d.key, &d.value, d.project.as_deref())?;
+        if let Some(l) = &d.login {
+            app.set_login(d.project.as_deref().unwrap_or(""), &d.key, l.label.trim(), l.url.trim(), l.username.trim())?;
+        }
         app.forget_access();
         Ok(Json(json!({ "ok": true })))
     }).await
