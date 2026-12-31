@@ -26,11 +26,24 @@ fn call(request: reqwest::blocking::RequestBuilder, token: &str) -> Result<(bool
     Ok((status.is_success(), status.as_u16(), res.json().unwrap_or_default()))
 }
 
+/// Le dossier du Vault des clés d'un seul Space.
+pub(crate) fn space_scope(project: &str, space: &str) -> String {
+    format!("{project}--{space}")
+}
+
 fn client() -> Result<reqwest::blocking::Client> {
     reqwest::blocking::Client::builder().timeout(Duration::from_secs(60)).build().map_err(|_| refused("Connexion impossible"))
 }
 
 impl App {
+    /// La clé du Space passe avant celle du projet, puis celle du compte.
+    pub(crate) fn space_secret(&self, project: &str, space: &str, key: &str) -> Result<String> {
+        match self.vault()?.get(key, Some(&space_scope(project, space)))? {
+            Some(v) if !v.is_empty() => Ok(v),
+            _ => self.project_secret(project, key),
+        }
+    }
+
     /// La clé du projet passe avant celle du compte.
     pub(crate) fn project_secret(&self, project: &str, key: &str) -> Result<String> {
         match self.vault()?.get(key, Some(project))? {

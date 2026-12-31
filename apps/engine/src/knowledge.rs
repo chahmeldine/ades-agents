@@ -345,7 +345,16 @@ impl App {
         if todo.is_empty() && gone.is_empty() {
             return Ok(json!({ "space": own, "written": [], "removed": [], "mission": null }));
         }
-        let parent = self.create_mission(project, "three", &chief, &chief, "Mettre à jour la connaissance du projet", Some("Toi"), None)?;
+        // Une mission qui attend déjà la validation est reprise : pas une de plus à chaque passage.
+        let task = "Mettre à jour la connaissance du projet";
+        let parent = match self.db.one("select id from missions where project_id=? and parent_id is null and task=? and status='waiting' order by created_at desc limit 1", params![project, task])? {
+            Some(m) => {
+                let id = text(&m, "id").to_string();
+                self.status(&id, "doing", false, None)?;
+                id
+            }
+            None => self.create_mission(project, "three", &chief, &chief, task, Some("Toi"), None)?,
+        };
         let work = self.create_mission(project, "six", &worker, &chief, "Rassembler les harnais, l'historique et les contrats des Spaces", Some(&chief), Some(&parent))?;
         let done = self.write_pages(&folder, &worker, &work, &todo, &gone);
         let (written, removed) = match done {

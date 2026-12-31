@@ -174,7 +174,7 @@ impl App {
 
     fn git_repo(&self, project: &str, space: &str, provider: &str, name: &str) -> Result<Repo> {
         let (base, user, key) = site(provider)?;
-        let auth = self.project_secret(project, key).ok().filter(|t| !t.is_empty()).map(|token| {
+        let auth = self.space_secret(project, space, key).ok().filter(|t| !t.is_empty()).map(|token| {
             (format!("AUTHORIZATION: basic {}", base64::engine::general_purpose::STANDARD.encode(format!("{user}:{token}"))), token)
         });
         Ok(Repo { dir: self.git_files(project, space).0, work: self.files().space_dir(project, space)?, url: format!("{base}/{name}.git"), auth })
@@ -182,7 +182,7 @@ impl App {
 
     pub fn git_status(&self, project: &str, space: &str) -> Result<Value> {
         self.files().space_dir(project, space)?; // refuse un identifiant inventé
-        let has = |key| self.project_secret(project, key).is_ok_and(|t| !t.is_empty());
+        let has = |key| self.space_secret(project, space, key).is_ok_and(|t| !t.is_empty());
         Ok(json!({ "linked": self.linked(&self.git_files(project, space).1), "tokens": { "github": has("GITHUB_TOKEN"), "gitlab": has("GITLAB_TOKEN") } }))
     }
 

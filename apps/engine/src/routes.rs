@@ -663,6 +663,8 @@ struct SecretIn {
     #[serde(default)]
     project: Option<String>,
     #[serde(default)]
+    space: Option<String>,
+    #[serde(default)]
     login: Option<LoginIn>,
 }
 
@@ -685,6 +687,15 @@ async fn post_vault(State(app): State<Shared>, headers: HeaderMap, Payload(d): P
     if let Some(p) = &d.project {
         id_like(p, true)?;
     }
+    // Une clé de Space se range sous « projet--space » : seul ce Space s'en sert.
+    let scope = match (&d.project, d.space.as_deref().filter(|s| !s.is_empty())) {
+        (Some(p), Some(s)) => {
+            id_like(s, true)?;
+            Some(crate::publish::space_scope(p, s))
+        }
+        (None, Some(_)) => return Err(refused("Requête invalide")),
+        (p, None) => p.clone(),
+    };
     if let Some(l) = &d.login {
         bounded(&l.label, 60)?;
         bounded(&l.url, 300)?;
@@ -694,7 +705,7 @@ async fn post_vault(State(app): State<Shared>, headers: HeaderMap, Payload(d): P
         }
     }
     work(move || {
-        app.vault()?.put(&d.key, &d.value, d.project.as_deref())?;
+        app.vault()?.put(&d.key, &d.value, scope.as_deref())?;
         if let Some(l) = &d.login {
             app.set_login(d.project.as_deref().unwrap_or(""), &d.key, l.label.trim(), l.url.trim(), l.username.trim())?;
         }

@@ -17,12 +17,17 @@ export function useLive(logic: any) {
       const v: any = await $fetch("/api/vault");
       vaultName = v.name || vaultName;
       const rows = [...v.keys.map((name: string) => ({ name, level: "account", project: "" })),
-        ...Object.entries<string[]>(v.projects || {}).flatMap(([project, keys]) => keys.map((name) => ({ name, level: "project", project })))];
+        // « projet--space » : les clés d'un seul Space. Le coffre peut avoir remplacé « ~ » par « - » dans son nom.
+        ...Object.entries<string[]>(v.projects || {}).flatMap(([scope, keys]) => {
+          const [project, part] = scope.split("--") as [string, string?];
+          const space = part ? [...(logic.state.added?.[project] ?? []), ...(logic.state.pNew?.find((p: any) => p.id === project)?.spaces ?? [])].find((k: string) => k.replace("~", "-") === part.replace("~", "-")) ?? part : "";
+          return keys.map((name) => ({ name, level: space ? "space" : "project", project, space }));
+        })];
       const login = (r: any) => {
         const l = (v.logins || []).find((x: any) => x.key === r.name && x.project === r.project);
         return l ? { ...r, type: "login", label: l.label, url: l.url, user: l.username } : r;
       };
-      logic.setState({ vsec: rows.map((r, i) => ({ id: i + 1, ...login(r), space: "", crit: 0 })) });
+      logic.setState({ vsec: rows.map((r: any, i) => ({ id: i + 1, space: "", ...login(r), crit: 0 })) });
     } catch (e: any) { logic.setState({ vsec: [] }); toast(`Vault injoignable : ${e.data?.message ?? e.message}`); }
   }
   async function loadModels() {
@@ -34,9 +39,10 @@ export function useLive(logic: any) {
   async function save(entries: [string, string][], login?: { label: string; url: string; username: string }) {
     try {
       const s = logic.state;
-      if (s.vLvl === "space") return toast("Une clé se range pour tout le compte ou pour un projet.");
-      const project = s.vLvl === "project" ? s.vProj || s.project : undefined;
-      for (const [key, value] of entries) await $fetch("/api/vault", { method: "POST", body: { key, value, project, login } });
+      const project = s.vLvl === "project" || s.vLvl === "space" ? s.vProj || s.project : undefined;
+      const space = s.vLvl === "space" ? s.vSp : undefined;
+      if (s.vLvl === "space" && !space) return toast("Choisis le Space.");
+      for (const [key, value] of entries) await $fetch("/api/vault", { method: "POST", body: { key, value, project, space, login } });
       logic.setState({ vm: "" });
       await loadVault();
       toast(`${entries.length > 1 ? `${entries.length} secrets enregistrés` : `${login?.label ?? entries[0]![0]} enregistré`} dans ${vaultName}.`);
