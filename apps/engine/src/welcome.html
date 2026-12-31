@@ -13,14 +13,16 @@
   body::before { left: -30vmax; top: -35vmax; } body::after { right: -35vmax; bottom: -40vmax; animation-delay: -9s; }
   @keyframes drift { to { transform: translate(9vmax, 6vmax) scale(1.15); } }
   #stage { position: relative; z-index: 1; min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 48px 24px; }
-  canvas { width: min(340px, 70vw); aspect-ratio: 1; flex: 0 0 auto; transition: width .7s cubic-bezier(.2,.8,.2,1); }
+  canvas { width: min(340px, 70vw); aspect-ratio: 1; flex: 0 0 auto; transform-origin: 50% 50%; }
+  body.small #stage { justify-content: flex-start; }
   body.small canvas { width: 128px; }
+  body.flying section.on { animation-delay: .8s; }
   section { display: none; width: min(640px, 100%); text-align: center; }
   section.on { display: block; animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
   @keyframes rise { from { opacity: 0; transform: translateY(22px); } }
   h1 { font: 700 34px/1.25 Syne, system-ui, sans-serif; margin: 0 0 14px; }
   p.lead { color: #B3B0C9; font-size: 17px; margin: 0 auto 36px; max-width: 520px; }
-  .cards { display: grid; gap: 16px; margin-bottom: 36px; text-align: left; }
+  .cards { display: grid; gap: 16px; text-align: left; }
   .cards:empty { display: none; }
   .card { display: flex; align-items: center; gap: 18px; min-height: 88px; padding: 20px 22px; border-radius: 20px; background: rgba(21,20,35,.86); border: 1px solid #252238; animation: rise .55s cubic-bezier(.2,.8,.2,1) both; transition: border-color .2s, transform .2s, background .2s; }
   label.card { cursor: pointer; } label.card:hover, button.card:hover { transform: translateY(-2px); border-color: #4a4180; }
@@ -33,7 +35,7 @@
   input:checked[type=checkbox] { background: #7B6EF6; } input:checked[type=checkbox]::after { transform: translateX(20px); }
   button { font: inherit; cursor: pointer; border: 0; color: inherit; background: none; }
   button.card { width: 100%; text-align: left; border: 1px solid #252238; background: rgba(21,20,35,.86); }
-  .main { display: inline-block; min-width: 260px; padding: 16px 36px; border-radius: 999px; background: #7B6EF6; color: #0B0A12; font-weight: 700; box-shadow: 0 10px 34px rgba(123,110,246,.35); }
+  .main { margin-top: 36px; display: inline-block; min-width: 260px; padding: 16px 36px; border-radius: 999px; background: #7B6EF6; color: #0B0A12; font-weight: 700; box-shadow: 0 10px 34px rgba(123,110,246,.35); }
   .quiet { display: block; margin: 18px auto 0; color: #A9A6C6; font-size: 14.5px; }
   .scan { height: 4px; width: 240px; margin: 0 auto; border-radius: 4px; background: linear-gradient(90deg, #252238 30%, #7B6EF6, #252238 70%) 0 0 / 300% 100%; animation: scan 1s linear infinite; }
   @keyframes scan { from { background-position: 100% 0 } to { background-position: 0 0 } }
@@ -45,213 +47,258 @@
   .field button { padding: 0 24px; border-radius: 14px; background: #7B6EF6; color: #0B0A12; font-weight: 700; }
   .field button:disabled { opacity: .5; }
   .note { min-height: 26px; margin: 18px 0; color: #D9D5FF; font-size: 14.5px; }
-  .dots { display: flex; justify-content: center; gap: 8px; min-height: 8px; }
-  .dots i { width: 8px; height: 8px; border-radius: 8px; background: #2c2944; transition: all .3s; } .dots i.on { width: 26px; background: #7B6EF6; }
+  .langs { position: fixed; z-index: 2; top: 18px; right: 20px; display: flex; padding: 3px; border-radius: 999px; background: #151423; border: 1px solid #252238; }
+  .langs button { padding: 5px 13px; border-radius: 999px; font-size: 13.5px; color: #A9A6C6; }
+  .langs button[aria-pressed=true] { background: #252238; color: #e8e6f5; }
+  h2 { margin: 40px 0 16px; font: 600 14px system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #9b98ad; text-align: left; }
+  .bar { height: 8px; width: min(380px, 100%); margin: 0 auto; border-radius: 8px; background: #252238; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: #7B6EF6; border-radius: 8px; transition: width .5s ease; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
+<div class="langs" role="group" aria-label="Langue / Language"><button data-lang="fr">FR</button><button data-lang="en">EN</button></div>
 <div id="stage">
   <canvas id="logo" width="720" height="720" role="img" aria-label="ADÈS"></canvas>
 
   <section id="s1">
-    <h1>Bienvenue sur ADÈS</h1>
-    <p class="lead">Ici, des agents travaillent pour toi. Pour ça, il leur faut au moins un modèle d'IA : connectons-en un.</p>
-    <button class="main" data-go="2">Commencer</button>
+    <h1 data-t="hello"></h1>
+    <p class="lead" data-t="intro"></p>
+    <button class="main" data-t="start" data-go="2"></button>
   </section>
 
   <section id="s2">
     <h1 id="found" aria-live="polite"></h1>
     <p class="lead" id="foundLead"></p>
     <div class="scan" id="scan"></div>
-    <div class="cards" id="list"></div>
-    <div id="s2next" hidden>
-      <button class="main" id="keep">Continuer</button>
-      <button class="quiet" id="again">Vérifier à nouveau</button>
+    <div id="choices" hidden>
+      <h2 data-t="subs"></h2>
+      <div class="cards" id="list"></div>
+      <button class="quiet" id="again" data-t="again"></button>
+      <h2 data-t="localTitle"></h2>
+      <div class="cards" id="local"></div>
+      <h2 data-t="keyTitle"></h2>
+      <div class="chips" id="providers"></div>
+      <div id="keyForm" hidden>
+        <div class="field"><input id="key" type="password" autocomplete="off"><button id="connect" data-t="connect"></button></div>
+        <a id="where" data-t="where"></a>
+      </div>
+      <p class="note" id="note" role="status"></p>
+      <button class="main" id="keep" data-t="next"></button>
     </div>
   </section>
 
   <section id="s3">
-    <h1>Ajouter une autre IA ?</h1>
-    <p class="lead">Avec une clé API, ou avec un modèle qui tourne sur ton ordinateur. Tu peux aussi le faire plus tard.</p>
-    <div class="chips" id="providers"></div>
-    <div id="keyForm" hidden>
-      <div class="field"><input id="key" type="password" autocomplete="off" aria-label="Clé API"><button id="connect">Connecter</button></div>
-      <a id="where">Où trouver cette clé ↗</a>
-    </div>
-    <p class="note" id="note" role="status"></p>
-    <div class="cards" id="local"></div>
-    <button class="main" data-go="4">Continuer</button>
-    <button class="quiet" data-go="2">Retour</button>
+    <h1 data-t="preparing"></h1>
+    <p class="lead" id="doing" role="status"></p>
+    <div class="bar"><i id="progress"></i></div>
   </section>
-
-  <section id="s4">
-    <h1 id="endTitle"></h1>
-    <p class="lead" id="endLead"></p>
-    <button class="main" id="enter">Entrer dans ADÈS</button>
-    <button class="quiet" data-go="3">Retour</button>
-  </section>
-
-  <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
 </div>
 <script>
 const $ = (id) => document.getElementById(id)
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n }
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// ---- le logo : trois cubes viennent se placer, les traits les relient, puis le logo reste tel qu'il est.
+// ---- le logo : trois cubes transparents se placent, ses vrais traits les relient, puis ils deviennent ses hexagones.
 const canvas = $('logo'), ctx = canvas.getContext('2d')
 const shape = new Path2D('M50 0 35.5 8.7V22.5L13.3 67.4 0 75.5V91.2L14 99.6 28.4 91.3 28.7 75.5 20.8 70.7 50 53.2 79 70.7 71.1 75.5V91L85.8 99.6 99.8 91.2V75.5L86.6 67.4 64.3 22.5V8.7ZM85.3 73.1 94.1 78.5V88.2L85.5 93.6 76.8 88.2V78.5ZM14.2 73.1 23 78.5V88.2L14.4 93.6 5.7 88.2V78.5ZM53.2 31.1 60 26.9 78.6 64.1 52.9 48.4ZM46.6 31.1 47 48.4 21.2 64.1 39.8 26.9ZM50 6.3 58.6 11.6V21.5L50 26.7 41.3 21.5V11.6Z')
 const SIZE = 5.4, VIOLET = '#6A4BE2'
-const clamp = (t) => Math.min(Math.max(t, 0), 1), ease = (t) => 1 - Math.pow(1 - clamp(t), 3)
-const links = document.createElement('canvas'); links.width = links.height = 720
-const mask = links.getContext('2d')
-const place = (c) => c.setTransform(SIZE, 0, 0, SIZE, 360 - 50 * SIZE, 360 - 50 * SIZE)
-// Chaque cube : sa place dans le logo, d'où il arrive et comment il tourne en chemin.
+const clamp = (t) => Math.min(Math.max(t, 0), 1), ease = (t) => 1 - Math.pow(1 - clamp(t), 3), mix = (a, b, k) => a + (b - a) * k
+const place = () => ctx.setTransform(SIZE, 0, 0, SIZE, 360 - 50 * SIZE, 360 - 50 * SIZE)
+// Les trois hexagones du logo (bord puis trou) et le chemin de leur cube.
 const CUBES = [
-  { at: [50, 16], from: [50, -62], spin: [2.6, -3.4], wait: 0 },
-  { at: [14.3, 83.4], from: [-62, 128], spin: [-3.2, 2.4], wait: .18 },
-  { at: [85.6, 83.4], from: [162, 128], spin: [3, 3.2], wait: .36 },
+  { at: [50, 15.7], from: [50, -62], spin: [2.6, -3.4], wait: 0, edge: [[50, 0], [64.3, 8.7], [64.3, 22.5], [50, 31.2], [35.5, 22.5], [35.5, 8.7]], hole: [[50, 6.3], [58.6, 11.6], [58.6, 21.5], [50, 26.7], [41.3, 21.5], [41.3, 11.6]] },
+  { at: [14.3, 83.4], from: [-62, 128], spin: [-3.2, 2.4], wait: .18, edge: [[14, 67.3], [28.7, 75.5], [28.4, 91.3], [14, 99.6], [0, 91.2], [0, 75.5]], hole: [[14.2, 73.1], [23, 78.5], [23, 88.2], [14.4, 93.6], [5.7, 88.2], [5.7, 78.5]] },
+  { at: [85.5, 83.4], from: [162, 128], spin: [3, 3.2], wait: .36, edge: [[85.8, 67.3], [99.8, 75.5], [99.8, 91.2], [85.8, 99.6], [71.1, 91], [71.1, 75.5]], hole: [[85.3, 73.1], [94.1, 78.5], [94.1, 88.2], [85.5, 93.6], [76.8, 88.2], [76.8, 78.5]] },
 ]
-const FACES = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]]]
-  .flatMap(([n, u, v]) => [1, -1].map((s) => ({ n: n.map((x) => x * s), corners: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [0, 1, 2].map((i) => n[i] * s + u[i] * a + v[i] * b)) })))
-function cube(x, y, ax, ay) {
-  const turn = ([px, py, pz]) => {
-    const y1 = py * Math.cos(ax) - pz * Math.sin(ax), z1 = py * Math.sin(ax) + pz * Math.cos(ax)
-    return [px * Math.cos(ay) + z1 * Math.sin(ay), y1, z1 * Math.cos(ay) - px * Math.sin(ay)]
-  }
-  // Vue isométrique : au repos, le cube dessine exactement un hexagone, comme dans le logo.
-  const right = (p) => (p[0] - p[2]) / Math.SQRT2, up = (p) => (2 * p[1] - p[0] - p[2]) / Math.sqrt(6), front = (p) => (p[0] + p[1] + p[2]) / Math.sqrt(3)
-  for (const face of FACES) {
-    const n = turn(face.n)
-    if (front(n) <= .001) continue
-    ctx.beginPath()
-    face.corners.forEach((c) => { const p = turn(c); ctx.lineTo(x + right(p) * 10, y - up(p) * 10) })
-    ctx.closePath()
-    ctx.fillStyle = ctx.strokeStyle = `hsl(252 70% ${58 + 15 * up(n) - 9 * right(n)}%)`
-    ctx.lineWidth = .35; ctx.fill(); ctx.stroke()
-  }
+// Les cinq traits du logo, et les cubes d'où chacun pousse.
+const SPOKES = [
+  [[[46.6, 29.4], [53.2, 29.4], [52.9, 48.4], [50, 53.2], [47, 48.4]], [0]],
+  [[[47, 48.4], [50, 53.2], [20.8, 70.7], [21.2, 64.1]], [1]],
+  [[[52.9, 48.4], [78.6, 64.1], [79, 70.7], [50, 53.2]], [2]],
+]
+const SIDES = [
+  [[[35.5, 22.5], [39.8, 26.9], [21.2, 64.1], [20.8, 70.7], [13.3, 67.4]], [0, 1]],
+  [[[64.3, 22.5], [86.6, 67.4], [79, 70.7], [78.6, 64.1], [60, 26.9]], [0, 2]],
+]
+const trace = (points) => { points.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.closePath() }
+function grow([points, from], k, reach) {
+  if (k <= 0) return
+  ctx.save(); ctx.beginPath()
+  from.forEach((i) => { ctx.moveTo(...CUBES[i].at); ctx.arc(...CUBES[i].at, mix(14, reach, k), 0, 6.283) })
+  ctx.clip(); ctx.beginPath(); trace(points); ctx.fillStyle = VIOLET; ctx.fill(); ctx.restore()
 }
-function connect(t) {
-  mask.setTransform(1, 0, 0, 1, 0, 0); mask.globalCompositeOperation = 'source-over'; mask.clearRect(0, 0, 720, 720); place(mask)
-  mask.lineWidth = 11; mask.lineCap = 'round'
-  const line = (a, b, k) => { if (k <= 0) return; mask.beginPath(); mask.moveTo(...a); mask.lineTo(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k); mask.stroke() }
-  CUBES.forEach((c) => line(c.at, [50, 50], ease((t - 1.9) / .7)))
-  line([42, 16], [13, 74], ease((t - 2.55) / .6)); line([58, 16], [87, 74], ease((t - 2.55) / .6))
-  mask.globalCompositeOperation = 'source-in'; mask.fillStyle = VIOLET; mask.fill(shape, 'evenodd')
-  ctx.drawImage(links, 0, 0)
+const CORNERS = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1])
+const EDGES = CORNERS.flatMap((a, i) => CORNERS.map((b, j) => [i, j]).filter(([x, y]) => x < y && [1, 2, 4].includes(x ^ y)))
+const FACES = [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]
+function cube(x, y, ax, ay, fade) {
+  // Vue isométrique : au repos, le contour du cube est exactement un hexagone du logo.
+  const points = CORNERS.map(([px, py, pz]) => {
+    const y1 = py * Math.cos(ax) - pz * Math.sin(ax), z1 = py * Math.sin(ax) + pz * Math.cos(ax)
+    const x2 = px * Math.cos(ay) + z1 * Math.sin(ay), z2 = z1 * Math.cos(ay) - px * Math.sin(ay)
+    return [x + ((x2 - z2) / Math.SQRT2) * 10, y - ((2 * y1 - x2 - z2) / Math.sqrt(6)) * 10, (x2 + y1 + z2) / Math.sqrt(3)]
+  })
+  ctx.fillStyle = 'rgba(123,110,246,.07)'; ctx.strokeStyle = VIOLET; ctx.lineWidth = .9; ctx.lineJoin = ctx.lineCap = 'round'
+  for (const f of FACES) { ctx.beginPath(); trace(f.map((i) => points[i].slice(0, 2))); ctx.globalAlpha = 1 - fade; ctx.fill() }
+  for (const [a, b] of EDGES) {
+    ctx.globalAlpha = (points[a][2] + points[b][2] < -.5 ? .5 : 1) * (1 - fade)
+    ctx.beginPath(); ctx.moveTo(points[a][0], points[a][1]); ctx.lineTo(points[b][0], points[b][1]); ctx.stroke()
+  }
+  ctx.globalAlpha = 1
+}
+// Le contour du cube s'épaissit vers l'intérieur jusqu'à devenir l'hexagone du logo.
+function frameOf(c, f) {
+  if (f <= 0) return
+  ctx.beginPath(); trace(c.edge); trace(c.edge.map((p, i) => [mix(p[0], c.hole[i][0], f), mix(p[1], c.hole[i][1], f)]))
+  ctx.fillStyle = VIOLET; ctx.fill('evenodd'); ctx.strokeStyle = VIOLET; ctx.lineWidth = .9 * (1 - f); if (f < 1) ctx.stroke()
 }
 let start = performance.now(), running = false
 function frame(now) {
-  const t = calm ? 10 : (now - start) / 1000, done = ease((t - 3.2) / .6)
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 720, 720)
-  if (done < 1) {
-    ctx.globalAlpha = 1 - done
-    connect(t); place(ctx)
+  const t = calm ? 10 : (now - start) / 1000, form = clamp((t - 3.1) / .8), f = form * form * (3 - 2 * form)
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 720, 720); place()
+  running = t < 3.9
+  if (running) {
+    SPOKES.forEach((s) => grow(s, ease((t - 1.7) / .8), 52))
+    SIDES.forEach((s) => grow(s, clamp((t - 2.35) / .7), 45))
     for (const c of CUBES) {
       const k = ease((t - c.wait) / 1.45)
-      if (t > c.wait) cube(c.from[0] + (c.at[0] - c.from[0]) * k, c.from[1] + (c.at[1] - c.from[1]) * k, c.spin[0] * (1 - k), c.spin[1] * (1 - k))
+      if (t > c.wait) cube(mix(c.from[0], c.at[0], k), mix(c.from[1], c.at[1], k), c.spin[0] * (1 - k), c.spin[1] * (1 - k), f)
+      frameOf(c, f)
     }
-  }
-  if (done > 0) { place(ctx); ctx.globalAlpha = done; ctx.fillStyle = VIOLET; ctx.fill(shape, 'evenodd') }
-  ctx.globalAlpha = 1
-  running = done < 1
-  if (running) requestAnimationFrame(frame)
+    requestAnimationFrame(frame)
+  } else { ctx.fillStyle = VIOLET; ctx.fill(shape, 'evenodd') }
 }
 function play() { start = performance.now(); if (!running) { running = true; requestAnimationFrame(frame) } }
 canvas.onclick = play
 play()
 
+// ---- les textes. Une langue de plus = une colonne de plus ici.
+const TEXT = {
+  fr: { hello: 'Bienvenue sur ADÈS', intro: "Ici, des agents travaillent pour toi. Pour ça, il leur faut au moins un modèle d'IA : connectons-en un.", start: 'Commencer',
+    searching: 'Je cherche les IA sur ton ordinateur…', searchingLead: 'Abonnements installés et modèles locaux.', found1: "J'ai trouvé 1 IA prête", found: "J'ai trouvé {n} IA prêtes", none: "Je n'ai trouvé aucune IA prête",
+    foundLead: 'Active, installe ou ajoute ce que tes agents ont le droit d’utiliser.', noneLead: 'Installe un outil ou ajoute une clé API. Sans IA, tes agents ne pourront pas répondre.',
+    subs: 'Abonnements', again: 'Vérifier à nouveau', localTitle: 'Modèles sur ton ordinateur', keyTitle: 'Clés API', connect: 'Connecter', where: 'Où trouver cette clé ↗', next: 'Continuer',
+    connected: 'Connecté', not_connected: 'Installé. Connecte-toi dans cet outil.', not_installed: 'Pas installé sur cet ordinateur', unknown: 'Installé, connexion non vérifiable', install: 'Installer ↗',
+    onDevice: 'Sur ton ordinateur, gratuit et privé', use: 'Utiliser', used: '✓ Ajouté', ollama: 'Aucun pour l’instant', ollamaHint: 'Installe Ollama, télécharge un modèle, puis reviens ici.',
+    paste: 'Colle ta clé {name}', checking: 'Je vérifie la clé et je fais répondre le modèle…', testing: 'Je teste {name}…', answered: '✓ {message}', failed: '⚠ {message}', cannot: 'Impossible de connecter ce modèle.',
+    preparing: 'Je prépare ton espace', saving: 'J’enregistre tes choix…', tools: 'Je prépare les outils…', opening: 'J’ouvre ADÈS…', retry: 'Impossible d’enregistrer. Réessaie.' },
+  en: { hello: 'Welcome to ADÈS', intro: 'Here, agents work for you. They need at least one AI model: let’s connect one.', start: 'Get started',
+    searching: 'Looking for AI on your computer…', searchingLead: 'Installed subscriptions and local models.', found1: 'I found 1 AI ready to use', found: 'I found {n} AIs ready to use', none: 'I found no AI ready to use',
+    foundLead: 'Turn on, install or add what your agents are allowed to use.', noneLead: 'Install a tool or add an API key. Without an AI, your agents cannot answer.',
+    subs: 'Subscriptions', again: 'Check again', localTitle: 'Models on your computer', keyTitle: 'API keys', connect: 'Connect', where: 'Where to find this key ↗', next: 'Continue',
+    connected: 'Connected', not_connected: 'Installed. Sign in inside this tool.', not_installed: 'Not installed on this computer', unknown: 'Installed, sign-in cannot be checked', install: 'Install ↗',
+    onDevice: 'On your computer, free and private', use: 'Use', used: '✓ Added', ollama: 'None yet', ollamaHint: 'Install Ollama, download a model, then come back here.',
+    paste: 'Paste your {name} key', checking: 'Checking the key and asking the model to answer…', testing: 'Testing {name}…', answered: '✓ {name} answered.', failed: '⚠ {message}', cannot: 'Could not connect this model.',
+    preparing: 'Setting up your space', saving: 'Saving your choices…', tools: 'Preparing the tools…', opening: 'Opening ADÈS…', retry: 'Could not save. Try again.' },
+}
+let lang = 'fr'
+try { lang = localStorage.getItem('ades-lang') || (navigator.language.startsWith('fr') ? 'fr' : 'en') } catch { /* stockage refusé */ }
+if (!TEXT[lang]) lang = 'en'
+const tr = (key, vars = {}) => TEXT[lang][key].replace(/\{(\w+)\}/g, (_, v) => vars[v])
+
 // ---- les étapes
-let step = 0, data = { tools: [], allowed: null, local: [], keys: [] }
-const added = []
+let step = 0, searching = false, data = { tools: [], allowed: null, local: [], keys: [] }
+const added = new Set()
+// Le logo ne saute pas : il voyage jusqu'à sa nouvelle place.
+function travel(change) {
+  const a = canvas.getBoundingClientRect()
+  change(); scrollTo(0, 0)
+  const b = canvas.getBoundingClientRect()
+  if (calm || !a.width || Math.abs(a.width - b.width) < 1) return
+  canvas.animate([{ transform: `translate(${a.x + a.width / 2 - b.x - b.width / 2}px, ${a.y + a.height / 2 - b.y - b.height / 2}px) scale(${a.width / b.width})` }, { transform: 'none' }], { duration: 1100, easing: 'cubic-bezier(.65,0,.25,1)' })
+}
 function go(n) {
+  const flying = step === 1 && n === 2
   step = n
-  document.body.classList.toggle('small', n > 1)
-  document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === 's' + n))
-  $('dots').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i === n - 1))
+  document.body.classList.toggle('flying', flying)
+  travel(() => {
+    document.body.classList.toggle('small', n > 1)
+    document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === 's' + n))
+  })
   if (n === 2) detect()
-  if (n === 3) { $('note').textContent = ''; more() }
-  if (n === 4) end()
 }
 document.addEventListener('click', (e) => { const n = e.target.closest('[data-go]'); if (n) go(+n.dataset.go) })
 
-const LABELS = { connected: 'Connecté', not_connected: 'Installé. Connecte-toi dans cet outil, puis vérifie à nouveau.', not_installed: 'Pas installé sur cet ordinateur', unknown: 'Installé, connexion non vérifiable' }
 const SITES = { claude: 'https://docs.claude.com/en/docs/claude-code/overview', codex: 'https://developers.openai.com/codex/cli', antigravity: 'https://antigravity.google' }
 const load = () => fetch('/api/ui/subscriptions').then((r) => r.json()).then((d) => { data = { ...data, ...d } })
 
 async function detect() {
-  $('found').textContent = 'Je cherche les IA sur ton ordinateur…'; $('foundLead').textContent = 'Abonnements installés et modèles locaux.'
-  $('scan').hidden = false; $('s2next').hidden = true; $('list').textContent = ''
-  await Promise.all([load().catch(() => {}), new Promise((r) => setTimeout(r, calm ? 0 : 900))])
-  if (step !== 2) return
-  const n = data.tools.filter((t) => t.state === 'connected').length + data.local.length + data.keys.length
-  $('scan').hidden = true; $('s2next').hidden = false
-  $('found').textContent = n ? `J'ai trouvé ${n} ${n > 1 ? 'IA prêtes' : 'IA prête'}` : "Je n'ai trouvé aucune IA prête"
-  $('foundLead').textContent = n ? 'Active les abonnements que tes agents ont le droit d’utiliser.' : 'Installe un des outils ci-dessous, ou ajoute une clé API à l’étape suivante.'
-  const rows = data.tools.map((t) => {
-    const missing = t.state === 'not_installed'
-    const row = el(missing ? 'div' : 'label', { className: 'card' }, el('span', { className: 'mark', textContent: t.name[0] }),
-      el('span', { className: 'name' }, el('b', { textContent: t.name }), el('small', { textContent: LABELS[t.state] })))
-    if (missing) row.append(el('a', { href: SITES[t.id], textContent: 'Installer ↗' }))
-    else { const box = el('input', { type: 'checkbox', value: t.id, checked: data.allowed ? data.allowed.includes(t.id) : t.state === 'connected' }); box.setAttribute('aria-label', t.name); row.append(box) }
-    return row
-  })
-  if (data.local.length) rows.push(el('div', { className: 'card' }, el('span', { className: 'mark', textContent: '⌂' }), el('span', { className: 'name' }, el('b', { textContent: `${data.local.length} modèle${data.local.length > 1 ? 's' : ''} sur ton ordinateur` }), el('small', { textContent: data.local.slice(0, 4).join(', ') }))))
-  rows.forEach((r, i) => (r.style.animationDelay = i * .12 + 's'))
-  $('list').append(...rows)
+  searching = true; $('scan').hidden = false; $('choices').hidden = true; render()
+  await Promise.all([load().catch(() => {}), new Promise((r) => setTimeout(r, calm ? 0 : 1600))])
+  searching = false; $('scan').hidden = true; $('choices').hidden = false; render()
+}
+const card = (tag, mark, title, text, end) => el(tag, { className: 'card' }, el('span', { className: 'mark', textContent: mark }), el('span', { className: 'name' }, el('b', { textContent: title }), el('small', { textContent: text })), ...(end ? [end] : []))
+// Ce que la personne a coché reste coché, même quand la liste est redessinée.
+const ticked = {}
+function render() {
+  document.documentElement.lang = lang
+  document.querySelectorAll('[data-t]').forEach((n) => (n.textContent = tr(n.dataset.t)))
+  document.querySelectorAll('[data-lang]').forEach((n) => n.setAttribute('aria-pressed', n.dataset.lang === lang))
+  const n = data.tools.filter((t) => t.state === 'connected').length + new Set([...data.keys, ...added]).size
+  $('found').textContent = searching ? tr('searching') : n === 1 ? tr('found1') : n ? tr('found', { n }) : tr('none')
+  $('foundLead').textContent = tr(searching ? 'searchingLead' : n ? 'foundLead' : 'noneLead')
+  $('list').replaceChildren(...data.tools.map((t) => {
+    if (t.state === 'not_installed') return card('div', t.name[0], t.name, tr(t.state), el('a', { href: SITES[t.id], target: '_blank', rel: 'noopener', textContent: tr('install') }))
+    const box = el('input', { type: 'checkbox', value: t.id, checked: ticked[t.id] ?? (data.allowed ? data.allowed.includes(t.id) : t.state === 'connected') })
+    box.setAttribute('aria-label', t.name); box.onchange = () => (ticked[t.id] = box.checked)
+    return card('label', t.name[0], t.name, tr(t.state), box)
+  }))
+  $('local').replaceChildren(...(data.local.length ? data.local.slice(0, 8).map((name) => {
+    const c = card('button', '⌂', name, tr('onDevice'), el('span', { textContent: tr(added.has(name) ? 'used' : 'use') }))
+    c.onclick = () => onboard({ local: name }, tr('testing', { name }), name)
+    return c
+  }) : [card('div', '⌂', tr('ollama'), tr('ollamaHint'), el('a', { href: 'https://ollama.com/download', target: '_blank', rel: 'noopener', textContent: tr('install') }))]))
+  $('providers').replaceChildren(...PROVIDERS.map((p) => {
+    const chip = el('button', { className: 'chip', textContent: (data.keys.includes(p[0]) ? '✓ ' : '') + p[1] })
+    chip.setAttribute('aria-pressed', provider === p)
+    chip.onclick = () => { provider = p; $('keyForm').hidden = false; $('where').href = p[2]; render(); $('key').focus() }
+    return chip
+  }))
+  if (provider) { $('key').placeholder = tr('paste', { name: provider[1].split(' ')[0] }); $('key').setAttribute('aria-label', $('key').placeholder) }
 }
 $('again').onclick = detect
-$('keep').onclick = async () => {
-  const allowed = [...$('list').querySelectorAll('input:checked')].map((i) => i.value)
-  const r = await fetch('/api/ui/subscriptions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ allowed }) })
-  if (r.ok) { data.allowed = allowed; go(3) }
-}
+// De retour après une installation : la liste se met à jour toute seule.
+addEventListener('focus', () => { if (step === 2 && !searching) load().then(render, () => {}) })
+document.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = () => { lang = b.dataset.lang; try { localStorage.setItem('ades-lang', lang) } catch { /* stockage refusé */ } $('note').textContent = ''; render() }))
 
-const PROVIDERS = [['deepseek', 'DeepSeek', 'https://platform.deepseek.com/api_keys'], ['openrouter', 'OpenRouter (Kimi et bien d’autres)', 'https://openrouter.ai/keys'], ['openai', 'OpenAI', 'https://platform.openai.com/api-keys'], ['anthropic', 'Anthropic', 'https://console.anthropic.com/settings/keys'], ['mistralai', 'Mistral', 'https://console.mistral.ai/api-keys'], ['google', 'Google', 'https://aistudio.google.com/apikey'], ['x-ai', 'xAI', 'https://console.x.ai']]
+const PROVIDERS = [['deepseek', 'DeepSeek', 'https://platform.deepseek.com/api_keys'], ['openrouter', 'OpenRouter (Kimi…)', 'https://openrouter.ai/keys'], ['openai', 'OpenAI', 'https://platform.openai.com/api-keys'], ['anthropic', 'Anthropic', 'https://console.anthropic.com/settings/keys'], ['mistralai', 'Mistral', 'https://console.mistral.ai/api-keys'], ['google', 'Google', 'https://aistudio.google.com/apikey'], ['x-ai', 'xAI', 'https://console.x.ai']]
+$('where').target = '_blank'; $('where').rel = 'noopener'
 let provider = null
-async function onboard(body, waiting) {
+async function onboard(body, waiting, name) {
   $('note').textContent = waiting
   try {
     const r = await fetch('/api/ui/onboard', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
     const out = await r.json()
-    if (!r.ok) throw new Error(out.detail || out.message || 'Impossible de connecter ce modèle.')
-    added.push(out.model); $('note').textContent = '✓ ' + out.message
+    if (!r.ok) throw new Error(out.message || tr('cannot'))
+    added.add(name); if (body.provider) data.keys = [...new Set([...data.keys, body.provider])]
+    render(); $('note').textContent = tr('answered', { message: out.message, name: out.model })
     return true
-  } catch (e) { $('note').textContent = '⚠ ' + e.message; return false }
-}
-function more() {
-  $('providers').replaceChildren(...PROVIDERS.map((p) => {
-    const chip = el('button', { className: 'chip', textContent: (data.keys.includes(p[0]) ? '✓ ' : '') + p[1] })
-    chip.setAttribute('aria-pressed', provider === p)
-    chip.onclick = () => { provider = p; $('keyForm').hidden = false; $('where').href = p[2]; $('key').placeholder = 'Colle ta clé ' + p[1].split(' ')[0]; more(); $('key').focus() }
-    return chip
-  }))
-  const card = (tag, title, text, end) => el(tag, { className: 'card' }, el('span', { className: 'mark', textContent: '⌂' }), el('span', { className: 'name' }, el('b', { textContent: title }), el('small', { textContent: text })), end)
-  $('local').replaceChildren(...(data.local.length ? data.local.slice(0, 6).map((name) => {
-    const c = card('button', name, 'Sur ton ordinateur, gratuit et privé', el('span', { textContent: 'Utiliser' }))
-    c.onclick = () => onboard({ local: name }, `Je teste ${name}…`)
-    return c
-  }) : [card('div', 'Modèles sur ton ordinateur', 'Installe Ollama, télécharge un modèle, puis reviens ici.', el('a', { href: 'https://ollama.com/download', textContent: 'Installer ↗' }))]))
+  } catch (e) { $('note').textContent = tr('failed', { message: e.message }); return false }
 }
 $('connect').onclick = async () => {
   const key = $('key').value.trim()
   if (!key || !provider) return
   $('connect').disabled = true
-  if (await onboard({ provider: provider[0], key }, 'Je vérifie la clé et je fais répondre le modèle…')) { $('key').value = ''; data.keys = [...new Set([...data.keys, provider[0]])]; more() }
+  if (await onboard({ provider: provider[0], key }, tr('checking'), provider[0])) $('key').value = ''
   $('connect').disabled = false
 }
 $('key').onkeydown = (e) => { if (e.key === 'Enter') $('connect').click() }
 
-function end() {
-  const tools = data.tools.filter((t) => (data.allowed || []).includes(t.id)).map((t) => t.name)
-  const all = [...tools, ...added]
-  const ready = all.length || data.keys.length
-  $('endTitle').textContent = ready ? 'Tout est prêt' : 'Presque prêt'
-  $('endLead').textContent = ready ? `Tes agents peuvent utiliser : ${all.join(', ') || 'tes clés API'}.` : "Aucune IA n'est connectée : tes agents ne pourront pas répondre. Tu peux le faire maintenant ou plus tard dans Réglages."
+// Continuer : une seule barre de progression, puis l'application.
+const pause = (ms) => new Promise((r) => setTimeout(r, calm ? 0 : ms))
+async function progress(share, text) { $('doing').textContent = tr(text); $('progress').style.width = share + '%'; await pause(700) }
+$('keep').onclick = async () => {
+  const allowed = [...$('list').querySelectorAll('input:checked')].map((i) => i.value)
+  go(3); await progress(25, 'saving')
+  const saved = await fetch('/api/ui/subscriptions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ allowed }) }).then((r) => r.ok, () => false)
+  if (!saved) { go(2); $('note').textContent = tr('retry'); return }
+  await progress(60, 'tools'); await fetch('/api/ui/ffmpeg').catch(() => {})
+  await progress(100, 'opening')
+  enter()
 }
-$('enter').onclick = () => (location.href = '/')
+const enter = () => (location.href = '/')
 
-// Première fois : le logo, puis la bienvenue. Depuis les réglages : directement la liste des IA.
+render()
+// Première fois : le logo se construit, puis la bienvenue. Depuis les réglages : directement la liste des IA.
 load().catch(() => {}).then(() => {
-  if (data.allowed) { start -= 10000; go(2) } else setTimeout(() => go(1), calm ? 0 : 3900)
+  if (data.allowed) { start -= 10000; go(2) } else setTimeout(() => go(1), calm ? 0 : 4100)
 })
 </script>

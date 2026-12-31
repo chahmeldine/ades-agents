@@ -125,3 +125,6 @@ Retours de la personne : pas de logo au démarrage, écran des abonnements peu c
 
 ## Accueil animé et interactif (31 déc. 2026)
 La page unique « Avec quelle IA ? » était jugée trop serrée et sans vie. L'accueil a quatre étapes : logo animé (des points se rassemblent, puis le logo prend son volume), détection réelle (abonnements et modèles Ollama), ajout d'une clé API ou d'un modèle local (`POST /api/ui/onboard` : la clé est contrôlée, rangée au Vault, et un modèle doit répondre), puis récapitulatif. Sans abonnement, le modèle ajouté sert les niveaux ONE à FOURTH ; avec un abonnement, rien ne change (pas de passage à un modèle payant sans choix). Pour essayer l'écran sans compiler : un aperçu à données d'exemple est généré à partir de `welcome.html`.
+
+## Accueil, deuxième retour (31 déc. 2026)
+Animation fidèle au logo (trois cubes transparents au contour violet, les cinq traits exacts, puis les cubes deviennent les hexagones) ; le logo voyage jusqu’en haut. Une seule page pour les IA (abonnements, modèles locaux, clés API), puis une barre de progression. Sélecteur FR/EN sur l’accueil (`ades-lang` dans le navigateur, textes dans `TEXT` de `welcome.html`). Reste à traduire : l’application elle-même, encore en français seulement.
