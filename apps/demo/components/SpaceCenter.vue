@@ -14,6 +14,7 @@ const DesignCanvas = defineAsyncComponent(() => import("./editors/DesignCanvas.v
 const AudioEditor = defineAsyncComponent(() => import("./editors/AudioEditor.vue"));
 const ModelView = defineAsyncComponent(() => import("./editors/ModelView.vue"));
 const PdfView = defineAsyncComponent(() => import("./editors/PdfView.vue"));
+const FlowEditor = defineAsyncComponent(() => import("./editors/FlowEditor.vue"));
 const VideoView = defineAsyncComponent(() => import("./editors/VideoView.vue"));
 const ImageEditor = defineAsyncComponent(() => import("./editors/ImageEditor.vue"));
 const SlidesView = defineAsyncComponent(() => import("./editors/SlidesView.vue"));
@@ -28,6 +29,7 @@ const BINARY = ["zip", "gz", "tgz", "tar", "7z", "rar", "ppt", "doc", "xls", "od
 const kindOf = (p: string) => {
   const x = extOf(p);
   if (isCanvas(p)) return "canvas";
+  if (p.endsWith(".flow.json")) return "flow";
   if (BINARY.includes(x)) return "binary";
   if (PICTURES.includes(x) && !(x === "svg" && coding.value)) return "image";
   if (x === "pdf") return "pdf";
@@ -63,7 +65,7 @@ async function load() {
     }
     if (k === "binary") return;
     let text = "", sheets: any[] | undefined;
-    if (k === "code" || k === "doc" || k === "canvas") text = await (await fetch(ws.raw(path) + `&t=${Date.now()}`)).text();
+    if (k === "code" || k === "doc" || k === "canvas" || k === "flow") text = await (await fetch(ws.raw(path) + `&t=${Date.now()}`)).text();
     if (k === "table") sheets = (await $fetch<any>("/api/ui/table", { query: ws.query({ path }) })).sheets;
     if (k === "docx") text = (await $fetch<any>("/api/ui/html", { query: ws.query({ path }) })).html;
     if (path === ws.open) loaded.value = { path, text, sheets, key: ++serial };
@@ -132,6 +134,8 @@ const NEW = computed(() => knowledge.value
   ? [["+ Brouillon", newDraft]] as const
   : ws.type === "Custom"
   ? [["+ Page web", () => create("index.html", { content: "<!doctype html>\n<html lang=\"fr\">\n<body>\n  <h1>Bonjour</h1>\n</body>\n</html>\n" })]] as const
+  : ws.type === "Image" || ws.type === "Movie"
+  ? [["+ Workflow", () => create("workflow.flow.json", { content: '{"nodes":[{"id":"texte-1","type":"texte","x":40,"y":40,"text":""},{"id":"image-1","type":"image","x":340,"y":40,"size":"1024x1024"}],"links":[["texte-1","image-1"]]}' })]] as const
   // Un Space de médias reçoit des fichiers : on n'y crée pas de document de bureau.
   : ["3D", "Movie", "Audio"].includes(ws.type) ? [] as const
   : [["+ Document Word", () => create("document.docx", { html: "<h1>Nouveau document</h1><p></p>" }, "docx")], ["+ Tableur Excel", () => create("tableau.xlsx", { sheets: [{ name: "Feuille 1", rows: [] }] }, "table")]] as const);
@@ -172,9 +176,9 @@ const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = 
       <button v-if="draftOpen" type="button" class="act main" :disabled="posting" @click="post('send')">Envoyer</button>
     </div>
         <div v-if="!ws.open" class="empty">
-          <template v-if="graphic"><p>Ouverture du plan de travail…</p></template>
+          <template v-if="graphic && isDesign(ws.type)"><p>Ouverture du plan de travail…</p></template>
           <template v-else>
-            <p>{{ ws.entries.some((e: any) => e.path !== 'SPACE.md') ? "Choisis un fichier à gauche." : coding ? "Importe le dossier de ton projet, ou crée un fichier." : "Importe tes documents (PDF, Word, Excel, CSV), ou crée-en un." }}</p>
+            <p>{{ ws.entries.some((e: any) => e.path !== 'SPACE.md') ? "Choisis un fichier à gauche." : coding ? "Importe le dossier de ton projet, ou crée un fichier." : ws.type === "Image" || ws.type === "Movie" ? "Importe une image ou une vidéo, ou crée un workflow." : "Importe tes documents (PDF, Word, Excel, CSV), ou crée-en un." }}</p>
             <div class="row">
               <button v-for="[label, make] in NEW" :key="label" type="button" class="act" @click="make">{{ label }}</button>
               <button type="button" class="act main" @click="importFiles">Importer des fichiers</button>
@@ -191,7 +195,8 @@ const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = 
         <ModelView v-else-if="kind === 'model'" :key="ws.open" :ws="ws" :path="ws.open" />
         <div v-else-if="kind === 'binary'" class="empty"><p>Ce type de fichier ne s'ouvre pas encore ici.</p><a class="act main" :href="ws.raw(ws.open)" :download="ws.open.split('/').pop()">Télécharger</a></div>
         <template v-else-if="loaded">
-          <DesignCanvas v-if="kind === 'canvas'" :key="loaded.key" :text="loaded.text" :name="loaded.path" :ws="ws" @change="change" />
+          <FlowEditor v-if="kind === 'flow'" :key="'f' + loaded.key" :text="loaded.text" :path="loaded.path" :ws="ws" :flush="flush" @change="change" />
+          <DesignCanvas v-else-if="kind === 'canvas'" :key="loaded.key" :text="loaded.text" :name="loaded.path" :ws="ws" @change="change" />
           <DocEditor v-else-if="kind === 'doc'" :key="'d' + loaded.key" :text="loaded.text" :wiki="knowledge" @change="change" @link="followLink" />
           <DocEditor v-else-if="kind === 'docx'" :key="'w' + loaded.key" :text="loaded.text" html @change="changeDocx" />
           <TableEditor v-else-if="kind === 'table'" :key="'t' + loaded.key" :sheets="loaded.sheets!" :csv="loaded.path.endsWith('.csv')" @change="changeTable" />

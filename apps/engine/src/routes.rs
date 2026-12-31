@@ -668,6 +668,11 @@ async fn device_wait(State(app): State<Shared>, Payload(d): Payload<WaitIn>) -> 
     Ok(res)
 }
 
+async fn post_flow(State(app): State<Shared>, Payload(d): Payload<MailIn>) -> Result<Json<Value>> {
+    bounded(&d.path, 500)?;
+    Ok(Json(work(move || app.run_flow(&d.project, &d.space, &d.path)).await?))
+}
+
 #[derive(Deserialize)]
 struct CutIn {
     project: String,
@@ -1636,6 +1641,7 @@ pub fn routes() -> Router<Shared> {
         .route("/appareil", get(device_page))
         .route("/api/appareil/join", post(device_join))
         .route("/api/appareil/wait", post(device_wait))
+        .route("/api/ui/flow/run", post(post_flow))
         .route("/api/ui/media/cut", post(post_cut))
         .route("/api/ui/mail/sync", post(post_mail_sync))
         .route("/api/ui/mail/send", post(post_mail_send))

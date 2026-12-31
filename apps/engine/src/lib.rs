@@ -11,6 +11,7 @@ mod contract;
 mod db;
 mod error;
 mod files;
+mod flow;
 mod git;
 mod history;
 mod ingest;

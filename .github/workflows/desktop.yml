@@ -19,6 +19,8 @@ jobs:
           - { os: macos-latest, bundles: 'app,dmg' }
           - { os: macos-15-intel, bundles: 'app,dmg' }
     runs-on: ${{ matrix.os }}
+    # La compilation optimisée est lente sur les Mac Intel.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,6 +49,8 @@ jobs:
   # Une version en brouillon, visible des seuls membres du dépôt : un humain la publie.
   release:
     needs: build
+    # Un système qui échoue ne retient pas les autres.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-22.04
     permissions:
       contents: write
