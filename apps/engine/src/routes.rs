@@ -766,7 +766,7 @@ struct AddIn {
 }
 
 async fn post_add(State(app): State<Shared>, Payload(d): Payload<AddIn>) -> Result<Json<Value>> {
-    if d.models.is_empty() || d.models.len() > 100 || !["api", "openrouter", "huggingface"].contains(&d.method.as_str()) {
+    if d.models.is_empty() || d.models.len() > 100 || !["api", "abonnement", "openrouter", "huggingface", "local"].contains(&d.method.as_str()) {
         return Err(refused("Requête invalide"));
     }
     d.models.iter().try_for_each(sheet)?;

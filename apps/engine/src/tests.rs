@@ -424,3 +424,27 @@ fn les_skills_du_compte_se_voient_dans_l_explorateur() {
     files.save(&folder, "perso-demo.md", b"---\nname: demo\n---\n").unwrap();
     assert_eq!(crate::files::listing(&folder).unwrap().len(), 1);
 }
+
+#[cfg(unix)]
+#[test]
+fn un_modele_qui_ne_repond_pas_n_est_pas_enregistre() {
+    use std::os::unix::fs::PermissionsExt;
+    let d = temp("modele-teste");
+    let bin = d.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    // Connecté dans les deux cas ; la question d'essai échoue tant que le fichier « ok » n'existe pas.
+    let ok = d.join("ok");
+    fs::write(bin.join("claude"), format!("#!/bin/sh\n[ \"$1\" = auth ] && exit 0\ncat > /dev/null\n[ -f '{}' ] || exit 1\necho '{{\"result\":\"OK\"}}'\n", ok.display())).unwrap();
+    fs::set_permissions(bin.join("claude"), fs::Permissions::from_mode(0o755)).unwrap();
+    fs::write(d.join("subscriptions.json"), r#"{"allowed":["claude"]}"#).unwrap();
+    let path = std::env::join_paths([bin, "/bin".into(), "/usr/bin".into()]).unwrap();
+    let app = App::new(d.clone(), d.join("workspace"), path).unwrap();
+    let model = serde_json::json!({ "id": "anthropic/claude-essai", "name": "Essai", "publisher": "anthropic", "open": false, "kind": "conversation" });
+    let saved = |app: &App| app.db.one("select method from models where id=?", ["anthropic/claude-essai"]).unwrap().is_some();
+    assert!(app.add_family(std::slice::from_ref(&model), "abonnement").is_err());
+    assert!(!saved(&app));
+    fs::write(&ok, "").unwrap();
+    let message = app.add_family(std::slice::from_ref(&model), "abonnement").unwrap();
+    assert!(message.contains("répondu"), "{message}");
+    assert!(saved(&app));
+}

@@ -402,8 +402,16 @@ impl App {
                 }
             }
         }
+        // Testé avant d'être enregistré : le modèle doit réellement répondre.
+        // Une image, une voix ou un embedding ne répondent pas à une question écrite.
+        let tested = matches!(s(m, "kind"), "" | "conversation" | "decision");
+        if tested {
+            let choice = json!({ "id": s(m, "id"), "name": s(m, "name"), "publisher": s(m, "publisher"), "hf": s(m, "hf"), "method": method });
+            llm::ask_for(self, &choice)?("Réponds seulement : OK", &[]).map_err(|e| refused(format!("{} n'a pas répondu, rien n'est enregistré. {e}", s(m, "name"))))?;
+        }
         self.db.run("insert or replace into models values(?,?,?)", params![s(m, "id"), method, now()])?;
-        Ok(format!("{} activé.{note}", s(m, "name")))
+        let test = if tested { "Il a répondu au test." } else { "Ce type de modèle n'est pas testé." };
+        Ok(format!("{} activé. {test}{note}", s(m, "name")))
     }
 
     pub fn deactivate(&self, id: &str) -> Result<()> {
@@ -439,12 +447,12 @@ impl App {
 
     /// La connexion est contrôlée une fois, puis chaque version est enregistrée.
     pub fn add_family(&self, models: &[Value], method: &str) -> Result<String> {
-        self.activate(&models[0], method)?;
+        let first = self.activate(&models[0], method)?;
         for m in models {
             self.db.run("insert or replace into models values(?,?,?)", params![s(m, "id"), method, now()])?;
         }
         let n = models.len();
-        Ok(format!("{n} version{} à Mes modèles.", if n > 1 { "s ajoutées" } else { " ajoutée" }))
+        Ok(format!("{first} {n} version{} à Mes modèles.", if n > 1 { "s ajoutées" } else { " ajoutée" }))
     }
 
     pub fn analyse(&self, url: &str) -> Result<Value> {

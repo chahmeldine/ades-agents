@@ -34,7 +34,7 @@ async function add() {
       </template>
       <p v-if="message" class="ok">{{ message }}</p>
       <p v-if="error" class="sub">⚠ {{ error }}</p>
-      <div class="foot"><button class="ghost" @click="emit('close')">Fermer</button><button class="main" :disabled="!method || busy" @click="add">{{ busy ? "Vérification…" : "Ajouter" }}</button></div>
+      <div class="foot"><button class="ghost" @click="emit('close')">Fermer</button><button class="main" :disabled="!method || busy" @click="add">{{ busy ? "Test du modèle…" : "Tester et ajouter" }}</button></div>
     </div>
   </div>
 </template>
