@@ -106,7 +106,7 @@ textarea,input[type=text]{font-weight:500}
 
 <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
 <div style="flex: 1; min-height: 0; display: flex">
-<div aria-label="Conversations avec ONE" style="flex: 0 0 220px; min-height: 0; overflow-y: auto; padding: 20px 14px; display: flex; flex-direction: column; gap: 2px">
+<div aria-label="Conversations avec ONE" class="panneau" style="background: #231C4A; flex: 0 0 240px; min-height: 0; overflow-y: auto; padding: 20px 14px; display: flex; flex-direction: column; gap: 2px">
 <button type="button" class="side" onClick="{{ newTalk }}" style="padding: 8px 10px; border: 0; background: transparent; color: #A79EFA; font-size: 14px; text-align: left; cursor: pointer">+ Nouvelle conversation</button>
 <sc-for list="{{ talkRows }}" as="t" hint-placeholder-count="3"><button type="button" class="side" onClick="{{ t.pick }}" style="padding: 8px 10px; border: 0; background: transparent; color: {{ t.fg }}; font-size: 14px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer">{{ t.title }}</button></sc-for>
 </div>
@@ -237,7 +237,7 @@ textarea,input[type=text]{font-weight:500}
 </div>
 </sc-if>
 <div style="flex: 1; min-height: 0; display: flex; border-top: 0">
-<div style="flex: 0 0 270px; width: 270px; box-sizing: border-box; overflow-y: auto; padding: 14px 12px; border-right: 0; display: flex; flex-direction: column; gap: 2px">
+<div class="panneau" style="background: #231C4A; flex: 0 0 270px; width: 270px; box-sizing: border-box; overflow-y: auto; padding: 14px 12px; border-right: 0; display: flex; flex-direction: column; gap: 2px">
 <div style="padding: 4px 10px 8px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #9A97B5">Chapitres</div>
 <sc-for list="{{ chapters }}" as="c" hint-placeholder-count="6"><button type="button" class="side" onClick="{{ c.pick }}" style="width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; border: 0; border-radius: 10px; background: {{ c.bg }}; color: {{ c.fg }}; text-align: left; cursor: pointer"><span style="font-size: 14.5px; font-weight: 600">{{ c.title }}</span><span style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #A9A6C6"><span>{{ c.src }}</span><span style="padding: 1px 8px; border-radius: 999px; background: {{ c.vbg }}; color: {{ c.vfg }}">{{ c.vis }}</span></span></button></sc-for>
 </div>
@@ -2139,7 +2139,7 @@ class Component extends DCLogic {
       isOverview: s.page === 'overview',
       waiting: HIST.filter((h) => h[5] !== 'done' && P[h[0]]).slice(0, 8).map((h) => ({ state: h[5] === 'wait' ? 'À valider' : 'Bloqué', title: h[2], project: P[h[0]].name, go: go({ page: 'project', project: h[0], sub: 'overview' }) })),
       nothingWaiting: !HIST.some((h) => h[5] !== 'done' && P[h[0]]),
-      talkRows: (s.talks || []).map((t) => ({ title: t.title, fg: dr && dr.id === t.id ? '#FFFFFF' : '#8C89A8', pick: () => this.setState({ draft: { id: t.id, msgs: t.msgs.slice(), items: [] }, page: 'newproject', genOpen: false }) })),
+      talkRows: (s.talks || []).map((t) => ({ title: t.title, fg: dr && dr.id === t.id ? '#FFFFFF' : '#C7C4DE', pick: () => this.setState({ draft: { id: t.id, msgs: t.msgs.slice(), items: [] }, page: 'newproject', genOpen: false }) })),
       newTalk: () => this.setState({ draft: null, genOpen: false }),
       projectCards: projectCards, draftOn: draftOn, draftTitle: draftTitle, draftInfo: drUser.length + (drUser.length > 1 ? ' messages' : ' message') + ' · ' + drItems.length + (drItems.length > 1 ? ' fichiers' : ' fichier'), draftDelete: draftDelete, draftResume: draftResume,
       npEmpty: !draftOn, npHas: draftOn, npMsgs: drMsgs, npItems: npItems, npItemsOn: npItems.length > 0, npSend: npSend, npFile: npFile, npCanGen: npCanGen, genOpen: !!s.genOpen, npGenClosed: !s.genOpen, npGenOpen: () => this.setState({ genOpen: true }), npGenCancel: () => this.setState({ genOpen: false }), npGen: npGen, npGuess: guessName, npSpaces: 'Coding, Graphic, Write et Marketing', npFilesNote: drItems.length ? ', et range ' + drItems.length + (drItems.length > 1 ? ' fichiers joints' : ' fichier joint') + ' dans le projet' : '', proj: { name: proj.name, blurb: proj.blurb }, agents: agents, spaceCards: spaceCards,
