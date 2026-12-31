@@ -132,3 +132,5 @@ Animation fidèle au logo (trois cubes transparents au contour violet, les cinq 
 Animation retenue (version C) : cubes, puis cinq traits en même temps (trois depuis le centre, deux sur les côtés), puis les traits s’épaississent jusqu’au logo exact. Les versions A et B restent dans l’historique Git.
 
 Accueil, étape 2 : les trois abonnements, une carte « Autre modèle » (clé API par liste déroulante, ou modèle sur l’ordinateur avec téléchargement par Ollama, POST/GET /api/ui/pull), « Continuer » fixé en bas.
+
+Essais rapides : `tester.cmd` (Windows) lance le moteur depuis les sources et ouvre le navigateur ; l’installateur n’est compilé qu’après validation.

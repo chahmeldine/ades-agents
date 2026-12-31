@@ -147,6 +147,8 @@ Video titles, composed visuals and PDF creation also need Chrome, Edge or Chromi
 
 ## Developing
 
+On Windows, `tester.cmd` (double-click) updates the clone, builds without any installer and opens ADÈS in your browser. It needs Git, Node.js and Rust.
+
 Python 3.12 and Node 24, without Docker: [how to](Architecture/installer-chez-soi.md#developing-without-docker). Engine tests: `pytest` in `apps/api`.
 
 ## Quality
