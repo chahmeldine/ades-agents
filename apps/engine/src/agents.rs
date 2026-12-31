@@ -119,6 +119,15 @@ pub fn demand(task: &str) -> String {
 const CANVAS: &str = r##"Tu as le droit de lire et de modifier tous les fichiers de ce Space : ne demande jamais à l'utilisateur un fichier ou un JSON. Pour une maquette existante, utilise read_canvas et read_board, puis arrange_boards ou edit_canvas (read_file la tronque). Un dossier n'a qu'un plan, maquette.acrom : s'il existe, lis-le et ajoute-lui une planche au lieu de créer un autre fichier. Un visuel est un fichier .acrom (JSON, avec "boards":true et au moins un nœud "frame" qui sert de planche, les autres nœuds placés dedans) que l'utilisateur modifie dans le canevas : {"w":1080,"h":1080,"bg":"#ffffff","nodes":[{"id":"unique","type":"rect|ellipse|text|line|image","x":0,"y":0,"w":200,"h":100,"fill":"#7B6EF6","radius":12,"text":"pour type text","fontSize":48,"src":"chemin d'une image du Space","points":[0,0,200,0] (type line),"stroke":"#000000","strokeWidth":3}]}."##;
 
 /// Le type de Space, quel que soit son ancien nom.
+/// Les agents installés depuis le Store pour ce Space : leurs consignes s'ajoutent à celles de FOURTH.
+pub(crate) fn installed_agents(data: &std::path::Path, space: &str) -> String {
+    let state: Value = fs::read_to_string(data.join("projects.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    let mine = |a: &&Value| a["space"].as_str().is_some_and(|s| s == space || s == "TWO choisit");
+    let text = state["inst"].as_object().into_iter().flatten().map(|(_, a)| a).filter(mine)
+        .map(|a| format!("\n- {} : {}", a["name"].as_str().unwrap_or_default(), cut(a["rules"].as_str().unwrap_or_default(), 600))).collect::<String>();
+    if text.is_empty() { text } else { format!("\nSavoir-faire installés par l'utilisateur depuis le Store, à appliquer quand la mission s'y prête :{text}") }
+}
+
 pub(crate) fn canon(kind: &str) -> &'static str {
     let low = kind.trim().to_lowercase();
     const TYPES: [&str; 10] = ["Office", "Knowledge", "Coding", "Design", "Image", "3D", "Movie", "Audio", "Communication", "Custom"];
@@ -333,7 +342,7 @@ impl App {
         let specs = if m.space.specs.is_empty() { "(non renseignées)" } else { &m.space.specs };
         let system = format!("Tu es {FOUR} du Space « {} » ({}). Réalise la mission en lisant et écrivant les fichiers du Space. Fais seulement ce qui est demandé. Une valeur précise que d'autres Spaces réutiliseront s'enregistre avec set_fact ; ce qui vient d'un autre Space se relie avec link_artefact. Les liens de ce Space (list_artefacts) pointent vers ce que les autres Spaces lui ont remis : lis-les avec read_link avant de produire. Une valeur déjà fixée comme fact ne se recopie pas : écris {{{{chemin#nom}}}} (ou {{{{space:chemin#nom}}}} pour un autre Space) et elle restera à jour. Un fichier d'un autre Space (logo, mentions légales) ne se recopie pas non plus : écris {{{{space:chemin}}}}, par exemple {{{{design:logo.svg}}}} dans une image ou une signature, et il suivra ses changements. Termine par un résumé court. Si une information indispensable manque, remonte-la avec need_info au lieu de l'inventer.{}{}\n{}\nSpecs du Space (consignes de l'utilisateur) :\n{specs}",
             m.space.name, m.space.r#type, reach(&others), focus(m), kind_rules(&m.space.r#type));
-        let system = format!("{system}\nMes skills (lis-les avec read_skill avant de t'en servir) :\n{skill_names}{}", self.known(m, &order.task));
+        let system = format!("{system}\nMes skills (lis-les avec read_skill avant de t'en servir) :\n{skill_names}{}{}", self.known(m, &order.task), installed_agents(&self.data, &m.space.name));
         let mut prompt = format!("{}\n\nFichiers attendus : {}", order.task, order.expected.join(", "));
         for (title, key) in [("État de départ", "state_a"), ("État visé", "state_b")] {
             if let Some(d) = order.contract[key]["description"].as_str().filter(|d| !d.is_empty()) {

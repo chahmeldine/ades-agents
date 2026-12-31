@@ -537,3 +537,13 @@ fn les_morceaux_demandes_par_un_lecteur() {
     assert_eq!(byte_range("bytes=10-", 10), None);
     assert_eq!(byte_range("lignes=1-2", 10), None);
 }
+
+/// Un agent installé depuis le Store change vraiment ce que reçoit FOURTH, dans son Space seulement.
+#[test]
+fn un_agent_installe_donne_ses_consignes() {
+    let d = temp("agent-installe");
+    fs::create_dir_all(&d).unwrap();
+    fs::write(d.join("projects.json"), r#"{"inst":{"a-seo":{"space":"Voix","name":"Analyste SEO","rules":"Cherche les mots-clés."},"m-haiku":"ok"}}"#).unwrap();
+    assert!(crate::agents::installed_agents(&d, "Voix").contains("Analyste SEO : Cherche les mots-clés."));
+    assert_eq!(crate::agents::installed_agents(&d, "Site"), "");
+}

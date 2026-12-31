@@ -19,9 +19,12 @@ const coding = computed(() => props.mode === "ide"), graphic = computed(() => pr
 const knowledge = computed(() => ws.type === "Knowledge");
 
 const PICTURES = ["png", "jpg", "jpeg", "gif", "webp", "svg"];
+// Ces fichiers ne sont pas du texte : on les propose au téléchargement au lieu d'afficher des caractères illisibles.
+const BINARY = ["zip", "gz", "tgz", "tar", "7z", "rar", "pptx", "ppt", "doc", "xls", "odt", "ods", "exe", "dll", "so", "bin", "dmg", "apk", "msi", "iso", "sqlite", "db", "woff", "woff2", "ttf", "otf", "psd", "ai", "blend", "fbx", "mkv", "avi", "heic", "tiff", "parquet"];
 const kindOf = (p: string) => {
   const x = extOf(p);
   if (isCanvas(p)) return "canvas";
+  if (BINARY.includes(x)) return "binary";
   if (PICTURES.includes(x) && !(x === "svg" && coding.value)) return "image";
   if (x === "pdf") return "pdf";
   if (["mp3", "wav", "ogg", "m4a", "flac", "aac"].includes(x)) return "audio";
@@ -53,6 +56,7 @@ async function load() {
       if (r?.path && r.path !== path) { ws.tabs = ws.tabs.filter((t: string) => t !== path); return ws.openFile(r.path); }
       known = entry.value?.at ?? 0;
     }
+    if (k === "binary") return;
     let text = "", sheets: any[] | undefined;
     if (k === "code" || k === "doc" || k === "canvas") text = await (await fetch(ws.raw(path) + `&t=${Date.now()}`)).text();
     if (k === "table") sheets = (await $fetch<any>("/api/ui/table", { query: ws.query({ path }) })).sheets;
@@ -142,6 +146,7 @@ const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = 
         <AudioEditor v-else-if="kind === 'audio'" :key="ws.open" :ws="ws" :path="ws.open" />
         <div v-else-if="kind === 'video'" class="view"><video :key="ws.open" :src="ws.raw(ws.open)" controls></video></div>
         <ModelView v-else-if="kind === 'model'" :key="ws.open" :ws="ws" :path="ws.open" />
+        <div v-else-if="kind === 'binary'" class="empty"><p>Ce type de fichier ne s'ouvre pas encore ici.</p><a class="act main" :href="ws.raw(ws.open)" :download="ws.open.split('/').pop()">Télécharger</a></div>
         <template v-else-if="loaded">
           <DesignCanvas v-if="kind === 'canvas'" :key="loaded.key" :text="loaded.text" :name="loaded.path" :ws="ws" @change="change" />
           <DocEditor v-else-if="kind === 'doc'" :key="'d' + loaded.key" :text="loaded.text" :wiki="knowledge" @change="change" @link="followLink" />
