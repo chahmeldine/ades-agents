@@ -11,9 +11,11 @@ export function useLive(logic: any) {
   const toast = (t: string) => logic.setState({ toast: t });
   const ws = useWorkspace(logic, toast);
 
+  let vaultName = "le Vault";
   async function loadVault() {
     try {
       const v: any = await $fetch("/api/vault");
+      vaultName = v.name || vaultName;
       const rows = [...v.keys.map((name: string) => ({ name, level: "account", project: "" })),
         ...Object.entries<string[]>(v.projects || {}).flatMap(([project, keys]) => keys.map((name) => ({ name, level: "project", project })))];
       logic.setState({ vsec: rows.map((r, i) => ({ id: i + 1, ...r, space: "", crit: 0 })) });
@@ -33,7 +35,7 @@ export function useLive(logic: any) {
       for (const [key, value] of entries) await $fetch("/api/vault", { method: "POST", body: { key, value, project } });
       logic.setState({ vm: "" });
       await loadVault();
-      toast(`${entries.length > 1 ? `${entries.length} secrets enregistrés` : `${entries[0]![0]} enregistré`} dans Infisical.`);
+      toast(`${entries.length > 1 ? `${entries.length} secrets enregistrés` : `${entries[0]![0]} enregistré`} dans ${vaultName}.`);
     } catch (e: any) { toast(e.data?.message ?? "Nom attendu en majuscules, par exemple GITHUB_TOKEN"); }
   }
 
@@ -119,7 +121,7 @@ export function useLive(logic: any) {
       save(entries);
     };
     // On ne supprime ni ne modifie rien dans Infisical depuis la démo.
-    out.vaultRows = vals.vaultRows.map((r: any) => (r.isRow ? { ...r, remove: () => toast(`${r.name} : la suppression se fait dans Infisical.`), edit: () => toast("Premier niveau seulement pour l'instant : tout le compte.") } : r));
+    out.vaultRows = vals.vaultRows.map((r: any) => (r.isRow ? { ...r, remove: () => toast(`${r.name} : la suppression se fait dans ${vaultName}.`), edit: () => toast("Premier niveau seulement pour l'instant : tout le compte.") } : r));
 
     const tab = logic.state.storeTab || "agents";
     // « Ajouter ma compétence » et « Ajouter mon modèle » partent d'une adresse.
