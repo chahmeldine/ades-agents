@@ -666,7 +666,7 @@ fn l_accueil_choisit_un_modele_de_conversation() {
 #[tokio::test]
 async fn l_accueil_met_au_travail_un_modele_local() {
     let url = fake_http(|first, _| {
-        if first.contains("/api/tags") { br#"{"models":[{"name":"llama3.2:3b"}]}"#.to_vec() } else { br#"{"choices":[{"message":{"content":"OK"}}]}"#.to_vec() }
+        if first.contains("/api/tags") { br#"{"models":[{"name":"llama3.2:3b"}]}"#.to_vec() } else if first.contains("/api/pull") { b"{\"status\":\"success\"}\n".to_vec() } else { br#"{"choices":[{"message":{"content":"OK"}}]}"#.to_vec() }
     });
     std::env::set_var("ACROM_OLLAMA_URL", &url);
     let d = temp("accueil-local");
@@ -676,6 +676,20 @@ async fn l_accueil_met_au_travail_un_modele_local() {
     assert!(app.db.one("select choice from levels where level=?", ["one"]).unwrap().is_some());
     let answer = tokio::task::spawn_blocking(move || crate::llm::ask_level(&app, "one", None).unwrap()("Bonjour", &[]).unwrap().text).await.unwrap();
     assert_eq!(answer, "OK");
+    // Télécharger un modèle : refusé hors de l'interface et pour un nom douteux, suivi jusqu'au bout sinon.
+    let (status, _) = call(&d, "POST", "/api/ui/pull", "127.0.0.1", Some("http://127.0.0.1"), r#"{"name":"../x y"}"#).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (status, body) = call(&d, "POST", "/api/ui/pull", "127.0.0.1", Some("http://127.0.0.1"), r#"{"name":"qwen2.5:7b"}"#).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let mut state = String::new();
+    for _ in 0..50 {
+        state = call(&d, "GET", "/api/ui/pull", "127.0.0.1", None, "").await.1;
+        if state.contains("done") {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    assert!(state.contains("done"), "{state}");
     let (status, _) = call(&d, "POST", "/api/ui/onboard", "127.0.0.1", None, r#"{"local":"llama3.2:3b"}"#).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 }

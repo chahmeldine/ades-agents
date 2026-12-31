@@ -246,7 +246,8 @@ async fn get_subscriptions(State(app): State<Shared>) -> Response {
     let tools = subscriptions::detect(&app.path).await;
     let finder = app.clone();
     let (local, keys) = tokio::task::spawn_blocking(move || finder.detected()).await.unwrap_or_default();
-    Json(json!({ "tools": tools, "allowed": allowed, "local": local, "keys": keys })).into_response()
+    let ollama = local.is_some();
+    Json(json!({ "tools": tools, "allowed": allowed, "local": local.unwrap_or_default(), "ollama": ollama, "keys": keys })).into_response()
 }
 
 #[derive(serde::Deserialize)]

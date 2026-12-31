@@ -15,7 +15,8 @@
   #stage { position: relative; z-index: 1; min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 48px 24px; }
   canvas { width: min(230px, 56vw); aspect-ratio: 1; flex: 0 0 auto; transform-origin: 50% 50%; }
   body.small #stage { justify-content: flex-start; }
-  body.small canvas { width: 112px; }
+  body.small canvas { width: 84px; }
+  body.small h1 { font-size: 27px; margin-bottom: 8px; }
   body.flying section.on { animation-delay: .8s; }
   section { display: none; width: min(640px, 100%); text-align: center; }
   section.on { display: block; animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
@@ -24,7 +25,7 @@
   p.lead { color: #B3B0C9; font-size: 17px; margin: 0 auto 36px; max-width: 520px; }
   .cards { display: grid; gap: 16px; text-align: left; }
   .cards:empty { display: none; }
-  .card { display: flex; align-items: center; gap: 18px; min-height: 88px; padding: 20px 22px; border-radius: 20px; background: rgba(21,20,35,.86); border: 1px solid #252238; animation: rise .55s cubic-bezier(.2,.8,.2,1) both; transition: border-color .2s, transform .2s, background .2s; }
+  .card { display: flex; align-items: center; gap: 18px; min-height: 76px; padding: 14px 20px; border-radius: 20px; background: rgba(21,20,35,.86); border: 1px solid #252238; animation: rise .55s cubic-bezier(.2,.8,.2,1) both; transition: border-color .2s, transform .2s, background .2s; }
   label.card { cursor: pointer; } label.card:hover, button.card:hover { transform: translateY(-2px); border-color: #4a4180; }
   .card:has(input:checked) { border-color: #7B6EF6; background: #1c1836; }
   .mark { width: 48px; height: 48px; flex: 0 0 48px; display: grid; place-items: center; border-radius: 14px; background: #252238; color: #D9D5FF; font: 700 19px Syne, system-ui, sans-serif; }
@@ -44,13 +45,24 @@
   .chip[aria-pressed=true] { border-color: #7B6EF6; background: #1c1836; }
   .field { display: flex; gap: 10px; margin-bottom: 14px; }
   .field input { flex: 1; min-width: 0; padding: 14px 18px; border-radius: 14px; border: 1px solid #252238; background: #151423; color: #e8e6f5; font: inherit; }
-  .field button { padding: 0 24px; border-radius: 14px; background: #7B6EF6; color: #0B0A12; font-weight: 700; }
+  .field button { min-height: 50px; padding: 0 22px; border-radius: 14px; background: #7B6EF6; color: #0B0A12; font-weight: 700; }
   .field button:disabled { opacity: .5; }
   .note { min-height: 26px; margin: 18px 0; color: #D9D5FF; font-size: 14.5px; }
   .langs { position: fixed; z-index: 2; top: 18px; right: 20px; display: flex; padding: 3px; border-radius: 999px; background: #151423; border: 1px solid #252238; }
   .langs button { padding: 5px 13px; border-radius: 999px; font-size: 13.5px; color: #A9A6C6; }
   .langs button[aria-pressed=true] { background: #252238; color: #e8e6f5; }
   h2 { margin: 40px 0 16px; font: 600 14px system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #9b98ad; text-align: left; }
+  #foot { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; padding: 26px 16px 22px; text-align: center; background: linear-gradient(transparent, #0B0A12 55%); }
+  #foot .main { margin: 0; }
+  body.small #stage { padding-bottom: 130px; }
+  #more { margin-top: 16px; } #more #chevron { color: #9b98ad; transition: transform .2s; } #more[aria-expanded=true] #chevron { transform: rotate(180deg); }
+  #panel { margin-top: 12px; padding: 20px; border-radius: 20px; background: rgba(21,20,35,.86); border: 1px solid #252238; text-align: left; animation: rise .4s cubic-bezier(.2,.8,.2,1) both; }
+  .tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 18px; border-radius: 14px; background: #100F1A; }
+  .tabs button { flex: 1; padding: 9px; border-radius: 10px; color: #A9A6C6; font-size: 15px; } .tabs button[aria-selected=true] { background: #252238; color: #e8e6f5; }
+  .done { list-style: none; margin: 0; padding: 0; } .done li { padding: 10px 14px; margin-bottom: 10px; border-radius: 12px; background: #1c1836; color: #D9D5FF; font-size: 14.5px; }
+  select { padding: 14px; border-radius: 14px; border: 1px solid #252238; background: #100F1A; color: #e8e6f5; font: inherit; min-width: 0; }
+  #model { flex: 1; } #panel p { color: #9b98ad; font-size: 14px; margin: 6px 0; }
+  @media (max-width: 560px) { .field { flex-wrap: wrap; } .field select, .field input { flex: 1 1 100%; } .field button { flex: 1; padding: 13px; } }
   .bar { height: 8px; width: min(380px, 100%); margin: 0 auto; border-radius: 8px; background: #252238; overflow: hidden; }
   .bar i { display: block; height: 100%; width: 0; background: #7B6EF6; border-radius: 8px; transition: width .5s ease; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -70,19 +82,25 @@
     <p class="lead" id="foundLead"></p>
     <div class="scan" id="scan"></div>
     <div id="choices" hidden>
-      <h2 data-t="subs"></h2>
       <div class="cards" id="list"></div>
-      <button class="quiet" id="again" data-t="again"></button>
-      <h2 data-t="localTitle"></h2>
-      <div class="cards" id="local"></div>
-      <h2 data-t="keyTitle"></h2>
-      <div class="chips" id="providers"></div>
-      <div id="keyForm" hidden>
-        <div class="field"><input id="key" type="password" autocomplete="off"><button id="connect" data-t="connect"></button></div>
-        <a id="where" data-t="where"></a>
+      <button type="button" class="card" id="more" aria-expanded="false" aria-controls="panel"><span class="mark">+</span><span class="name"><b data-t="other"></b><small data-t="otherHint"></small></span><span id="chevron">▾</span></button>
+      <div id="panel" hidden>
+        <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="api" data-t="tabApi"></button><button type="button" role="tab" data-tab="local" data-t="tabLocal"></button></div>
+        <ul class="done" id="done"></ul>
+        <div id="apiPane">
+          <div class="field"><select id="provider"></select><input id="key" type="password" autocomplete="off"><button id="connect" data-t="connect"></button></div>
+          <a id="where" data-t="where"></a>
+        </div>
+        <div id="localPane">
+          <div class="field" id="pickRow"><select id="model"></select><button id="use" data-t="use"></button></div>
+          <div class="field" id="pullRow"><input id="pullName" autocomplete="off"><button id="pull" data-t="download"></button></div>
+          <div class="bar" id="pullBar" hidden><i id="pullProgress"></i></div>
+          <p id="ollamaHint"></p>
+          <a id="ollamaLink" href="https://ollama.com/library" target="_blank" rel="noopener"></a>
+        </div>
+        <p class="note" id="note" role="status"></p>
       </div>
-      <p class="note" id="note" role="status"></p>
-      <button class="main" id="keep" data-t="next"></button>
+      <button class="quiet" id="again" data-t="again"></button>
     </div>
   </section>
 
@@ -92,6 +110,7 @@
     <div class="bar"><i id="progress"></i></div>
   </section>
 </div>
+<div id="foot" hidden><button class="main" id="keep" data-t="next"></button></div>
 <script>
 const $ = (id) => document.getElementById(id)
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n }
@@ -209,6 +228,7 @@ const TEXT = {
   fr: { hello: 'Bienvenue sur ADÈS', intro: "Ici, des agents travaillent pour toi. Pour ça, il leur faut au moins un modèle d'IA : connectons-en un.", start: 'Commencer',
     searching: 'Je cherche les IA sur ton ordinateur…', searchingLead: 'Abonnements installés et modèles locaux.', found1: "J'ai trouvé 1 IA prête", found: "J'ai trouvé {n} IA prêtes", none: "Je n'ai trouvé aucune IA prête",
     foundLead: 'Active, installe ou ajoute ce que tes agents ont le droit d’utiliser.', noneLead: 'Installe un outil ou ajoute une clé API. Sans IA, tes agents ne pourront pas répondre.',
+    other: 'Autre modèle', otherHint: 'Avec une clé API, ou installé sur ton ordinateur', tabApi: 'Clé API', tabLocal: 'Sur mon ordinateur', download: 'Télécharger', pick: 'Choisis un fournisseur', pullName: 'Nom du modèle, ex. llama3.2', library: 'Voir les modèles disponibles ↗', noOllama: 'Pour installer un modèle sur ton ordinateur, installe d’abord Ollama, puis vérifie à nouveau.', noModel: 'Aucun modèle installé pour l’instant : télécharges-en un.', downloading: 'Téléchargement de {name}… {percent} %',
     subs: 'Abonnements', again: 'Vérifier à nouveau', localTitle: 'Modèles sur ton ordinateur', keyTitle: 'Clés API', connect: 'Connecter', where: 'Où trouver cette clé ↗', next: 'Continuer',
     connected: 'Connecté', not_connected: 'Installé. Connecte-toi dans cet outil.', not_installed: 'Pas installé sur cet ordinateur', unknown: 'Installé, connexion non vérifiable', install: 'Installer ↗',
     onDevice: 'Sur ton ordinateur, gratuit et privé', use: 'Utiliser', used: '✓ Ajouté', ollama: 'Aucun pour l’instant', ollamaHint: 'Installe Ollama, télécharge un modèle, puis reviens ici.',
@@ -217,6 +237,7 @@ const TEXT = {
   en: { hello: 'Welcome to ADÈS', intro: 'Here, agents work for you. They need at least one AI model: let’s connect one.', start: 'Get started',
     searching: 'Looking for AI on your computer…', searchingLead: 'Installed subscriptions and local models.', found1: 'I found 1 AI ready to use', found: 'I found {n} AIs ready to use', none: 'I found no AI ready to use',
     foundLead: 'Turn on, install or add what your agents are allowed to use.', noneLead: 'Install a tool or add an API key. Without an AI, your agents cannot answer.',
+    other: 'Another model', otherHint: 'With an API key, or installed on your computer', tabApi: 'API key', tabLocal: 'On my computer', download: 'Download', pick: 'Choose a provider', pullName: 'Model name, e.g. llama3.2', library: 'See available models ↗', noOllama: 'To install a model on your computer, install Ollama first, then check again.', noModel: 'No model installed yet: download one.', downloading: 'Downloading {name}… {percent}%',
     subs: 'Subscriptions', again: 'Check again', localTitle: 'Models on your computer', keyTitle: 'API keys', connect: 'Connect', where: 'Where to find this key ↗', next: 'Continue',
     connected: 'Connected', not_connected: 'Installed. Sign in inside this tool.', not_installed: 'Not installed on this computer', unknown: 'Installed, sign-in cannot be checked', install: 'Install ↗',
     onDevice: 'On your computer, free and private', use: 'Use', used: '✓ Added', ollama: 'None yet', ollamaHint: 'Install Ollama, download a model, then come back here.',
@@ -229,7 +250,7 @@ if (!TEXT[lang]) lang = 'en'
 const tr = (key, vars = {}) => TEXT[lang][key].replace(/\{(\w+)\}/g, (_, v) => vars[v])
 
 // ---- les étapes
-let step = 0, searching = false, data = { tools: [], allowed: null, local: [], keys: [] }
+let step = 0, searching = false, tab = 'api', data = { tools: [], allowed: null, local: [], ollama: false, keys: [] }
 const added = new Set()
 // Le logo ne saute pas : il voyage jusqu'à sa nouvelle place.
 function travel(change) {
@@ -247,6 +268,7 @@ function go(n) {
     document.body.classList.toggle('small', n > 1)
     document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === 's' + n))
   })
+  $('foot').hidden = true
   if (n === 2) detect()
 }
 document.addEventListener('click', (e) => { const n = e.target.closest('[data-go]'); if (n) go(+n.dataset.go) })
@@ -255,9 +277,10 @@ const SITES = { claude: 'https://docs.claude.com/en/docs/claude-code/overview', 
 const load = () => fetch('/api/ui/subscriptions').then((r) => r.json()).then((d) => { data = { ...data, ...d } })
 
 async function detect() {
-  searching = true; $('scan').hidden = false; $('choices').hidden = true; render()
+  searching = true; $('scan').hidden = false; $('choices').hidden = true; $('foot').hidden = true; render()
   await Promise.all([load().catch(() => {}), new Promise((r) => setTimeout(r, calm ? 0 : 1600))])
-  searching = false; $('scan').hidden = true; $('choices').hidden = false; render()
+  if (step !== 2) return
+  searching = false; $('scan').hidden = true; $('choices').hidden = false; $('foot').hidden = false; render()
 }
 const card = (tag, mark, title, text, end) => el(tag, { className: 'card' }, el('span', { className: 'mark', textContent: mark }), el('span', { className: 'name' }, el('b', { textContent: title }), el('small', { textContent: text })), ...(end ? [end] : []))
 // Ce que la personne a coché reste coché, même quand la liste est redessinée.
@@ -275,20 +298,55 @@ function render() {
     box.setAttribute('aria-label', t.name); box.onchange = () => (ticked[t.id] = box.checked)
     return card('label', t.name[0], t.name, tr(t.state), box)
   }))
-  $('local').replaceChildren(...(data.local.length ? data.local.slice(0, 8).map((name) => {
-    const c = card('button', '⌂', name, tr('onDevice'), el('span', { textContent: tr(added.has(name) ? 'used' : 'use') }))
-    c.onclick = () => onboard({ local: name }, tr('testing', { name }), name)
-    return c
-  }) : [card('div', '⌂', tr('ollama'), tr('ollamaHint'), el('a', { href: 'https://ollama.com/download', target: '_blank', rel: 'noopener', textContent: tr('install') }))]))
-  $('providers').replaceChildren(...PROVIDERS.map((p) => {
-    const chip = el('button', { className: 'chip', textContent: (data.keys.includes(p[0]) ? '✓ ' : '') + p[1] })
-    chip.setAttribute('aria-pressed', provider === p)
-    chip.onclick = () => { provider = p; $('keyForm').hidden = false; $('where').href = p[2]; render(); $('key').focus() }
-    return chip
-  }))
-  if (provider) { $('key').placeholder = tr('paste', { name: provider[1].split(' ')[0] }); $('key').setAttribute('aria-label', $('key').placeholder) }
+  // Autre modèle : ce qui est déjà ajouté, puis une liste déroulante pour le suivant.
+  const names = Object.fromEntries(PROVIDERS.map((p) => [p[0], p[1]]))
+  $('done').replaceChildren(...[...new Set([...data.keys, ...added])].map((id) => el('li', { textContent: '✓ ' + (names[id] || id) })))
+  document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab))
+  $('apiPane').hidden = tab !== 'api'; $('localPane').hidden = tab !== 'local'
+  const left = PROVIDERS.filter((p) => !data.keys.includes(p[0]))
+  if (!left.includes(provider)) provider = null
+  $('provider').replaceChildren(el('option', { value: '', textContent: tr('pick') }), ...left.map((p) => el('option', { value: p[0], textContent: p[1], selected: p === provider })))
+  $('provider').setAttribute('aria-label', tr('pick'))
+  $('key').hidden = $('connect').hidden = $('where').hidden = !provider
+  if (provider) { $('where').href = provider[2]; $('key').placeholder = tr('paste', { name: provider[1].split(' ')[0] }); $('key').setAttribute('aria-label', $('key').placeholder) }
+  const free = data.local.filter((m) => !added.has(m))
+  $('model').replaceChildren(...free.map((m) => el('option', { value: m, textContent: m })))
+  $('pickRow').hidden = !free.length; $('pullRow').hidden = !data.ollama
+  $('pullName').placeholder = tr('pullName'); $('pullName').setAttribute('aria-label', tr('pullName'))
+  $('ollamaHint').textContent = !data.ollama ? tr('noOllama') : data.local.length ? '' : tr('noModel')
+  $('ollamaLink').href = data.ollama ? 'https://ollama.com/library' : 'https://ollama.com/download'
+  $('ollamaLink').textContent = tr(data.ollama ? 'library' : 'install')
 }
 $('again').onclick = detect
+$('more').onclick = () => {
+  const open = $('panel').hidden
+  $('panel').hidden = !open; $('more').setAttribute('aria-expanded', open)
+  if (open) $('panel').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' })
+}
+document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; $('note').textContent = ''; render() }))
+$('provider').onchange = () => { provider = PROVIDERS.find((p) => p[0] === $('provider').value) || null; $('key').value = ''; $('note').textContent = ''; render(); if (provider) $('key').focus() }
+$('use').onclick = async () => { const name = $('model').value; if (!name) return; $('use').disabled = true; await onboard({ local: name }, tr('testing', { name }), name); $('use').disabled = false }
+// Télécharger un modèle avec Ollama, suivre la progression, puis le mettre au travail.
+$('pull').onclick = async () => {
+  const name = $('pullName').value.trim()
+  if (!name) return
+  const r = await fetch('/api/ui/pull', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name }) })
+  if (!r.ok) { $('note').textContent = tr('failed', { message: (await r.json()).message }); return }
+  $('pull').disabled = true; $('pullBar').hidden = false
+  let state = { state: 'running', percent: 0 }
+  while (state.state === 'running') {
+    $('pullProgress').style.width = state.percent + '%'; $('note').textContent = tr('downloading', { name, percent: state.percent })
+    await new Promise((next) => setTimeout(next, 700))
+    state = await fetch('/api/ui/pull').then((s) => s.json(), () => state)
+  }
+  $('pull').disabled = false; $('pullBar').hidden = true
+  if (state.state !== 'done') { $('note').textContent = tr('failed', { message: state.message || tr('cannot') }); return }
+  await load().catch(() => {})
+  const found = data.local.find((m) => m === name || m === name + ':latest')
+  $('pullName').value = ''; render()
+  if (found) await onboard({ local: found }, tr('testing', { name: found }), found)
+}
+$('pullName').onkeydown = (e) => { if (e.key === 'Enter') $('pull').click() }
 // De retour après une installation : la liste se met à jour toute seule.
 addEventListener('focus', () => { if (step === 2 && !searching) load().then(render, () => {}) })
 document.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = () => { lang = b.dataset.lang; try { localStorage.setItem('ades-lang', lang) } catch { /* stockage refusé */ } $('note').textContent = ''; render() }))

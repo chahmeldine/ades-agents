@@ -125,6 +125,37 @@ pub(crate) fn candidates(provider: &str, ids: &[String]) -> Vec<String> {
     out
 }
 
+fn ollama_url() -> String {
+    std::env::var("ACROM_OLLAMA_URL").ok().filter(|u| !u.is_empty()).unwrap_or_else(|| "http://127.0.0.1:11434".into())
+}
+
+static PULL: LazyLock<std::sync::Mutex<Value>> = LazyLock::new(|| std::sync::Mutex::new(Value::Null));
+
+pub(crate) fn pull_state() -> Value {
+    PULL.lock().expect("état du téléchargement").clone()
+}
+
+/// Ollama répond ligne après ligne ; la dernière dit « success ».
+fn follow_pull(url: &str, name: &str) -> std::result::Result<(), String> {
+    use std::io::BufRead;
+    // Un modèle pèse plusieurs gigaoctets : pas de limite de durée.
+    let client = reqwest::blocking::Client::builder().timeout(None).build().map_err(|e| e.to_string())?;
+    let response = client.post(format!("{url}/api/pull")).json(&json!({ "model": name })).send().map_err(|e| e.to_string())?;
+    for line in std::io::BufReader::new(response).lines() {
+        let step: Value = serde_json::from_str(&line.map_err(|e| e.to_string())?).unwrap_or_default();
+        if let Some(error) = step["error"].as_str() {
+            return Err(error.chars().take(200).collect());
+        }
+        if step["status"] == "success" {
+            return Ok(());
+        }
+        if let (Some(done), Some(total @ 1..)) = (step["completed"].as_u64(), step["total"].as_u64()) {
+            PULL.lock().expect("état du téléchargement")["percent"] = json!(done * 100 / total);
+        }
+    }
+    Err("Le téléchargement s'est interrompu.".into())
+}
+
 fn openrouter_list(data: &Value) -> Vec<Value> {
     let price = |v: &Value| v.as_str().and_then(|s| s.parse::<f64>().ok()).or(v.as_f64()).filter(|p| *p >= 0.0).map(|p| p * 1e6);
     let mut all: Vec<&Value> = data["data"].as_array().into_iter().flatten().filter(|m| !s(m, "id").starts_with("openrouter/") && !s(m, "id").contains(":batch")).collect();
@@ -203,10 +234,10 @@ impl App {
     }
 
     /// Ce que l'écran d'accueil trouve déjà : les modèles d'Ollama et les fournisseurs dont la clé est au Vault.
-    pub(crate) fn detected(&self) -> (Vec<String>, Vec<&'static str>) {
+    pub(crate) fn detected(&self) -> (Option<Vec<String>>, Vec<&'static str>) {
         let keys = self.keys();
         let providers = API_PROVIDERS.iter().map(|p| (p.0, p.1)).chain([("openrouter", "OPENROUTER_API_KEY")]);
-        (self.ollama().unwrap_or_default(), providers.filter(|p| keys.iter().any(|k| k == p.1)).map(|p| p.0).collect())
+        (self.ollama(), providers.filter(|p| keys.iter().any(|k| k == p.1)).map(|p| p.0).collect())
     }
 
     /// Une clé collée à l'accueil : contrôlée chez le fournisseur, rangée au Vault, puis un modèle doit répondre.
@@ -404,8 +435,31 @@ impl App {
         Ok(json!({ "levels": self.level_choices()?, "owned": mine, "total": items.len(), "families": families.into_iter().take(60).map(|f| f.1).collect::<Vec<_>>() }))
     }
 
+    /// Demande à Ollama de télécharger un modèle ; la progression se lit avec `pull_state`.
+    pub(crate) fn pull(&self, name: &str) -> Result<()> {
+        if self.ollama().is_none() {
+            return Err(refused("Ollama n'est pas lancé sur cet ordinateur."));
+        }
+        {
+            let mut state = PULL.lock().expect("état du téléchargement");
+            if state["state"] == "running" {
+                return Err(refused("Un téléchargement est déjà en cours."));
+            }
+            *state = json!({ "name": name, "state": "running", "percent": 0 });
+        }
+        let (url, name) = (ollama_url(), name.to_string());
+        std::thread::spawn(move || {
+            let end = match follow_pull(&url, &name) {
+                Ok(()) => json!({ "name": name, "state": "done", "percent": 100 }),
+                Err(message) => json!({ "name": name, "state": "error", "message": message }),
+            };
+            *PULL.lock().expect("état du téléchargement") = end;
+        });
+        Ok(())
+    }
+
     fn ollama(&self) -> Option<Vec<String>> {
-        let url = std::env::var("ACROM_OLLAMA_URL").ok().filter(|u| !u.is_empty()).unwrap_or_else(|| "http://127.0.0.1:11434".into());
+        let url = ollama_url();
         let (_, body) = get(&format!("{url}/api/tags"), &[], &[], 2)?;
         Some(body["models"].as_array()?.iter().filter_map(|m| m["name"].as_str().map(str::to_string)).collect())
     }

@@ -914,6 +914,28 @@ async fn post_onboard(State(app): State<Shared>, headers: HeaderMap, Payload(d):
     }).await
 }
 
+#[derive(Deserialize)]
+struct PullIn {
+    name: String,
+}
+
+async fn post_pull(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<PullIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    let name = d.name.trim().to_string();
+    let valid = regex::Regex::new(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$").expect("expression fixe");
+    if !valid.is_match(&name) {
+        return Err(refused("Nom de modèle invalide."));
+    }
+    work(move || {
+        app.pull(&name)?;
+        Ok(Json(json!({ "ok": true })))
+    }).await
+}
+
+async fn get_pull() -> Json<Value> {
+    Json(crate::store::pull_state())
+}
+
 fn infisical(app: &Shared) -> Result<Json<Value>> {
     let name = app.vault()?.name();
     Ok(Json(json!({ "connected": name == "Infisical", "managed": name == "OpenBao" })))
@@ -1810,6 +1832,7 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/mail/send", post(post_mail_send))
         .route("/api/ui/chat", get(chat).post(post_chat))
         .route("/api/ui/onboard", post(post_onboard))
+        .route("/api/ui/pull", get(get_pull).post(post_pull))
         .route("/api/vault", get(get_vault).post(post_vault))
         .route("/api/vault/browsers", get(get_browsers).post(post_browsers))
         .route("/api/vault/infisical", get(get_infisical).post(post_infisical))
