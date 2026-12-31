@@ -25,6 +25,7 @@ mod rag;
 mod reactive;
 mod styx;
 mod tartaros;
+mod browser;
 mod sync;
 mod onebot;
 mod protection;
@@ -70,6 +71,8 @@ pub struct App {
     skills_cache: Mutex<skills::Catalogue>,
     /// La clé de la fenêtre : sans elle, un autre compte du même ordinateur ne passe pas.
     key: Option<String>,
+    /// Le port écouté : le navigateur des agents ne doit pas ouvrir ADÈS lui-même.
+    port: std::sync::atomic::AtomicU16,
     /// Les aperçus ouverts : adresse secrète → projet et Space.
     previews: Mutex<HashMap<String, (String, String)>>,
 }
@@ -77,7 +80,7 @@ pub struct App {
 impl App {
     pub fn new(data: PathBuf, workspace: PathBuf, path: OsString) -> io::Result<App> {
         let db = db::Db::open(&data).map_err(|e| io::Error::other(format!("base de données : {e:?}")))?;
-        Ok(App { data, workspace, path, db, busy: Mutex::default(), vault: Mutex::default(), store_cache: Mutex::default(), skills_cache: Mutex::default(), key: None, previews: Mutex::default() })
+        Ok(App { data, workspace, path, db, busy: Mutex::default(), vault: Mutex::default(), store_cache: Mutex::default(), skills_cache: Mutex::default(), key: None, previews: Mutex::default(), port: Default::default() })
     }
 }
 
@@ -269,6 +272,7 @@ pub async fn serve(app: App, preferred: u16) -> io::Result<(SocketAddr, impl std
         Err(_) => tokio::net::TcpListener::bind(("127.0.0.1", 0)).await?,
     };
     let address = listener.local_addr()?;
+    app.port.store(address.port(), std::sync::atomic::Ordering::SeqCst);
     let app = Arc::new(app);
     if let Err(e) = agents::resume_interrupted(&app) {
         eprintln!("reprise des missions : {e:?}");

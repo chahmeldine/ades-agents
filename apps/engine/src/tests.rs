@@ -648,7 +648,7 @@ fn fake_http(handler: impl Fn(&str, &[u8]) -> Vec<u8> + Send + 'static) -> Strin
             let mut body = vec![0; length];
             reader.read_exact(&mut body).unwrap();
             let reply = handler(&first, &body);
-            write!(stream, "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", reply.len()).unwrap();
+            write!(stream, "HTTP/1.1 200 OK\r\ncontent-type: {}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", if reply.starts_with(b"<") { "text/html; charset=utf-8" } else { "application/json" }, reply.len()).unwrap();
             stream.write_all(&reply).unwrap();
         }
     });
@@ -744,4 +744,54 @@ fn un_space_nomme_finance_ou_juridique_est_protege() {
     assert_eq!(app.level("p1", "office~1", "").unwrap(), (true, true));
     assert_eq!(app.level("p1", "office~2", "").unwrap(), (true, true));
     assert_eq!(app.level("p1", "office~3", "").unwrap(), (false, false));
+}
+
+/// Le navigateur n'ouvre que le web, jamais ADÈS ; un identifiant ne se remplit que sur son propre site.
+#[test]
+fn le_navigateur_garde_les_mots_de_passe_sur_leur_site() {
+    use crate::browser::{allowed, same_site};
+    assert!(allowed("https://exemple.com/connexion", 47431).is_ok());
+    assert!(allowed("http://localhost:3000/", 47431).is_ok());
+    for refusee in ["file:///etc/passwd", "http://127.0.0.1:47431/", "http://localhost:47431/api/vault", "http://169.254.169.254/", "https://moi:secret@exemple.com/"] {
+        assert!(allowed(refusee, 47431).is_err(), "{refusee}");
+    }
+    assert!(same_site("https://www.ovh.com/auth", "ovh.com"));
+    assert!(same_site("https://compte.ovh.com/", "https://ovh.com"));
+    assert!(!same_site("https://ovh.com.pirate.net/", "ovh.com"));
+    assert!(!same_site("https://fauxovh.com/", "ovh.com"));
+    assert!(!same_site("http://ovh.com/", "ovh.com"), "jamais en clair");
+}
+
+/// Sur un vrai navigateur, quand il y en a un : connexion avec le Vault sans que le mot de passe ressorte.
+#[test]
+fn le_navigateur_se_connecte_sans_montrer_le_mot_de_passe() {
+    use std::sync::{Arc, Mutex};
+    let got: Arc<Mutex<String>> = Arc::default();
+    let kept = got.clone();
+    let url = fake_http(move |first, body| {
+        if first.starts_with("POST") {
+            *kept.lock().unwrap() = String::from_utf8_lossy(body).into_owned();
+            return b"<title>Compte</title><p>Bienvenue</p><button>Payer</button>".to_vec();
+        }
+        b"<title>Connexion</title><form method=post action=/entrer><input type=email name=u aria-label=Adresse><input type=password name=p><button>Se connecter</button></form>".to_vec()
+    });
+    let d = temp("navigateur");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    app.vault().unwrap().put("SITE_PASS", "Zz9-secret", None).unwrap();
+    app.set_login("", "SITE_PASS", "Essai", &url, "moi@exemple.com").unwrap();
+    let folder = app.files().space_dir("p1", "web").unwrap();
+    let mut tools = app.browser_tools("p1", "web", &folder, "THREE-Web", "m1");
+    if tools.is_empty() {
+        return; // aucun navigateur sur cette machine
+    }
+    let mut run = |name: &str, args: serde_json::Value| (tools.iter_mut().find(|t| t.name == name).unwrap().run)(&args);
+    let page = run("browser_open", serde_json::json!({ "url": url })).unwrap();
+    assert!(page.contains("Se connecter"), "{page}");
+    let after = run("browser_login", serde_json::json!({})).unwrap();
+    assert!(after.contains("Bienvenue"), "{after}");
+    assert!(!page.contains("Zz9-secret") && !after.contains("Zz9-secret"));
+    assert!(got.lock().unwrap().contains("p=Zz9-secret"), "le site a bien reçu le mot de passe");
+    assert!(run("browser_click", serde_json::json!({ "element": "1" })).unwrap_err().contains("elle-même"));
+    run("browser_capture", serde_json::json!({ "name": "preuve" })).unwrap();
+    assert!(folder.join("Captures/preuve.png").is_file());
 }

@@ -255,6 +255,7 @@ impl App {
         tools.extend(tools::artefact_tools(self, &m.project, &m.space.key, &folder, &others, None));
         tools.push(self.events_tool(&m.project, &m.space.key));
         tools.extend(self.memory_tools(&m.project, &m.spaces, &name, &m.space.key));
+        tools.extend(self.browser_tools(&m.project, &m.space.key, &folder, &name, &m.mission));
         if design {
             tools.extend(canvas::read_tools(&folder));
         }
