@@ -61,6 +61,22 @@ export function useExplorer(logic: any) {
       }
       return seen[key] ?? (kind === "table" ? [] : "");
     },
+    write(project: string, space: string, path: string, content: string) {
+      const key = `${project}/${space}/${path}`;
+      send("write", project, space, { path, content }).then((r) => { if (r) { seen[key] = content; logic.setState({ toast: "Enregistré." }); } });
+    },
+    // Donner le fichier à lire à ONE, comme une pièce jointe.
+    async attach(project: string, space: string, path: string, name: string) {
+      try {
+        const bytes = new Uint8Array(await (await fetch(url(project, space, path))).arrayBuffer());
+        if (bytes.length > 8_000_000) return void logic.setState({ toast: "Ce fichier est trop gros pour ONE (8 Mo maximum)." });
+        let binary = "";
+        for (let i = 0; i < bytes.length; i += 32_768) binary += String.fromCharCode(...bytes.subarray(i, i + 32_768));
+        logic.pieces = { ...logic.pieces, [name]: Promise.resolve({ name, data: btoa(binary) }) };
+        const draft = logic.state.draft ?? { msgs: [], items: [] };
+        logic.setState({ draft: { ...draft, items: [...draft.items.filter((i: string) => i !== name), name] } });
+      } catch (e) { fail(e); }
+    },
     labels() {
       if (!asked.has("labels")) { asked.add("labels"); queueMicrotask(() => $fetch<any[]>("/api/ui/labels").then((r) => (tags.list = r)).catch(fail)); }
       return tags.list;

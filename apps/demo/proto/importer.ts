@@ -194,6 +194,8 @@ export function useImporter(logic: any) {
   function patch(out: any) {
     const draft = logic.state.draft, chat = out.npSend, gen = out.npGen;
     if (state.busy) out.npMsgs = [...out.npMsgs, { think: true, l1: true, text: state.busy === "scan" ? "ONE lit le dossier…" : state.busy === "chat" ? "ONE réfléchit…" : "ONE conçoit le projet : documentation, design system, maquettes, site et API…" }];
+    // La même conversation, à droite des autres pages.
+    out.oneMsgs = out.npMsgs.map((m: any) => ({ text: m.text, side: m.me ? "flex-end" : "flex-start", bg: m.me ? "#3A3368" : "#1C1A2E" }));
     out.npSend = () => {
       const el = document.getElementById("np-in") as HTMLTextAreaElement | null, text = el?.value.trim() ?? "";
       if (!text || state.busy) return;
