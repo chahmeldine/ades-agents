@@ -62,3 +62,5 @@ create table if not exists cloud_seen(project text, space text, path text, hash 
 CREATE TABLE IF NOT EXISTS vault_logins(project TEXT NOT NULL, key TEXT NOT NULL, label TEXT NOT NULL, url TEXT NOT NULL, username TEXT NOT NULL, PRIMARY KEY(project,key));
 -- Recherche par le sens : ce qui est déjà indexé, pour ne traiter que les changements.
 create table if not exists rag_files(project text, space text, path text, at real, primary key(project, space, path));
+-- Connexions à un site sensible (banque, impôts) : demandées par un agent, autorisées par la personne.
+create table if not exists login_asks(mission text, host text, ok integer not null default 0, primary key(mission, host));

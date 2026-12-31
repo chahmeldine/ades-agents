@@ -173,6 +173,15 @@ pub(crate) fn same_site(page: &str, saved: &str) -> bool {
     safe && (at == wanted || (wanted.contains('.') && at.ends_with(&format!(".{wanted}"))))
 }
 
+/// Banques, impôts, santé, paiement : le nom du site, si la personne doit autoriser la connexion.
+pub(crate) fn sensitive(url: &str) -> Option<String> {
+    const SITES: [&str; 22] = ["impots.gouv.fr", "ameli.fr", "urssaf.fr", "franceconnect.gouv.fr", "paypal.com", "stripe.com", "bnpparibas", "societegenerale.fr", "credit-agricole.fr", "creditmutuel.fr", "cic.fr", "lcl.fr", "boursorama.com", "boursobank.com", "banquepopulaire.fr", "caisse-epargne.fr", "labanquepostale.fr", "revolut.com", "n26.com", "qonto.com", "shine.fr", "fortuneo.fr"];
+    let host = reqwest::Url::parse(url).ok()?.host_str()?.to_lowercase();
+    let listed = SITES.iter().any(|s| host == *s || host.ends_with(&format!(".{s}")) || (!s.contains('.') && host.split('.').any(|part| part == *s)));
+    let named = ["banque", "bank", "impot"].iter().any(|word| host.contains(word));
+    (listed || named).then_some(host)
+}
+
 struct Session {
     browser: Option<Browser>,
     secrets: Vec<String>,
@@ -266,7 +275,7 @@ impl App {
             })
         };
         let login = {
-            let (session, project, space) = (session.clone(), project.clone(), space.clone());
+            let (session, project, space, mission) = (session.clone(), project.clone(), space.clone(), mission.clone());
             Tool::new("browser_login", "Se connecte avec un identifiant du Vault, sur la page de connexion ouverte. Tu ne vois jamais le mot de passe.", &[("account?", "nom de l'identifiant, s'il y en a plusieurs")], move |a| {
                 let wanted = arg(a, "account").to_lowercase();
                 let mut s = session.borrow_mut();
@@ -276,6 +285,13 @@ impl App {
                 let Some(found) = found else {
                     return Err("Aucun identifiant du Vault pour ce site. La personne l'ajoute dans le Vault (type Identifiant, avec l'adresse du site), jamais dans la discussion.".into());
                 };
+                if let Some(host) = sensitive(&url) {
+                    let granted = self.db.all("select ok from login_asks where mission=? and host=? and ok=1", [&mission, &host]).map_err(said)?;
+                    if granted.is_empty() {
+                        self.db.run("insert or ignore into login_asks(mission,host) values(?,?)", [&mission, &host]).map_err(said)?;
+                        return Err(format!("{host} est un site sensible : la personne doit autoriser la connexion. Appelle ask_human en disant pourquoi tu dois t'y connecter."));
+                    }
+                }
                 let secret = self.space_secret(&project, &space, text(found, "key")).map_err(said)?;
                 let (user, password) = (json!(text(found, "username")).to_string(), json!(secret).to_string());
                 s.secrets.push(secret);
@@ -306,5 +322,16 @@ impl App {
             })
         };
         vec![open, click, write, login, capture]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn les_banques_et_les_impots_demandent_une_autorisation() {
+        for url in ["https://cfspart.impots.gouv.fr/x", "https://mabanque.bnpparibas/fr", "https://www.paypal.com/signin", "https://www.ca-mabanque.fr"] {
+            assert!(super::sensitive(url).is_some(), "{url}");
+        }
+        assert!(super::sensitive("https://github.com/login").is_none());
     }
 }

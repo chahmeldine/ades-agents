@@ -584,12 +584,19 @@ impl App {
                     let name = chief(&m.space);
                     self.event(&m.mission, "asked_human", &name, Some(&cut(&m.ask, 500)))?;
                     self.status(&m.mission, "asking", false, None)?;
+                    // La demande d'autorisation est écrite par le moteur : un agent ne peut pas la reformuler.
+                    let hosts: Vec<String> = self.db.all("select host from login_asks where mission=? and ok=0", [&m.mission])?.iter().map(|r| text(r, "host").to_string()).collect();
+                    if !hosts.is_empty() {
+                        m.ask = format!("{}\n\nAutorisation demandée par ADÈS : te connecter à {}. Réponds « oui » pour l'autoriser.", m.ask, hosts.join(", "));
+                    }
                     self.say(&m.key, &name, &m.ask, "message")?;
                     "await_info"
                 }
                 "await_info" => {
                     let Some(answer) = resume.take() else { return Ok(format!("J'ai besoin d'une précision de la personne : {}", m.ask)) };
                     self.event(&m.mission, "answered", HUMAN, Some(&cut(answer, 500)))?;
+                    let yes = answer.trim().to_lowercase().split(|c: char| !c.is_alphabetic()).next() == Some("oui");
+                    self.db.run(if yes { "update login_asks set ok=1 where mission=? and ok=0" } else { "delete from login_asks where mission=? and ok=0" }, [&m.mission])?;
                     self.status(&m.mission, "doing", false, None)?;
                     m.ask.clear();
                     if m.ask_from == "three" {
