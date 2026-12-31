@@ -56,12 +56,11 @@ async fn premiere_arrivee_puis_choix() {
 #[cfg(unix)]
 #[tokio::test]
 async fn l_etat_vient_du_code_de_sortie() {
-    use std::os::unix::fs::PermissionsExt;
     let d = temp("outils");
-    for (name, code) in [("oui", 0), ("non", 1)] {
-        let f = d.join(name);
-        fs::write(&f, format!("#!/bin/sh\nexit {code}\n")).unwrap();
-        fs::set_permissions(&f, fs::Permissions::from_mode(0o755)).unwrap();
+    // Des liens vers « true » et « false » : un script tout juste écrit peut encore être « occupé » quand on le lance.
+    for (name, program) in [("oui", "true"), ("non", "false")] {
+        let target = ["/bin", "/usr/bin"].iter().map(|dir| std::path::Path::new(dir).join(program)).find(|p| p.exists()).unwrap();
+        std::os::unix::fs::symlink(target, d.join(name)).unwrap();
     }
     let path = d.clone().into_os_string();
     let tool = |binary, status| Tool { id: "x", name: "X", binary, status };

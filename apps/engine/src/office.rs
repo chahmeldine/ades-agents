@@ -30,6 +30,45 @@ fn cell(v: &Data) -> String {
     }
 }
 
+/// La formule à écrire dans Excel (noms anglais, virgules), ou None si elle pourrait faire sortir des données
+/// (appel réseau, lien, autre programme, autre classeur) : elle reste alors du texte.
+fn formula(typed: &str) -> Option<String> {
+    let body = typed.strip_prefix('=')?;
+    let mut out = String::from("=");
+    let (mut quoted, mut word) = (false, String::new());
+    for ch in body.chars().chain(std::iter::once('\0')) {
+        if !quoted && (ch.is_alphanumeric() || ch == '.' || ch == '_') {
+            word.push(ch);
+            continue;
+        }
+        if ch == '(' {
+            let name = word.to_uppercase();
+            let english = match name.as_str() {
+                "SOMME" => "SUM", "MOYENNE" => "AVERAGE", "NB" => "COUNT", "NBVAL" => "COUNTA", "SI" => "IF", "ARRONDI" => "ROUND",
+                other => other,
+            };
+            if ["WEBSERVICE", "HYPERLINK", "IMPORTDATA", "IMPORTXML", "IMPORTHTML", "IMPORTFEED", "IMPORTRANGE", "RTD", "DDE", "CALL", "REGISTER", "REGISTER.ID", "EXEC", "FILTERXML", "IMAGE"].contains(&english.trim_start_matches("_XLFN.")) {
+                return None;
+            }
+            out.push_str(english);
+        } else {
+            out.push_str(&word);
+        }
+        word.clear();
+        match ch {
+            '\0' => {}
+            '"' => {
+                quoted = !quoted;
+                out.push(ch);
+            }
+            '|' | '[' if !quoted => return None,
+            ';' if !quoted => out.push(','),
+            other => out.push(other),
+        }
+    }
+    (out.len() > 1).then_some(out)
+}
+
 pub fn read_table(full: &Path) -> Result<Vec<Value>> {
     let ext = full.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     if ext == "csv" {
@@ -44,6 +83,20 @@ pub fn read_table(full: &Path) -> Result<Vec<Value>> {
         // Les lignes et colonnes vides du début gardent leur place.
         let mut rows: Vec<Vec<String>> = vec![Vec::new(); top as usize];
         rows.extend(range.rows().map(|r| std::iter::repeat_n(String::new(), left as usize).chain(r.iter().map(cell)).collect()));
+        // Les formules reviennent telles quelles : sinon un enregistrement les remplacerait par leur résultat.
+        if let Ok(formulas) = book.worksheet_formula(&name) {
+            let (row0, col0) = formulas.start().unwrap_or((0, 0));
+            for (r, c, f) in formulas.used_cells().filter(|(_, _, f)| !f.is_empty()) {
+                let (r, c) = (row0 as usize + r, col0 as usize + c);
+                if rows.len() <= r {
+                    rows.resize(r + 1, Vec::new());
+                }
+                if rows[r].len() <= c {
+                    rows[r].resize(c + 1, String::new());
+                }
+                rows[r][c] = format!("={f}");
+            }
+        }
         out.push(json!({ "name": name, "rows": rows }));
     }
     Ok(out)
@@ -82,7 +135,10 @@ pub fn write_table(files: &Files, folder: &Path, p: &str, sheets: &[(String, Vec
                 let (r, c) = (r as u32, u16::try_from(c).map_err(|_| refused("Trop de colonnes"))?);
                 match v.parse::<f64>() {
                     Ok(n) if number.is_match(v) && v.len() < 15 => sheet.write_number(r, c, n).map_err(failed)?,
-                    _ => sheet.write_string(r, c, v).map_err(failed)?, // « =… » reste du texte, jamais une formule
+                    _ => match formula(v) {
+                        Some(f) => sheet.write_formula(r, c, f.as_str()).map_err(failed)?,
+                        None => sheet.write_string(r, c, v).map_err(failed)?,
+                    },
                 };
             }
         }
