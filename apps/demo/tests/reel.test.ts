@@ -34,3 +34,16 @@ describe("vraie application", () => {
       expect(textes(c.renderVals()).filter(([, t]) => EXEMPLES.test(t)).slice(0, 8)).toEqual([]);
     });
 });
+
+describe("vraie application : pas de faux écran", () => {
+  const gabarit = source.slice(0, source.indexOf("data-dc-script"));
+  const vals = (etat: object) => { const c = new Component(); Object.assign(c.state, { reel: true }, etat); return c.renderVals(); };
+
+  it("le balisage ne nomme personne", () => expect(gabarit.match(/Salut Alex|>A<\/button>/g)).toBeNull());
+  it("les réglages ne montrent que ce qui marche", () => {
+    const v = vals({ page: "settings", setTab: "account" });
+    expect(v.setTabs).toEqual([]);
+    expect(v.setAcc).toBe(false);
+    expect(v.setRows.map((r: any) => r.label)).toEqual(["Langue"]);
+  });
+});
