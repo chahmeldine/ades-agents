@@ -119,6 +119,26 @@ fn clean(name: &str) -> String {
     if cut.is_empty() { "Sans nom".into() } else { cut }
 }
 
+static CANVAS: LazyLock<Regex> = LazyLock::new(|| rx(r"(?i)(\.acrom|\.canvas\.json)$"));
+
+/// Lit un canevas ; l'ancien format (un seul plan de travail) devient une planche au nom du fichier.
+fn read_plan(base: &Path, name: &str) -> Option<Value> {
+    let mut plan: Value = serde_json::from_slice(&fs::read(base.join(name)).ok()?).ok()?;
+    let object = plan.as_object_mut()?;
+    let mut nodes = object.get("nodes").and_then(Value::as_array).cloned().unwrap_or_default();
+    if !object.get("boards").and_then(Value::as_bool).unwrap_or(false) {
+        let size = |k: &str| object.get(k).and_then(Value::as_f64).filter(|v| *v != 0.0).map_or(json!(1080), |_| object[k].clone());
+        let fill = object.get("bg").and_then(Value::as_str).filter(|c| !c.is_empty()).unwrap_or("#ffffff").to_string();
+        nodes.insert(0, json!({ "id": "board", "type": "frame", "name": CANVAS.replace(name, ""), "x": 0, "y": 0, "w": size("w"), "h": size("h"), "fill": fill }));
+    }
+    object.insert("boards".into(), json!(true));
+    object.insert("nodes".into(), Value::Array(nodes));
+    if !object.get("seen").is_some_and(Value::is_array) {
+        object.insert("seen".into(), json!([]));
+    }
+    Some(plan)
+}
+
 fn str_of<'a>(m: &'a Value, key: &str) -> &'a str {
     m.get(key).and_then(Value::as_str).unwrap_or_default()
 }
@@ -198,6 +218,67 @@ impl Files<'_> {
             self.db.run("update or replace labels set path = ?4 || substr(path, length(?3) + 1) where project=?1 and space=?2 and (path=?3 or substr(path, 1, length(?3) + 1) = ?3 || '/')", [&project, &space, src, dst])?;
         }
         Ok(())
+    }
+
+    /// Un dossier = un seul plan : ses autres canevas y deviennent des planches, côte à côte.
+    /// Les fichiers d'origine sont gardés dans `.originaux`. Renvoie le plan à ouvrir, ou "" s'il n'y en a pas.
+    pub fn gather(&self, folder: &Path, sub: &str) -> Result<String> {
+        const MAIN: &str = "maquette.acrom";
+        let base = if sub.is_empty() { folder.to_path_buf() } else { inside(folder, sub)? };
+        let rel = |name: &str| if sub.is_empty() { name.to_string() } else { format!("{sub}/{name}") };
+        let mut names = Vec::new();
+        for e in fs::read_dir(&base)? {
+            let e = e?;
+            let name = e.file_name().to_string_lossy().into_owned();
+            if e.file_type()?.is_file() && CANVAS.is_match(&name) {
+                names.push(name);
+            }
+        }
+        names.sort();
+        if names.len() < 2 {
+            return Ok(names.first().map(|n| rel(n)).unwrap_or_default());
+        }
+        let has_main = names.iter().any(|n| n == MAIN);
+        let mut all = match has_main {
+            true => read_plan(&base, MAIN).ok_or_else(|| refused("Plan illisible : maquette.acrom"))?,
+            false => json!({ "w": 1080, "h": 1080, "bg": "#ffffff", "boards": true, "nodes": [], "seen": [] }),
+        };
+        let stamp = std::time::SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis());
+        let number = |n: &Value, k: &str| n[k].as_f64().unwrap_or(0.0);
+        let mut merged = Vec::new();
+        for (k, name) in names.iter().filter(|n| *n != MAIN).enumerate() {
+            let Some(plan) = read_plan(&base, name) else { continue }; // illisible : laissé en place
+            let nodes = plan["nodes"].as_array().cloned().unwrap_or_default();
+            let target = all["nodes"].as_array_mut().ok_or_else(|| refused("Plan illisible"))?;
+            let right = target.iter().map(|n| number(n, "x") + number(n, "w") + 120.0).fold(0.0, f64::max);
+            let left = nodes.iter().map(|n| number(n, "x")).fold(0.0, f64::min);
+            let ids: std::collections::HashMap<String, String> = nodes.iter().enumerate().map(|(i, n)| (str_of(n, "id").to_string(), format!("{stamp:x}-{k}-{i}"))).collect();
+            for mut n in nodes {
+                let x = number(&n, "x") - left + right;
+                // Les coordonnées entières le restent.
+                n["x"] = if x.fract() == 0.0 { json!(x as i64) } else { json!(x) };
+                for key in ["id", "link"] {
+                    if let Some(new) = n[key].as_str().and_then(|old| ids.get(old)) {
+                        n[key] = json!(new);
+                    }
+                }
+                target.push(n);
+            }
+            if let (Some(seen), Some(more)) = (all["seen"].as_array_mut(), plan["seen"].as_array()) {
+                seen.extend(more.iter().cloned());
+            }
+            merged.push(name.clone());
+        }
+        self.save(folder, &rel(MAIN), format!("{all:#}").as_bytes())?;
+        let originals = base.join(".originaux");
+        fs::create_dir_all(&originals)?;
+        for name in merged {
+            fs::rename(base.join(&name), originals.join(format!("{stamp}-{name}")))?;
+            if let Some((project, space)) = self.space_of(folder)? {
+                Store { db: self.db, data: self.data, project: &project, space: &space }.record_trash(&rel(&name))?;
+            }
+        }
+        Ok(rel(MAIN))
     }
 
     pub fn trash(&self, folder: &Path, p: &str) -> Result<()> {

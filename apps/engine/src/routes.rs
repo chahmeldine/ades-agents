@@ -176,6 +176,17 @@ async fn mkdir(State(app): State<Shared>, Query(q): Query<Space>, Payload(d): Pa
     Ok(Json(json!({ "path": path })))
 }
 
+#[derive(Deserialize)]
+struct FolderIn {
+    folder: String,
+}
+
+async fn gather(State(app): State<Shared>, Query(q): Query<Space>, Payload(d): Payload<FolderIn>) -> Result<Json<Value>> {
+    bounded(&d.folder, 300)?;
+    let path = app.files().gather(&app.folder(&q)?, &d.folder)?;
+    Ok(Json(json!({ "path": path })))
+}
+
 async fn rename(State(app): State<Shared>, Query(q): Query<Space>, Payload(d): Payload<MoveIn>) -> Result<Json<Value>> {
     bounded(&d.from, 300)?;
     bounded(&d.to, 300)?;
@@ -1462,6 +1473,7 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/text", get(text))
         .route("/api/ui/write", post(write))
         .route("/api/ui/mkdir", post(mkdir))
+        .route("/api/ui/gather", post(gather))
         .route("/api/ui/move", post(rename))
         .route("/api/ui/trash", post(trash))
         .route("/api/ui/upload", post(upload))
