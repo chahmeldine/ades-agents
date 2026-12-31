@@ -7,12 +7,17 @@ use serde_json::{json, Value};
 
 pub fn legacy_name(text: &str) -> bool {
     let low = text.to_lowercase();
-    ["legal", "légal", "finance"].iter().any(|w| low.contains(w))
+    ["legal", "légal", "finance", "juridique", "compta"].iter().any(|w| low.contains(w))
 }
 
 impl App {
     fn legacy(&self, project: &str, space: &str, kind: &str) -> Result<bool> {
         if legacy_name(space) || legacy_name(kind) {
+            return Ok(true);
+        }
+        // Le nom donné à la main compte aussi.
+        let named = crate::one::project_of(self, project)?.is_some_and(|(_, spaces)| spaces.iter().any(|s| s.0 == space && legacy_name(&s.1)));
+        if named {
             return Ok(true);
         }
         let head: String = std::fs::read_to_string(self.files().space_dir(project, space)?.join("SPACE.md")).unwrap_or_default().chars().take(400).collect();
