@@ -106,7 +106,9 @@ pub(crate) fn shot(html: &str, width: u32, height: u32) -> Result<Vec<u8>> {
 pub(crate) fn pdf(html: &str) -> Result<Vec<u8>> {
     let scratch = Scratch::new()?;
     let out = scratch.0.join("page.pdf");
-    browse(html, &out, &[format!("--print-to-pdf={}", out.display()), "--no-pdf-header-footer".into()])?;
+    // Sans crénage ni ligatures : sous macOS et Linux, le texte du PDF se relisait sinon « D ev is ».
+    let html = format!("{html}<style>*{{font-kerning:none;font-variant-ligatures:none;text-rendering:geometricPrecision}}</style>");
+    browse(&html, &out, &[format!("--print-to-pdf={}", out.display()), "--no-pdf-header-footer".into()])?;
     Ok(fs::read(out)?)
 }
 
