@@ -100,8 +100,19 @@ async fn ensure_space(State(app): State<Shared>, Payload(d): Payload<SpaceIn>) -
     Ok(Json(json!({ "folder": folder.to_string_lossy(), "root": app.workspace.to_string_lossy(), "specs": files::saved_specs(&folder) })))
 }
 
+/// « bytes=a-b », « bytes=a- » ou « bytes=-n » : les bornes à servir, incluses.
+pub(crate) fn byte_range(asked: &str, len: usize) -> Option<(usize, usize)> {
+    let (a, b) = asked.strip_prefix("bytes=")?.split_once('-')?;
+    let (a, b) = match (a.parse::<usize>().ok(), b.parse::<usize>().ok()) {
+        (Some(a), b) => (a, b.unwrap_or(usize::MAX).min(len.saturating_sub(1))),
+        (None, Some(n)) if a.is_empty() => (len.saturating_sub(n), len.saturating_sub(1)),
+        _ => return None,
+    };
+    (a <= b && a < len).then_some((a, b))
+}
+
 /// Un fichier importé ne doit jamais s'exécuter dans l'application : type sûr et bac à sable.
-async fn raw(State(app): State<Shared>, Query(q): Query<InSpace>) -> Result<Response> {
+async fn raw(State(app): State<Shared>, Query(q): Query<InSpace>, asked: HeaderMap) -> Result<Response> {
     let full = app.full(&q)?;
     let meta = fs::metadata(&full)?;
     if !meta.is_file() {
@@ -111,11 +122,20 @@ async fn raw(State(app): State<Shared>, Query(q): Query<InSpace>) -> Result<Resp
     let kind = match ext.as_str() {
         "png" => "image/png", "jpg" | "jpeg" => "image/jpeg", "gif" => "image/gif", "webp" => "image/webp",
         "svg" => "image/svg+xml", "pdf" => "application/pdf",
-        "mp4" => "video/mp4", "webm" => "video/webm", "mp3" => "audio/mpeg", "wav" => "audio/wav", "ogg" => "audio/ogg",
+        "mp4" => "video/mp4", "webm" => "video/webm", "mp3" => "audio/mpeg", "wav" => "audio/wav", "ogg" => "audio/ogg", "m4a" | "aac" => "audio/mp4", "flac" => "audio/flac",
+        "mov" | "m4v" => "video/mp4", "glb" => "model/gltf-binary", "gltf" => "model/gltf+json", "obj" | "stl" => "application/octet-stream",
         _ => "text/plain; charset=utf-8",
     };
-    let mut res = Body::from(tokio::fs::read(&full).await?).into_response();
+    let bytes = tokio::fs::read(&full).await?;
+    // Un lecteur audio ou vidéo demande des morceaux : c'est ce qui permet d'avancer dans la piste.
+    let total = bytes.len();
+    let part = asked.get(header::RANGE).and_then(|v| v.to_str().ok()).and_then(|r| byte_range(r, total));
+    let mut res = match part {
+        Some((a, b)) => (axum::http::StatusCode::PARTIAL_CONTENT, [(header::CONTENT_RANGE, format!("bytes {a}-{b}/{total}"))], Body::from(bytes[a..=b].to_vec())).into_response(),
+        None => Body::from(bytes).into_response(),
+    };
     let headers = res.headers_mut();
+    headers.insert(header::ACCEPT_RANGES, header::HeaderValue::from_static("bytes"));
     headers.insert(header::CONTENT_TYPE, header::HeaderValue::from_static(kind));
     headers.insert(header::X_CONTENT_TYPE_OPTIONS, header::HeaderValue::from_static("nosniff"));
     headers.insert(header::CACHE_CONTROL, header::HeaderValue::from_static("no-store"));
@@ -1247,6 +1267,8 @@ struct GitIn {
     token: String,
     #[serde(default)]
     message: String,
+    #[serde(default)]
+    branch: String,
 }
 async fn get_git(State(app): State<Shared>, Query(q): Query<Space>) -> Result<Json<Value>> {
     work(move || Ok(Json(app.git_status(&q.project, &q.space)?))).await
@@ -1262,6 +1284,8 @@ async fn post_git(State(app): State<Shared>, Query(q): Query<Space>, headers: He
     bounded(&d.message, 500)?;
     work(move || Ok(Json(match d.action.as_str() {
         "connect" => app.git_connect(&q.project, &q.space, &d.provider, &d.repo, &d.token)?,
+        "branches" => app.git_branches(&q.project, &q.space)?,
+        "switch" | "branch" => app.git_switch(&q.project, &q.space, &d.branch, d.action == "branch")?,
         "pull" => app.git_sync(&q.project, &q.space, false, "")?,
         "push" => app.git_sync(&q.project, &q.space, true, &d.message)?,
         _ => return Err(crate::error::refused("Action inconnue")),

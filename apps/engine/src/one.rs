@@ -91,7 +91,9 @@ fn known(app: &App) -> Result<Vec<Known>> {
         if id.is_empty() || gone.contains(&p["id"]) {
             continue;
         }
-        let spaces = list(&p["spaces"]).iter().filter_map(Value::as_str).map(|k| {
+        // Les Spaces du départ, puis ceux ajoutés à la main.
+        let added = list(&state["added"][&id]);
+        let spaces = list(&p["spaces"]).iter().chain(added.iter()).filter_map(Value::as_str).map(|k| {
             let (default, kind) = match k.split('~').next().unwrap_or(k) {
                 "coding" => ("Application web", "Coding"),
                 "graphic" | "design" => ("Design", "Design"),

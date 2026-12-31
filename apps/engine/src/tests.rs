@@ -353,6 +353,25 @@ fn git_du_space_relie_envoie_et_n_ecrase_rien() {
     assert!(repo.push("main", "maj").unwrap());
     let sent = std::process::Command::new("git").arg("-C").arg(&bare).args(["ls-tree", "-r", "--name-only", "main"]).output().unwrap();
     assert_eq!(String::from_utf8_lossy(&sent.stdout), "a.txt\nb.txt\n");
+    // Branches : lister, passer sur une autre, en créer une, sans rien écraser.
+    run(&seed, &["pull", "-q", bare.to_str().unwrap(), "main"]);
+    run(&seed, &["checkout", "-q", "-b", "essai"]);
+    std::fs::write(seed.join("c.txt"), "essai").unwrap();
+    run(&seed, &["add", "-A"]);
+    run(&seed, &["commit", "-qm", "essai"]);
+    run(&seed, &["push", "-q", bare.to_str().unwrap(), "essai"]);
+    assert_eq!(repo.branches().unwrap(), ["essai", "main"]);
+    repo.switch("essai", false).unwrap();
+    assert_eq!(std::fs::read_to_string(work.join("c.txt")).unwrap(), "essai");
+    std::fs::write(work.join("a.txt"), "pas envoyé").unwrap();
+    assert!(repo.switch("main", false).is_err());
+    assert_eq!(std::fs::read_to_string(work.join("a.txt")).unwrap(), "pas envoyé");
+    repo.switch("travail", true).unwrap();
+    assert!(repo.push("travail", "sur ma branche").unwrap());
+    repo.switch("main", false).unwrap();
+    assert_eq!(std::fs::read_to_string(work.join("a.txt")).unwrap(), "local");
+    assert!(!work.join("c.txt").exists());
+    assert!(repo.switch("-x", true).is_err() && repo.switch("inconnue", false).is_err());
     assert!(crate::git::repo_name("github", "https://github.com/chahmeldine/ades-agents.git").is_ok());
     assert!(crate::git::repo_name("github", "../../etc").is_err());
     let _ = std::fs::remove_dir_all(&base);
@@ -496,4 +515,25 @@ fn les_fichiers_ranges_donnent_des_facts_et_les_contradictions() {
     assert!(clash[0].starts_with("siren = ") && clash[0].contains("987654321"), "{clash:?}");
     let spaces = [crate::agents::Space { key: "design".into(), name: "Marque".into(), r#type: "Design".into(), ..Default::default() }];
     assert_eq!(app.missing_facts("p1", &spaces).unwrap(), vec!["couleur (attendu pour « Marque »)".to_string()]);
+}
+
+/// Un Space ajouté à la main fait partie du projet pour le moteur aussi.
+#[test]
+fn un_space_ajoute_est_connu_du_moteur() {
+    let d = temp("ajout");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    fs::write(d.join("projects.json"), r#"{"pNew":[{"id":"p1","name":"Orbite","spaces":["coding"]}],"added":{"p1":["audio~1"]},"spNames":{"p1|audio~1":"Voix"}}"#).unwrap();
+    let (_, spaces) = crate::one::project_of(&app, "p1").unwrap().unwrap();
+    assert_eq!(spaces.iter().map(|s| (s.0.as_str(), s.1.as_str(), s.2.as_str())).collect::<Vec<_>>(), [("coding", "Application web", "Coding"), ("audio~1", "Voix", "Audio")]);
+}
+
+#[test]
+fn les_morceaux_demandes_par_un_lecteur() {
+    use crate::routes::byte_range;
+    assert_eq!(byte_range("bytes=0-3", 10), Some((0, 3)));
+    assert_eq!(byte_range("bytes=4-", 10), Some((4, 9)));
+    assert_eq!(byte_range("bytes=-3", 10), Some((7, 9)));
+    assert_eq!(byte_range("bytes=2-99", 10), Some((2, 9)));
+    assert_eq!(byte_range("bytes=10-", 10), None);
+    assert_eq!(byte_range("lignes=1-2", 10), None);
 }

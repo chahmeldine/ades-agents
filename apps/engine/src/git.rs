@@ -63,9 +63,7 @@ impl Repo {
         let head = self.git(&["ls-remote", "--symref", &self.url, "HEAD"])?;
         let found = head.lines().find_map(|l| l.strip_prefix("ref: refs/heads/").and_then(|r| r.split_whitespace().next()));
         let branch = found.unwrap_or("main").to_string();
-        if branch.starts_with('-') || !branch.chars().all(|c| c.is_alphanumeric() || "-_./".contains(c)) {
-            return Err(refused("Nom de branche refusé"));
-        }
+        checked(&branch)?;
         self.git(&["symbolic-ref", "HEAD", &format!("refs/heads/{branch}")])?;
         if found.is_some() {
             self.git(&["fetch", "-q", &self.url, &branch])?;
@@ -77,6 +75,45 @@ impl Repo {
             }
         }
         Ok(branch)
+    }
+
+    /// Les branches du dépôt distant.
+    pub(crate) fn branches(&self) -> Result<Vec<String>> {
+        Ok(self.git(&["ls-remote", "--heads", &self.url])?.lines().filter_map(|l| l.split_once("refs/heads/").map(|(_, b)| b.to_string())).collect())
+    }
+
+    /// Passe sur une branche. Une branche nouvelle part de l'état actuel, changements compris. Pour une branche
+    /// existante, rien n'est écrasé : des changements pas encore envoyés bloquent le passage.
+    pub(crate) fn switch(&self, branch: &str, create: bool) -> Result<()> {
+        checked(branch)?;
+        let exists = self.branches()?.iter().any(|b| b == branch);
+        let local = self.git(&["rev-parse", "--verify", "-q", &format!("refs/heads/{branch}")]).is_ok();
+        if create {
+            if exists || local {
+                return Err(refused("Cette branche existe déjà"));
+            }
+            self.git(&["checkout", "-q", "-b", branch])?;
+            return Ok(());
+        }
+        if !exists && !local {
+            return Err(refused("Branche inconnue dans ce dépôt"));
+        }
+        if !self.git(&["status", "--porcelain", "--untracked-files=no"])?.trim().is_empty() {
+            return Err(refused("Envoie d'abord tes changements, puis change de branche"));
+        }
+        if exists {
+            self.git(&["fetch", "-q", &self.url, branch])?;
+        }
+        if local {
+            self.git(&["checkout", "-q", branch])?;
+            if exists {
+                // Des commits pas encore partis restent sur la branche.
+                let _ = self.git(&["merge", "-q", "--ff-only", "FETCH_HEAD"]);
+            }
+        } else {
+            self.git(&["checkout", "-q", "-b", branch, "FETCH_HEAD"])?;
+        }
+        Ok(())
     }
 
     pub(crate) fn pull(&self, branch: &str) -> Result<()> {
@@ -95,6 +132,12 @@ impl Repo {
         self.git(&["push", "-q", &self.url, &format!("HEAD:refs/heads/{branch}")])?;
         Ok(changed)
     }
+}
+
+fn checked(branch: &str) -> Result<()> {
+    let sound = !branch.is_empty() && branch.len() <= 200 && !branch.starts_with(['-', '/', '.']) && !branch.ends_with(['/', '.'])
+        && !branch.contains("..") && !branch.contains("//") && branch.chars().all(|c| c.is_alphanumeric() || "-_./".contains(c));
+    if sound { Ok(()) } else { Err(refused("Nom de branche refusé")) }
 }
 
 fn site(provider: &str) -> Result<(&'static str, &'static str, &'static str)> {
@@ -155,6 +198,26 @@ impl App {
         self.audit(key, &format!("git clone {provider}:{name}"), done.is_ok())?;
         let branch = done?;
         fs::write(self.git_files(project, space).1, json!({ "provider": provider, "repo": name, "branch": branch }).to_string())?;
+        self.git_status(project, space)
+    }
+
+    /// Le dépôt relié à ce Space : (objet Git, fiche).
+    fn linked_repo(&self, project: &str, space: &str) -> Result<(Repo, Value)> {
+        let linked = self.linked(&self.git_files(project, space).1).ok_or_else(|| refused("Aucun dépôt relié à ce Space"))?;
+        let field = |k: &str| linked[k].as_str().unwrap_or_default().to_string();
+        Ok((self.git_repo(project, space, &field("provider"), &field("repo"))?, linked))
+    }
+
+    pub fn git_branches(&self, project: &str, space: &str) -> Result<Value> {
+        Ok(json!({ "branches": self.linked_repo(project, space)?.0.branches()? }))
+    }
+
+    pub fn git_switch(&self, project: &str, space: &str, branch: &str, create: bool) -> Result<Value> {
+        let (repo, mut linked) = self.linked_repo(project, space)?;
+        let branch = branch.trim();
+        repo.switch(branch, create)?;
+        linked["branch"] = json!(branch);
+        fs::write(self.git_files(project, space).1, linked.to_string())?;
         self.git_status(project, space)
     }
 

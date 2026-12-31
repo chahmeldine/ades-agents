@@ -11,6 +11,8 @@ const CodeEditor = defineAsyncComponent(() => import("./editors/CodeEditor.vue")
 const DocEditor = defineAsyncComponent(() => import("./editors/DocEditor.vue"));
 const TableEditor = defineAsyncComponent(() => import("./editors/TableEditor.vue"));
 const DesignCanvas = defineAsyncComponent(() => import("./editors/DesignCanvas.vue"));
+const AudioEditor = defineAsyncComponent(() => import("./editors/AudioEditor.vue"));
+const ModelView = defineAsyncComponent(() => import("./editors/ModelView.vue"));
 const props = defineProps<{ ws: any; mode: string }>();
 const ws = props.ws;
 const coding = computed(() => props.mode === "ide"), graphic = computed(() => props.mode === "design");
@@ -22,6 +24,9 @@ const kindOf = (p: string) => {
   if (isCanvas(p)) return "canvas";
   if (PICTURES.includes(x) && !(x === "svg" && coding.value)) return "image";
   if (x === "pdf") return "pdf";
+  if (["mp3", "wav", "ogg", "m4a", "flac", "aac"].includes(x)) return "audio";
+  if (["mp4", "webm", "mov", "m4v"].includes(x)) return "video";
+  if (["obj", "stl", "glb", "gltf"].includes(x) && !coding.value) return "model";
   if (x === "docx") return "docx";
   if (!coding.value && (x === "xlsx" || x === "csv")) return "table";
   if (x === "xlsx") return "table";
@@ -134,6 +139,9 @@ const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = 
         </div>
         <div v-else-if="kind === 'image'" class="view"><img :src="ws.raw(ws.open)" :alt="ws.open" /></div>
         <iframe v-else-if="kind === 'pdf'" class="frame" :src="ws.raw(ws.open)" :title="ws.open"></iframe>
+        <AudioEditor v-else-if="kind === 'audio'" :key="ws.open" :ws="ws" :path="ws.open" />
+        <div v-else-if="kind === 'video'" class="view"><video :key="ws.open" :src="ws.raw(ws.open)" controls></video></div>
+        <ModelView v-else-if="kind === 'model'" :key="ws.open" :ws="ws" :path="ws.open" />
         <template v-else-if="loaded">
           <DesignCanvas v-if="kind === 'canvas'" :key="loaded.key" :text="loaded.text" :name="loaded.path" :ws="ws" @change="change" />
           <DocEditor v-else-if="kind === 'doc'" :key="'d' + loaded.key" :text="loaded.text" :wiki="knowledge" @change="change" @link="followLink" />
@@ -153,5 +161,6 @@ const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = 
 .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: #A9A6C6; text-align: center; padding: 20px; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .view { flex: 1; min-height: 0; overflow: auto; display: flex; padding: 20px; } .view img { margin: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
+.view video { margin: auto; max-width: 100%; max-height: 100%; }
 .frame { flex: 1; min-height: 0; border: 0; width: 100%; }
 </style>
