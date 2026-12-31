@@ -479,3 +479,21 @@ async fn les_plans_d_un_dossier_sont_reunis() {
     assert_eq!(fs::read_dir(files.join(".originaux")).unwrap().count(), 2);
     assert!(!files.join("affiche.acrom").exists() && !files.join("logo.canvas.json").exists());
 }
+
+/// Sans modèle : les valeurs précises d'un document rangé deviennent des facts, et deux documents qui se contredisent sont signalés.
+#[test]
+fn les_fichiers_ranges_donnent_des_facts_et_les_contradictions() {
+    let d = temp("facts");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let folder = app.files().space_dir("p1", "office").unwrap();
+    app.files().save(&folder, "kbis.md", "# Extrait Kbis\nSIREN : 123 456 789\nContact : a@exemple.fr, 01 23 45 67 89".as_bytes()).unwrap();
+    app.files().save(&folder, "statuts.md", "# Statuts\nSIREN 987654321\nSIRET : 123 456 789 00012".as_bytes()).unwrap();
+    let lines = app.ingest("p1", "office", &["kbis.md".into(), "statuts.md".into()], "TWO-p").unwrap();
+    assert!(lines[0].contains("siren 123456789") && lines[0].contains("email a@exemple.fr"), "{lines:?}");
+    assert!(lines[1].contains("siret 12345678900012"), "{lines:?}");
+    let clash = app.contradictions("p1", "").unwrap();
+    assert_eq!(clash.len(), 1, "{clash:?}");
+    assert!(clash[0].starts_with("siren = ") && clash[0].contains("987654321"), "{clash:?}");
+    let spaces = [crate::agents::Space { key: "design".into(), name: "Marque".into(), r#type: "Design".into(), ..Default::default() }];
+    assert_eq!(app.missing_facts("p1", &spaces).unwrap(), vec!["couleur (attendu pour « Marque »)".to_string()]);
+}

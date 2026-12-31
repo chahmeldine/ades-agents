@@ -12,6 +12,7 @@ mod error;
 mod files;
 mod git;
 mod history;
+mod ingest;
 mod knowledge;
 mod llm;
 mod memory;

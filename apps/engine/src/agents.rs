@@ -119,7 +119,7 @@ pub fn demand(task: &str) -> String {
 const CANVAS: &str = r##"Tu as le droit de lire et de modifier tous les fichiers de ce Space : ne demande jamais à l'utilisateur un fichier ou un JSON. Pour une maquette existante, utilise read_canvas et read_board, puis arrange_boards ou edit_canvas (read_file la tronque). Un dossier n'a qu'un plan, maquette.acrom : s'il existe, lis-le et ajoute-lui une planche au lieu de créer un autre fichier. Un visuel est un fichier .acrom (JSON, avec "boards":true et au moins un nœud "frame" qui sert de planche, les autres nœuds placés dedans) que l'utilisateur modifie dans le canevas : {"w":1080,"h":1080,"bg":"#ffffff","nodes":[{"id":"unique","type":"rect|ellipse|text|line|image","x":0,"y":0,"w":200,"h":100,"fill":"#7B6EF6","radius":12,"text":"pour type text","fontSize":48,"src":"chemin d'une image du Space","points":[0,0,200,0] (type line),"stroke":"#000000","strokeWidth":3}]}."##;
 
 /// Le type de Space, quel que soit son ancien nom.
-fn canon(kind: &str) -> &'static str {
+pub(crate) fn canon(kind: &str) -> &'static str {
     let low = kind.trim().to_lowercase();
     const TYPES: [&str; 10] = ["Office", "Knowledge", "Coding", "Design", "Image", "3D", "Movie", "Audio", "Communication", "Custom"];
     if let Some(t) = TYPES.into_iter().find(|t| t.to_lowercase() == low) {
@@ -697,7 +697,7 @@ impl App {
                 let folder = arg(a, "folder");
                 let wanted = if folder.is_empty() { rest.clone() } else { format!("{folder}/{}", rest.rsplit('/').next().unwrap_or(&rest)) };
                 let path = files::free_path(&to, &wanted)?;
-                self.files().save(&to, &path, &fs::read(full)?)?;
+                self.files().save_as(&to, &path, &fs::read(full)?, &two, Some(&mission))?;
                 done.push(path);
             }
             if done.is_empty() {
@@ -711,7 +711,25 @@ impl App {
             self.status(&filed, "done", true, None)?;
             self.say(key, &two, &format!("{two} a rangé {} document(s) dans « {} »", done.len(), s.name), "event")?;
             self.files().ensure_space(&self.meta(&t.project, &t.project_name, s))?;
-            Ok(format!("Rangés dans « {} » : {}", s.name, cut(&done.join(", "), 3000)))
+            // Les valeurs précises de ces fichiers deviennent des facts, avec leur source.
+            let found = self.ingest(&t.project, &s.key, &done, &two)?;
+            let clash = self.contradictions(&t.project, "")?;
+            let mut note = String::new();
+            if !found.is_empty() {
+                note += &format!("\nValeurs repérées (facts du fichier) :\n{}", found.join("\n"));
+            }
+            if !clash.is_empty() {
+                note += &format!("\nÀ TRANCHER, deux documents se contredisent : {}", clash.join(" ; "));
+            }
+            Ok(format!("Rangés dans « {} » : {}{note}", s.name, cut(&done.join(", "), 3000)))
+        };
+        let gaps = |_: &Value| -> Result<String> {
+            let (lacks, clash) = (self.missing_facts(&t.project, &t.spaces)?, self.contradictions(&t.project, "")?);
+            let mut out = if lacks.is_empty() { "Rien d'attendu ne manque.".to_string() } else { format!("Il manque : {}", lacks.join(" ; ")) };
+            if !clash.is_empty() {
+                out += &format!("\nContradictions : {}", clash.join(" ; "));
+            }
+            Ok(out)
         };
         let list_space_files = |a: &Value| -> Result<String> {
             readable(&arg(a, "space"))?;
@@ -752,6 +770,7 @@ impl App {
             Tool::new("read_space_file", "Lit un fichier d'un Space.", &[("space", "texte"), ("path", "texte")], |a| read_space_file(a).map_err(said)),
             Tool::new("delegate", "Confie une mission au chef (THREE) d'un Space. Seul moyen de produire ou modifier quelque chose.", &[("space", "texte"), ("task", "texte")], |a| delegate(a).map_err(said)),
         ];
+        tools.push(Tool::new("project_gaps", "Ce qui manque au projet : les facts attendus d'après le type de ses Spaces et qu'aucun fichier ne donne, et les contradictions entre documents. À poser à la personne, jamais à deviner.", &[], |a| gaps(a).map_err(said)));
         tools.extend(self.memory_tools(&t.project, &t.spaces, &two, ""));
         tools.extend(self.plan_tools(&plan_context, &mission));
         let spaces = t.spaces.iter().map(|s| {

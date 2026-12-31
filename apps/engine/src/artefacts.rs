@@ -1,5 +1,5 @@
 //! Tout fichier d'un Space est un artefact : un identifiant stable posé sur le fichier et des versions immuables.
-//! Portage de `artefacts.py`. Ce qui dépend de `reactive`, `styx` et `knowledge` n'est pas encore porté.
+//! Portage de `artefacts.py`. Chaque écriture prévient `reactive`, `styx` et `knowledge`.
 
 use std::collections::BTreeSet;
 use crate::{db::{int, now, text, uid, Db, Row}, error::{refused, Result}, App};
