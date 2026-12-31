@@ -734,3 +734,14 @@ fn la_connaissance_ne_cree_pas_de_missions_en_double() {
     let open = app.db.all("select id from missions where parent_id is null and task='Mettre à jour la connaissance du projet'", []).unwrap();
     assert_eq!(open.len(), 1, "une seule mission attend la validation");
 }
+
+/// Un Space protégé se reconnaît aussi au nom que la personne lui donne.
+#[test]
+fn un_space_nomme_finance_ou_juridique_est_protege() {
+    let d = temp("noms-proteges");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    fs::write(d.join("projects.json"), r#"{"pNew":[{"id":"p1","name":"Orbite","spaces":["office~1","office~2","office~3"]}],"spNames":{"p1|office~1":"Comptabilité","p1|office~2":"Juridique","p1|office~3":"Voix"}}"#).unwrap();
+    assert_eq!(app.level("p1", "office~1", "").unwrap(), (true, true));
+    assert_eq!(app.level("p1", "office~2", "").unwrap(), (true, true));
+    assert_eq!(app.level("p1", "office~3", "").unwrap(), (false, false));
+}
