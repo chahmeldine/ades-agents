@@ -665,8 +665,19 @@ fn l_accueil_choisit_un_modele_de_conversation() {
 /// Un modèle d'Ollama choisi à l'accueil répond, puis sert aux agents quand aucun abonnement n'est choisi.
 #[tokio::test]
 async fn l_accueil_met_au_travail_un_modele_local() {
-    let url = fake_http(|first, _| {
-        if first.contains("/api/tags") { br#"{"models":[{"name":"llama3.2:3b"}]}"#.to_vec() } else if first.contains("/api/pull") { b"{\"status\":\"success\"}\n".to_vec() } else { br#"{"choices":[{"message":{"content":"OK"}}]}"#.to_vec() }
+    let url = fake_http(|first, body| {
+        let asked = String::from_utf8_lossy(body);
+        let said = |content: serde_json::Value| serde_json::json!({ "choices": [{ "message": { "content": content.to_string() } }] }).to_string().into_bytes();
+        if asked.contains("Relève ce que la PERSONNE") {
+            said(serde_json::json!({ "objective": "Vendre des bougies artisanales en ligne", "needs": ["website", "inconnu"] }))
+        } else if asked.contains("Écris le manifeste") {
+            // La première réponse sort du référentiel ; la seconde, après le refus du serveur, le respecte.
+            let kind = if asked.contains("Le serveur a refusé") { "Coding" } else { "Boutique" };
+            said(serde_json::json!({ "project": { "name": "Bougies", "blurb": "Bougies en ligne", "pages": [{ "name": "Accueil", "title": "Bougies", "subtitle": "Faites main", "cta": "Voir", "sections": [] }] },
+                "spaces": [{ "type": kind, "name": "Boutique en ligne", "objective": "Présenter les bougies" }] }))
+        } else if asked.contains("Réponds au dernier message") {
+            said(serde_json::json!({ "reply": "Très bien." }))
+        } else if first.contains("/api/tags") { br#"{"models":[{"name":"llama3.2:3b"}]}"#.to_vec() } else if first.contains("/api/pull") { b"{\"status\":\"success\"}\n".to_vec() } else { br#"{"choices":[{"message":{"content":"OK"}}]}"#.to_vec() }
     });
     std::env::set_var("ACROM_OLLAMA_URL", &url);
     let d = temp("accueil-local");
@@ -692,6 +703,18 @@ async fn l_accueil_met_au_travail_un_modele_local() {
     assert!(state.contains("done"), "{state}");
     let (status, _) = call(&d, "POST", "/api/ui/onboard", "127.0.0.1", None, r#"{"local":"llama3.2:3b"}"#).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
+
+    // ONE cadre puis crée d'après le référentiel : Spaces choisis, Knowledge d'office, type inconnu refusé.
+    let (status, body) = call(&d, "POST", "/api/ui/one", "127.0.0.1", Some("http://127.0.0.1"), r#"{"messages":[{"me":true,"text":"Un site pour vendre mes bougies"}]}"#).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert!(body.contains("\"ready\":true") && body.contains("Très bien.") && !body.contains("inconnu"), "{body}");
+    let (status, body) = call(&d, "POST", "/api/ui/create", "127.0.0.1", Some("http://127.0.0.1"), r#"{"id":"pbougies","name":"Bougies","conversation":["Personne : un site de bougies"]}"#).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let made: serde_json::Value = serde_json::from_str(&body).unwrap();
+    let keys: Vec<&str> = made["spaces"].as_array().unwrap().iter().map(|s| s["key"].as_str().unwrap()).collect();
+    assert_eq!(keys, ["coding", "knowledge"]);
+    assert!(d.join("workspace/Bougies/Boutique en ligne/index.html").exists());
+    assert!(!d.join("workspace/Bougies/Design").exists());
 }
 
 /// La commande tourne sur une copie ; ses changements reviennent, les secrets ne partent pas, rien ne sort du Space.
@@ -951,4 +974,31 @@ fn les_outils_des_agents_fabriquent_de_vrais_fichiers() {
         }
     }
     assert!(written.borrow().contains_key("t.xlsx"));
+}
+
+#[test]
+fn le_referentiel_refuse_tout_ce_qu_il_ne_connait_pas() {
+    use crate::referential::{canon, manifest};
+    let space = |v: serde_json::Value| manifest(&serde_json::json!({ "project": {}, "spaces": [v] }));
+    let ok = space(serde_json::json!({ "type": "legal", "name": "Contrats", "objective": "Les CGV" })).unwrap();
+    assert_eq!(ok["spaces"][0]["type"], "Office");
+    assert_eq!(ok["spaces"][0]["config"]["currency"], "EUR");
+    assert_eq!(ok["spaces"][1]["type"], "Knowledge");
+    assert_eq!(canon("3d"), Some("3D"));
+    for (bad, why) in [
+        (serde_json::json!({ "type": "CRM", "name": "x", "objective": "y" }), "inconnu"),
+        (serde_json::json!({ "type": "Workflow", "name": "x", "objective": "y" }), "pas encore disponible"),
+        (serde_json::json!({ "type": "Coding", "name": "x" }), "objective : obligatoire"),
+        (serde_json::json!({ "type": "Coding", "name": "x", "objective": "y", "vault": [] }), "champ inconnu"),
+        (serde_json::json!({ "type": "Communication", "name": "x", "objective": "y", "config": { "auto_send": true } }), "valeur imposée"),
+        (serde_json::json!({ "type": "Coding", "name": "x", "objective": "y", "resources": [{ "kind": "repository", "name": "r", "parent": "absent" }] }), "parent absent"),
+    ] {
+        let errors = space(bad).unwrap_err().join(" | ");
+        assert!(errors.contains(why), "{why} : {errors}");
+    }
+    let twice = serde_json::json!({ "project": {}, "spaces": [{ "type": "Knowledge", "name": "a", "objective": "y" }, { "type": "Knowledge", "name": "b", "objective": "y" }] });
+    assert!(manifest(&twice).unwrap_err().join(" ").contains("un seul Space Knowledge"));
+    let ready = crate::one::judge(&serde_json::json!({ "objective": "", "needs": [] }));
+    assert_eq!(ready["ready"], false);
+    assert_eq!(ready["missing"].as_array().unwrap().len(), 2);
 }

@@ -1,0 +1,573 @@
+# Le référentiel des types de Space : la seule source de ce qu'un Space peut être. Version 0.2.0 (20 déc. 2026).
+#
+# ONE le consulte une fois le cadrage terminé, avant d'écrire le manifeste d'un projet. Le serveur vérifie le manifeste contre ce même fichier
+# (rien d'inconnu ne passe). TWO s'en servira pour créer un nouveau Space. Le code (spacetypes.py, manifest.py) ne contient aucune liste de
+# types : il lit ce fichier. Les identifiants techniques sont en anglais ; les libellés et descriptions (label, summary, examples) sont traduisibles.
+#
+# Ce fichier n'est ni le manifeste d'un projet, ni le dictionnaire de ses données. Il est partagé par tous les projets.
+# Les contrats de mission et de vérification ne sont pas ici.
+#
+# Par type :
+#   standard      vrai pour les dix types standards ; Custom est une extension, hors décompte
+#   instantiation quand ONE crée une instance
+#   status        built : éditeur construit · agents_only : seuls les agents y travaillent, surface native non confirmée · planned : pas encore
+#                 disponible, le serveur refuse de le créer et ONE ne doit pas le contourner par un Custom
+#   engines       les moteurs : role, adapter, state (built = construit ; declared = déclaré, à vérifier ; candidate = candidat à confirmer ;
+#                 unchosen = moteur non choisi). Un moteur candidat n'est pas déclaré opérationnel.
+#   capabilities  ce que le type sait faire (contrat cible : la disponibilité réelle est contrôlée par le runtime)
+#   sidebar       onglets métier ajoutés à Explorateur · Agents · Specs
+#   views         vue → widgets
+#   resources     les ressources métier d'un Space (kind, parent, nested = imbriquable, by_reference = rattachée par référence)
+#   selectors     les sélections actives possibles
+#   artifact_types, formats   les productions autorisées et leurs formats
+#   config        les réglages d'une instance (default = valeur par défaut ; fixed = valeur imposée ; required = obligatoire)
+#   note          le point important du type
+# Types de réglage : string (max, pattern), integer et number (min, max, gt), boolean, enum (values), list (items, max_items),
+# map (keys, values, max_items), object (fields ; open = champs libres, structure à définir).
+# Les états d'implémentation viennent du référentiel communiqué par Cherif : ils ne sont pas vérifiés dans le dépôt.
+# Les droits, la protection et les budgets d'un Space sont des réglages de la personne (voir protection.py), pas des attributs d'un type.
+
+version: 0.2.0
+
+# Limites de la V1 : des contraintes de produit, non des limites de l'architecture.
+limits:
+  spaces_per_project: {min: 1, max: 12}
+  fourth_per_space: 6
+  standard_types: 10
+  one_per_project: [Knowledge]      # une instance obligatoire et unique par projet en V1, créée d'office
+
+# Ce que tous les Spaces portent, quel que soit leur type. memory, vault et access sont écrits par le serveur, jamais par ONE.
+common:
+  name: {type: string, required: true, max: 80}
+  objective: {type: string, required: true, max: 600}
+  deliverables: {type: list, items: {type: string, max: 200}, max_items: 12}
+  rules: {type: list, items: {type: string, max: 200}, max_items: 12}
+  ontology: {type: list, items: {type: string, max: 80}, max_items: 20}         # les notions du métier de ce Space
+  required_info: {type: list, items: {type: string, max: 120}, max_items: 20}   # références obligatoires à des artefacts ou facts
+  fourth:                                                                       # agents exécutants, sous le chef THREE
+    type: list
+    max_items: 6
+    items:
+      type: object
+      fields:
+        name: {type: string, required: true, max: 60}
+        objective: {type: string, max: 200}
+  resources:                                       # vérifiées contre les ressources du type (kind permis, parent permis)
+    type: list
+    max_items: 60
+    items:
+      type: object
+      fields:
+        kind: {type: string, required: true, max: 40}
+        name: {type: string, required: true, max: 80}
+        parent: {type: string, max: 80}            # le nom d'une autre ressource du même Space
+  artifact_types: {type: list, items: {type: string, max: 60}, max_items: 20}   # parmi ceux du type
+server_owned: [memory, vault, access]
+
+aliases:   # anciens noms, lus comme le type indiqué
+  administratif: Office
+  admin: Office
+  write: Office
+  legal: Office
+  légal: Office
+  finance: Office
+  graphic: Design
+  mail: Communication
+  comms: Communication
+  marketing: Communication
+  build: Coding
+  data: Custom
+
+types:
+  Office:
+    key: office
+    standard: true
+    label: Office
+    default_name: Documents
+    status: built
+    instantiation: {mode: default_for_organizations, when: "Obligatoire pour une organisation ; créé par défaut pour les entreprises, associations, agences et studios."}
+    summary: "Créer, lire, modifier et organiser les documents bureautiques et administratifs."
+    examples: [Administration, Legal, Finance, Scénario, Ressources humaines]
+    creation_criteria: [organization, legal_documents, finance, contracts, human_resources, presentations, long_form_writing]
+    rules: "Space de bureautique : les livrables sont des documents (.docx, .xlsx, .csv, .md, .pdf). Jamais de code ni de visuel."
+    engines:
+      - {role: document, adapter: tiptap, state: built}
+      - {role: spreadsheet, adapter: univer, state: candidate}
+      - {role: pdf, adapter: pdfjs, state: candidate}
+      - {role: presentation, adapter: null, state: unchosen}
+    capabilities: [document_read, document_edit, document_export, spreadsheet_edit, spreadsheet_calculation, presentation_edit, pdf_read, pdf_annotation, office_file_import, fact_reference]
+    sidebar: []
+    views:
+      documents: [document_editor, document_outline]
+      spreadsheets: [spreadsheet, formula_bar]
+      presentations: [slide_editor, slide_list]
+      pdf: [pdf_viewer, page_list]
+    resources:
+      - {kind: folder, nested: true}
+      - {kind: document, parent: folder}
+      - {kind: spreadsheet, parent: folder}
+      - {kind: presentation, parent: folder}
+      - {kind: pdf_file, parent: folder}
+    selectors: [folder, document, spreadsheet, presentation, pdf_file]
+    artifact_types: [document, spreadsheet, presentation, pdf, legal_document, financial_report]
+    formats: {import: [md, docx, xlsx, csv, pptx, pdf], export: [md, docx, xlsx, csv, pptx, pdf]}
+    config:
+      document_language: {type: string, max: 8, default: fr}
+      currency: {type: string, pattern: "^[A-Z]{3}$", default: EUR}
+      financial_period: {type: string, pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$"}
+      publish_legal_automatically: {type: boolean, default: false, fixed: true}
+    note: "Un moteur PDF de lecture ne garantit pas la modification d'un PDF arbitraire. La prise en charge de DOCX, XLSX et PPTX et les capacités d'édition, d'import et d'export dépendent des adaptateurs effectivement intégrés."
+
+  Knowledge:
+    key: knowledge
+    standard: true
+    label: Knowledge
+    default_name: Knowledge
+    status: built
+    instantiation: {mode: required_unique, when: "Une instance obligatoire et unique par projet en V1."}
+    summary: "Construire et explorer une base de connaissances Markdown avec notes liées, dossiers et graphe."
+    examples: [Connaissances de l'entreprise, Documentation, Bible d'univers]
+    creation_criteria: [always, research, documentation, business_knowledge, lore, training]
+    rules: "Space de connaissance : notes en Markdown reliées entre elles par des liens [[titre]], wiki du projet. Une idée par note, un titre clair, des liens vers les notes voisines. C'est le seul Space de savoir du projet : documentation, partie technique, charte de marque, lore, décisions. Un fichier cite les autres Spaces avec {{space:fichier#fact}} au lieu de recopier, pour suivre la source. Ne jamais y écrire de secret."
+    engines:
+      - {role: markdown, adapter: tiptap, state: built}
+      - {role: graph, adapter: svg, state: built}
+    capabilities: [markdown_read, markdown_edit, note_linking, backlinks, knowledge_graph, search, artifact_reference, fact_reference, attachment_reference]
+    sidebar: []
+    views:
+      notes: [markdown_editor, backlinks, outline]
+      graph: [knowledge_graph]
+      search: [search_results]
+    resources:
+      - {kind: folder, nested: true}
+      - {kind: note, parent: folder}
+      - {kind: link, parent: note}
+      - {kind: attachment, parent: note, by_reference: true}
+    selectors: [folder, note, link, attachment]
+    artifact_types: [markdown_note, knowledge_article, glossary, knowledge_collection]
+    formats: {source: [md], attachment_reference: [image, document, media]}
+    config:
+      notes_language: {type: string, max: 8, default: fr}
+      rubrics: {type: list, items: {type: string, max: 60}, max_items: 12}
+      backlinks_enabled: {type: boolean, default: true}
+      graph_enabled: {type: boolean, default: true}
+    note: "Markdown est la source de travail des notes. Les pièces jointes et les artefacts d'autres Spaces sont référencés, pas dupliqués. Knowledge n'est pas le backend de mémoire ou de RAG du projet."
+
+  Coding:
+    key: coding
+    standard: true
+    label: Coding
+    default_name: Application web
+    status: built
+    instantiation: {mode: on_need, when: "Proposé selon les besoins réellement exprimés."}
+    summary: "Développer, tester, réviser, déployer et maintenir plusieurs sites, applications et systèmes logiciels."
+    examples: [Site web, Développement, Frontend, Backend, DevOps, QA]
+    creation_criteria: [website, web_application, mobile_application, desktop_application, api, infrastructure, devops, software_maintenance]
+    rules: "Space de code : les livrables sont des fichiers de code, dans l'arborescence existante."
+    engines:
+      - {role: code_editor, adapter: monaco, state: built}
+      - {role: terminal, adapter: xterm, state: built}
+      - {role: browser, adapter: browser_runtime, state: declared}
+      - {role: version_control, adapter: git, state: declared}
+    capabilities: [code_editing, terminal_execution, browser_navigation, browser_preview, browser_inspection, browser_testing, repository_management, branch_management, pull_merge_request_review, automated_testing, log_inspection, build, deployment, infrastructure_management, security_analysis]
+    sidebar: []
+    views:
+      editor: [code_editor, terminal, browser, logs]
+      pull_requests: [pull_request_list, diff_viewer, review_panel]
+      tests: [test_results, terminal, browser]
+      deployments: [deployment_list, build_logs, browser]
+      infrastructure: [infrastructure_graph, service_status, monitoring]
+      security: [security_findings, scan_reports]
+    resources:
+      - {kind: application}
+      - {kind: repository, parent: application}
+      - {kind: worktree, parent: repository}
+      - {kind: component, parent: repository}
+      - {kind: file, parent: worktree, nested: true}
+      - {kind: pull_merge_request, parent: repository}
+      - {kind: deployment, parent: application}
+    selectors: [application, repository, worktree, file]
+    artifact_types: [source_code, component, api, test_report, code_review, build, deployment, infrastructure_configuration, security_report]
+    formats: {}
+    config:
+      language: {type: string, max: 8}
+      stack:
+        type: object
+        fields:
+          frontend: {type: string, max: 60}
+          backend: {type: string, max: 60}
+          database: {type: string, max: 60}
+      default_branch: {type: string, max: 80, default: main}
+      preview_enabled: {type: boolean, default: true}
+      browser_navigation: {type: boolean, default: true}
+      automated_merge: {type: boolean, default: false}
+    note: "Le navigateur est un moteur et un widget : navigation, aperçu, inspection et tests. La revue de PR/MR, les déploiements, l'infrastructure et la sécurité sont des vues spécialisées. La stack peut différer par application ou composant. Plusieurs Spaces Coding restent possibles quand des équipes ou des droits distincts le nécessitent ; les applications internes ne sont pas d'autres Projets Acrom, qui restent isolés."
+
+  Design:
+    key: graphic
+    standard: true
+    label: Design
+    default_name: Design
+    status: built
+    instantiation: {mode: on_need, when: "Proposé selon les besoins réellement exprimés."}
+    summary: "Créer et modifier des designs vectoriels, identités visuelles, composants et maquettes d'interface."
+    examples: [Branding, Direction artistique, UI-UX, Design textile]
+    creation_criteria: [branding, logo, vector_illustration, user_interface, graphic_charter, textile_design]
+    rules: ""   # les règles d'un Space Design sont celles du canevas (agents.CANVAS)
+    engines:
+      - {role: canvas, adapter: konva, state: built}
+      - {role: vector_processing, adapter: paperjs, state: candidate}
+    capabilities: [vector_canvas_editing, shape_editing, path_editing, layer_editing, frame_editing, component_creation, typography_editing, palette_management, image_layer_import, svg_export, raster_export]
+    sidebar: [layers]
+    views:
+      canvas: [infinite_canvas, property_inspector, palette]
+      assets: [asset_browser, component_browser]
+      design_system: [token_editor, palette, typography]
+    resources:
+      - {kind: design_document}
+      - {kind: frame, parent: design_document}
+      - {kind: layer, parent: frame, nested: true}
+      - {kind: object, parent: layer}
+      - {kind: component, parent: design_document}
+      - {kind: design_token, parent: design_document}
+    selectors: [design_document, frame, layer, object]
+    artifact_types: [logo, vector_illustration, frame, component, visual_identity, design_tokens]
+    formats: {source: [scene_graph_json], export: [svg, png, jpg]}
+    config:
+      font: {type: string, max: 60}
+      palette: {type: map, keys: {type: string, max: 30}, values: {type: string, pattern: "^#[0-9A-Fa-f]{6}$"}, max_items: 12}
+      artboards:
+        type: list
+        max_items: 20
+        items:
+          type: object
+          fields:
+            name: {type: string, required: true, max: 60}
+            width_px: {type: integer, required: true, min: 1, max: 16000}
+            height_px: {type: integer, required: true, min: 1, max: 16000}
+      layers: {type: list, items: {type: string, max: 60}, max_items: 20}
+      infinite_canvas: {type: boolean, default: true}
+    note: "Les calques sont dans la sidebar gauche. Le canvas et l'inspecteur restent au centre. Les exports sont dérivés de la source éditable."
+
+  Image:
+    key: image
+    standard: true
+    label: Image
+    default_name: Images
+    status: agents_only
+    instantiation: {mode: on_need, when: "Proposé selon les besoins réellement exprimés."}
+    summary: "Générer, dessiner, retoucher et organiser les images matricielles, textures et fiches personnages."
+    examples: [Illustration, Character Design, Photographie, Background Art]
+    creation_criteria: [illustration, photography, raster_editing, character_design, image_generation, textures, backgrounds, comics]
+    rules: "Space d'images : dessins, retouches, illustrations (.png, .jpg, .webp, .svg). Tu ne dessines pas pixel par pixel : tu écris des SVG, ou tu décris précisément ce que la personne doit produire ou retoucher."
+    engines:
+      - {role: canvas, adapter: pixijs, state: candidate}
+      - {role: processing, adapter: opencv, state: candidate}
+      - {role: generation, adapter: model_gateway, state: declared}
+    capabilities: [raster_editing, image_generation, mask_editing, layer_editing, brush_editing, color_adjustment, background_removal, reference_conditioning, export_transparent_image]
+    sidebar: [layers]
+    views:
+      canvas: [image_canvas, brush_tools, mask_editor, adjustments, property_inspector]
+      assets: [asset_browser, image_preview]
+    resources:
+      - {kind: image_document}
+      - {kind: layer, parent: image_document, nested: true}
+      - {kind: mask, parent: layer}
+      - {kind: reference_set}
+      - {kind: image_variant, parent: reference_set}
+    selectors: [image_document, layer, mask]
+    artifact_types: [image, layered_image, illustration, texture, character_sheet, visual_variant, background]
+    formats: {source: [layered_image_manifest], export: [png, jpg]}
+    config:
+      image_width: {type: integer, min: 1, default: 1024}
+      image_height: {type: integer, min: 1, default: 1024}
+      views: {type: list, items: {type: string, max: 60}, max_items: 12}
+      background: {type: string, max: 60}
+      editable_layers: {type: boolean, default: true}
+    note: "Une image produite par un modèle n'est pas automatiquement un document multicouche. Les masques et les calques doivent être conservés comme éléments éditables lorsque la procédure le permet."
+
+  3D:
+    key: 3d
+    standard: true
+    label: 3D
+    default_name: 3D
+    status: agents_only
+    instantiation: {mode: on_need, when: "Proposé selon les besoins réellement exprimés."}
+    summary: "Modéliser, éditer, rigger, animer, simuler et rendre des assets et scènes tridimensionnels."
+    examples: [Modeling, Rigging, Motion, Simulation, Level Design]
+    creation_criteria: [3d_modeling, architecture, rigging, motion_capture, simulation, environments, layout]
+    rules: "Space 3D : modèles, scènes et animations. Les livrables sont des fichiers de scène lisibles (.gltf, .obj, .json) ou des scripts qui les génèrent."
+    engines:
+      - {role: viewport, adapter: threejs, state: declared}
+      - {role: processing, adapter: blender, state: candidate}
+      - {role: physics, adapter: rapier, state: candidate}
+    capabilities: [mesh_editing, scene_editing, materials, texture_editing, rigging, keyframe_animation, motion_retargeting, camera_control, lighting, physics_simulation, render_passes, asset_export]
+    sidebar: [scene_tree]
+    views:
+      viewport: [viewport_3d, property_inspector]
+      animation: [viewport_3d, animation_timeline, curve_editor]
+      materials: [viewport_3d, material_editor]
+      simulation: [viewport_3d, simulation_controls]
+      render: [render_preview, render_settings]
+    resources:
+      - {kind: scene}
+      - {kind: object, parent: scene, nested: true}
+      - {kind: mesh, parent: object}
+      - {kind: rig, parent: object}
+      - {kind: bone, parent: rig, nested: true}
+      - {kind: material}
+      - {kind: camera, parent: scene}
+      - {kind: movement}
+    selectors: [scene, object, rig, bone]
+    artifact_types: [mesh, model_3d, scene_3d, rig, material, motion, animation, render_pass]
+    formats: {source: [scene_manifest], export: [glb, gltf, obj, fbx]}
+    config:
+      units: {type: enum, values: [m, cm, mm], default: m}
+      export_format: {type: enum, values: [glb, gltf, obj, fbx], default: glb}
+      texture_resolution: {type: integer, min: 1, default: 1024}
+    note: "Le viewport, le traitement 3D et la simulation peuvent être assurés par des composants distincts. La compatibilité et les pertes éventuelles d'un aller-retour entre formats doivent être contrôlées."
+
+  Movie:
+    key: movie
+    standard: true
+    label: Movie
+    default_name: Vidéo
+    status: agents_only
+    instantiation: {mode: on_need, when: "Proposé selon les besoins réellement exprimés."}
+    summary: "Monter, animer et composer des plans et séquences audiovisuels avec des timelines multipistes."
+    examples: [Montage, Animation 2D, Compositing, VFX]
+    creation_criteria: [video_editing, animation_2d, film, advertising_video, motion_design, compositing, vfx]
+    rules: "Space vidéo : montage et animation. Les livrables sont des plans de montage (liste de plans avec durées, .json ou .md) et des scripts de rendu."
+    engines:
+      - {role: processing, adapter: ffmpeg, state: declared}
+      - {role: composition, adapter: remotion, state: candidate}
+      - {role: preview, adapter: native_web_player, state: candidate}
+    capabilities: [video_preview, timeline_editing, trimming, transitions, keyframes, layer_compositing, alpha_compositing, effects, media_import, audio_sync, video_export]
+    sidebar: []
+    views:
+      editing: [video_player, timeline, media_bin]
+      compositing: [composition_viewer, layer_list, effects, keyframe_editor]
+      media: [media_bin, media_preview]
+      export: [render_settings, export_queue]
+    resources:
+      - {kind: production}
+      - {kind: sequence, parent: production}
+      - {kind: shot, parent: sequence}
+      - {kind: composition, parent: shot}
+      - {kind: layer, parent: composition}
+      - {kind: track, parent: sequence}
+      - {kind: clip, parent: track}
+    selectors: [production, sequence, shot, composition, layer, clip]
+    artifact_types: [shot, sequence, editable_composition, video_clip, render_layer, film]
+    formats: {source: [timeline_manifest, shot_manifest, layer_manifest], layer_media: [png_rgba_sequence, exr_pass, compatible_video_alpha], export: [mp4, mov]}
+    config:
+      width: {type: integer, min: 1, default: 1920}
+      height: {type: integer, min: 1, default: 1080}
+      fps: {type: number, gt: 0, default: 24}
+      duration_seconds: {type: number, gt: 0}
+      export: {type: enum, values: [mp4, mov], default: mp4}
+      multilayer: {type: boolean, default: true}
+    note: "Une production contient des séquences puis des plans. Les plans sont des compositions multicouches éditables, dont les calques sont adressables indépendamment et synchronisés par une caméra et une base temporelle communes. Un export final fige les versions utilisées."
+
+  Audio:
+    key: audio
+    standard: true
+    label: Audio
+    default_name: Audio
+    status: agents_only
+    instantiation: {mode: on_need, when: "Proposé selon les besoins réellement exprimés."}
+    summary: "Générer, enregistrer, éditer, arranger et mixer les musiques originales, voix et bruitages."
+    examples: [Sound Design, Musique, Doublage, Podcast]
+    creation_criteria: [music, ost, dubbing, podcast, sound_design, audio_editing]
+    rules: "Space audio : pistes, voix, musique. Les livrables sont des plans de pistes (.json ou .md), des textes à dire, des scripts de traitement."
+    engines:
+      - {role: waveform, adapter: wavesurfer, state: declared}
+      - {role: processing, adapter: web_audio, state: candidate}
+      - {role: synthesis, adapter: tonejs, state: candidate}
+      - {role: generation, adapter: model_gateway, state: declared}
+    capabilities: [audio_preview, waveform_editing, multitrack_editing, recording, voice_generation, sound_generation, music_generation, mixing, audio_effects, audio_export, midi_editing]
+    sidebar: []
+    views:
+      session: [audio_timeline, waveform, clip_editor]
+      mixer: [mixer, effects]
+      media: [audio_browser, audio_preview]
+      export: [export_settings]
+    resources:
+      - {kind: session}
+      - {kind: track, parent: session}
+      - {kind: clip, parent: track}
+      - {kind: sound_asset}
+      - {kind: instrument}
+    selectors: [session, track, clip]
+    artifact_types: [audio_session, track, voice_clip, sound_effect, music, ost, audio_mix]
+    formats: {source: [audio_session_manifest], export: [wav, mp3]}
+    config:
+      sample_rate_hz: {type: enum, values: [44100, 48000], default: 48000}
+      channels: {type: enum, values: [1, 2], default: 2}
+      format: {type: enum, values: [wav, mp3], default: wav}
+      duration_seconds: {type: number, gt: 0}
+      vocals: {type: boolean, default: false}
+    note: "La génération IA et le moteur d'édition audio sont distincts. La provenance et les droits d'utilisation des sons doivent être contrôlés avant distribution."
+
+  Communication:
+    key: communication
+    standard: true
+    label: Communication
+    default_name: Communication
+    status: agents_only
+    instantiation: {mode: on_need, when: "Proposé selon les besoins réellement exprimés."}
+    summary: "Gérer boîtes, conversations, contacts, campagnes mail, réseaux sociaux et calendriers éditoriaux."
+    examples: [Marketing, Mailing, Social Media, Relations presse, Support]
+    creation_criteria: [email, mailing, newsletter, social_media, marketing_campaign, public_relations, customer_communication]
+    rules: "Space de communication : mails, campagnes, réseaux sociaux. Tu prépares des brouillons ; rien ne part sans la validation de la personne."
+    engines:
+      - {role: email_editor, adapter: mjml, state: candidate}
+      - {role: calendar, adapter: fullcalendar, state: candidate}
+      - {role: connectors, adapter: authorized_provider_adapters, state: declared}
+    capabilities: [inbox_read, conversation_management, draft_message, newsletter_edit, audience_segment, editorial_schedule, social_draft, authorized_send, authorized_publish, campaign_reporting, social_analytics]
+    sidebar: []
+    views:
+      inbox: [mailbox, message_viewer, message_composer]
+      campaigns: [campaign_editor, email_preview, delivery_report]
+      social: [post_editor, post_preview, channel_status]
+      calendar: [editorial_calendar]
+      contacts: [contact_list, audience_segments]
+      analytics: [campaign_metrics, channel_metrics]
+    resources:
+      - {kind: mailbox}
+      - {kind: thread, parent: mailbox}
+      - {kind: message, parent: thread}
+      - {kind: channel}
+      - {kind: campaign}
+      - {kind: publication, parent: campaign}
+      - {kind: audience}
+    selectors: [mailbox, thread, message, channel, campaign, publication]
+    artifact_types: [message_draft, newsletter, campaign, social_publication, editorial_calendar, delivery_receipt, campaign_report]
+    formats: {source: [message_manifest, campaign_manifest], export: [html, md, json]}
+    config:
+      channels: {type: list, items: {type: string, max: 40}, max_items: 12}
+      audience: {type: string, max: 200}
+      auto_publish: {type: boolean, default: false, fixed: true}
+      auto_send: {type: boolean, default: false, fixed: true}
+    note: "Les connexions aux services de mail et de réseaux sociaux passent par des adaptateurs autorisés. Aucune connexion n'est supposée active ; les envois et publications exigent une validation humaine."
+
+  Workflow:
+    key: workflow
+    standard: true
+    label: Workflow
+    default_name: Workflow
+    status: planned
+    instantiation: {mode: on_need, when: "Proposé selon les besoins réellement exprimés. Planifié : pas encore disponible, ONE ne le crée pas."}
+    summary: "Concevoir, tester et exécuter des procédures nodales réutilisables et versionnées pour les données et les médias."
+    examples: [Génération de personnages, Génération de décors, Production vidéo, Automatisation]
+    creation_criteria: [repetitive_production, multi_step_generation, multi_model_pipeline, batch_generation, automation, evaluation, reproducible_asset_production]
+    rules: ""   # à écrire quand le type sera construit
+    engines:
+      - {role: graph, adapter: vue_flow, state: candidate}
+      - {role: execution, adapter: inngest, state: candidate}
+      - {role: media_execution, adapter: comfyui, state: candidate}
+      - {role: models, adapter: model_gateway, state: declared}
+    capabilities: [node_graph_editing, typed_inputs_outputs, branching, batch_execution, parallel_execution, model_routing, artifact_reference, deterministic_processing, technical_evaluation, qualitative_evaluation, cost_tracking, duration_tracking, model_comparison, rerun, versioned_workflow]
+    sidebar: []
+    views:
+      editor: [node_canvas, node_inspector, artifact_preview]
+      executions: [execution_history, execution_graph, execution_logs]
+      evaluations: [evaluation_report, model_comparator]
+      consumption: [token_usage, media_usage, execution_time, cost_breakdown]
+      templates: [workflow_browser, workflow_preview]
+    resources:
+      - {kind: workflow}
+      - {kind: revision, parent: workflow}
+      - {kind: node, parent: revision}
+      - {kind: execution, parent: revision}
+      - {kind: evaluation, parent: execution}
+    selectors: [workflow, revision, node, execution]
+    artifact_types: [workflow_definition, execution_report, evaluation_report]
+    formats: {source: [workflow_manifest], export: [yaml, json]}
+    config:
+      parallelism: {type: integer, min: 1, default: 2}
+      max_retries: {type: integer, min: 0, max: 2, default: 2}
+      block_if_incompatible: {type: boolean, default: true, fixed: true}
+      execution_budget_eur: {type: number, min: 0}
+      metrics:
+        type: list
+        max_items: 20
+        items: {type: string, max: 60}
+        default: [input_tokens, output_tokens, media_units, elapsed_time, compute_time, human_wait_time, cost, quality, retries, cost_per_validated_artifact]
+    note: "Les procédures sont réutilisables, versionnées, exécutables en lot et compatibles avec les images, la vidéo, la 3D, l'audio et les données. Le routeur exige toutes les capacités obligatoires. Les évaluations comparent des exécutions ayant les mêmes entrées et exigences. Les artefacts métier sont enregistrés dans leur Space propriétaire."
+
+  Custom:
+    key: custom
+    standard: false
+    label: Custom
+    default_name: Sur mesure
+    status: planned   # désactivé (décision de Cherif, 20 déc.) : la fonctionnalité demande du temps de développement. Les Spaces Custom existants restent lisibles.
+    instantiation: {mode: last_resort, when: "Hors décompte des dix types. Seulement pour un besoin métier clairement identifié qu'un ou plusieurs types standards ne couvrent pas. Si un type standard suffit, ONE le choisit en priorité. Une capacité standard pas encore implémentée ne justifie pas un Custom."}
+    summary: "Générer un environnement métier qui n'existe pas dans les dix types standards : l'utilisateur explique son besoin, les agents proposent et construisent une structure adaptée."
+    examples: [CRM d'une agence, ERP d'atelier, Registre de stock, Suivi de production d'un studio]
+    creation_criteria: [unmet_business_need]
+    rules: "Space sur mesure : outils métier (CRM, tableaux de bord, générateurs). Les livrables sont des widgets et des données, que la personne peut lire et modifier."
+    engines: []
+    capabilities: []
+    sidebar: []
+    views: {}
+    resources: []
+    selectors: []
+    artifact_types: []
+    formats: {}
+    config:
+      purpose: {type: string, max: 300, required: true}
+      unmet_capabilities: {type: list, items: {type: string, max: 120}, max_items: 20, required: true}
+      form_fields: {type: list, items: {type: string, max: 60}, max_items: 30}
+      # Les trois réglages suivants n'ont pas de structure définie : champs libres jusqu'à ce qu'elle le soit.
+      components: {type: list, items: {type: object, open: true, fields: {}}, max_items: 30}
+      entities: {type: list, items: {type: object, open: true, fields: {}}, max_items: 30}
+      actions: {type: list, items: {type: object, open: true, fields: {}}, max_items: 30}
+      integrations: {type: list, items: {type: string, max: 80}, max_items: 20}   # références d'outils enregistrés
+      generated_code: {type: string, max: 200}                                    # référence à la source de l'extension
+      visibility: {type: enum, values: [private, published], default: private}
+    note: "L'extension est privée par défaut, isolée du cœur d'Acrom (réseau, données et secrets contrôlés), et validée avant activation. Les installations restent isolées : on partage la définition, pas les données, la mémoire d'exécution ou les secrets."
+
+# Le manifeste lui-même : ce qui entoure les Spaces.
+project:
+  name: {type: string, max: 60}
+  blurb: {type: string, max: 120}
+  brief: {type: string, max: 4000}
+  objective: {type: string, max: 600}
+  language: {type: string, max: 8, default: fr}
+  stack:
+    type: object
+    fields:
+      front: {type: string, max: 80}
+      back: {type: string, max: 80}
+      base: {type: string, max: 80}
+      code: {type: string, max: 80}
+      raison: {type: string, max: 600}
+  docs: {type: map, keys: {type: string, pattern: "^[A-Za-z0-9_-]{1,40}\\.md$"}, values: {type: string, max: 8000}, max_items: 8}
+  design:
+    type: object
+    fields:
+      colors: {type: map, keys: {type: string, max: 30}, values: {type: string, pattern: "^#[0-9A-Fa-f]{6}$"}, max_items: 12}
+      fonts: {type: map, keys: {type: string, max: 30}, values: {type: string, max: 60}, max_items: 4}
+      radius: {type: integer, min: 0, max: 64}
+      voice: {type: string, max: 200}
+  pages:
+    type: list
+    max_items: 12
+    items:
+      type: object
+      fields:
+        name: {type: string, max: 60}
+        title: {type: string, max: 160}
+        subtitle: {type: string, max: 300}
+        cta: {type: string, max: 60}
+        sections: {type: list, max_items: 8, items: {type: object, fields: {title: {type: string, max: 120}, text: {type: string, max: 600}}}}
+  api:
+    type: list
+    max_items: 30
+    items:
+      type: object
+      fields:
+        method: {type: enum, values: [GET, POST, PUT, PATCH, DELETE]}
+        path: {type: string, max: 200}
+        description: {type: string, max: 300}

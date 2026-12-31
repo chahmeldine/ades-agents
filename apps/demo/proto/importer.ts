@@ -154,7 +154,8 @@ export function useImporter(logic: any) {
     try {
       const msgs = (logic.state.draft?.msgs || []).map((m: any) => ({ me: !!m.me, text: m.text }));
       const files = await attached(logic.state.draft?.items);
-      add([one((await call("/api/ui/one", { messages: msgs, files, ...currentModel() })).reply)]);
+      const r = await call("/api/ui/one", { messages: msgs, files, ...currentModel() });
+      add([one(r.reply)], { ready: r.ready, missing: r.missing, suggested: r.name });
     } catch (e: any) { add([one(`Je n'arrive pas à répondre : ${e.message}`)]); }
     state.busy = "";
   }
@@ -166,12 +167,15 @@ export function useImporter(logic: any) {
       const id = `p${Date.now().toString(36)}`;
       const conversation = draft.msgs.map((m: any) => `${m.me ? "Personne" : "ONE"} : ${m.text}`);
       const r = await call("/api/ui/create", { id, name, conversation, files: await attached(draft.items), ...currentModel() });
-      const names = { coding: "Application web", graphic: "Design", knowledge: "Knowledge" };
+      const ROLES: Record<string, string> = { coding: "Codeur", graphic: "Designer", knowledge: "Documentaliste", write: "Rédacteur", image: "Illustrateur", "3d": "Modeleur", movie: "Monteur", audio: "Ingénieur son", mail: "Communicant" };
+      const made: { key: string; name: string; type: string; objective: string }[] = r.spaces;
+      // Un second Space du même type (« coding~2 ») rejoint les Spaces ajoutés, que l'interface sait déjà afficher.
+      const extra = made.filter((s) => s.key.includes("~")).map((s) => s.key);
       const entry = {
-        id, name: r.name, blurb: r.blurb, spaces: ["coding", "graphic", "knowledge"], origin: draft.msgs.filter((m: any) => m.me).map((m: any) => m.text), files: [],
-        agents: [["Codeur", "coding", "Écrit le site et l'API.", ""], ["Designer", "graphic", "Tient la charte et les maquettes.", ""], ["Documentaliste", "knowledge", "Tient les infos du projet et sa documentation.", ""]],
+        id, name: r.name, blurb: r.blurb, spaces: made.filter((s) => !s.key.includes("~")).map((s) => s.key), origin: draft.msgs.filter((m: any) => m.me).map((m: any) => m.text), files: [],
+        agents: made.map((s) => [ROLES[s.key.split("~")[0]!] || s.name, s.key, s.objective, ""]),
       };
-      logic.setState({ pNew: [...(logic.state.pNew || []), entry], spNames: { ...(logic.state.spNames || {}), ...Object.fromEntries(Object.entries(names).map(([k, v]) => [`${id}|${k}`, v])) }, draft: null, genOpen: false, brEd: "", page: "project", project: id, sub: "brief", brTab: "obj", toast: `${r.name} est créé : documentation, design system, maquettes de ${r.pages.length} pages, site et API.` });
+      logic.setState({ pNew: [...(logic.state.pNew || []), entry], added: { ...logic.state.added, [id]: extra }, spNames: { ...(logic.state.spNames || {}), ...Object.fromEntries(made.map((s) => [`${id}|${s.key}`, s.name])) }, draft: null, genOpen: false, brEd: "", page: "project", project: id, sub: "brief", brTab: "obj", toast: `${r.name} est créé, avec ${made.length} Spaces : ${made.map((s) => s.name).join(", ")}.` });
     } catch (e: any) { add([one(`La création a échoué : ${e.message}`)]); }
     state.busy = "";
   }
@@ -207,8 +211,12 @@ export function useImporter(logic: any) {
       if (path) return void scan(path, text);
       add([me(text), one("C'est noté. Continue, ou génère le projet.")]);
     };
+    // « Générer » n'apparaît que quand le serveur juge le cadrage suffisant ; un dossier importé a déjà son contenu.
+    out.npCanGen = !!(draft?.folder || draft?.ready);
+    // Le nom proposé vient de ce que ONE a compris, pas du premier mot écrit.
+    if (draft?.suggested) out.npGuess = draft.suggested;
     if (!draft?.folder) {
-      out.npSpaces = "Application web, Design et Documentation";
+      out.npSpaces = "utiles à ton besoin";
       out.npGen = () => { if (!state.busy) create((document.getElementById("np-name") as HTMLInputElement | null)?.value.trim() || gen.name); };
     }
     // Historique : un clic ouvre ce que la tâche a produit (artefact ou fact), dans son Space.

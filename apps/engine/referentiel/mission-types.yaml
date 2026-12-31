@@ -1,0 +1,140 @@
+# Le référentiel des missions : version 0.1.0 (proposition du 20 déc. 2026, rédigée par Cherif).
+#
+# Une mission est une unité de travail demandée par une personne ou un agent habilité, confiée à un responsable, et close seulement quand un résultat
+# attendu est produit, vérifié et validé. Un « c'est fait » n'est jamais une preuve. Ce fichier dit ce qu'une mission peut être ; le contrat d'une
+# mission précise (écrit par THREE avant l'exécution) est vérifié contre lui par mission_contract.py.
+#
+# ÉTAT : branché. Les missions d'un Space naissent « created », THREE écrit le contrat d'après son ordre, contracts.freeze le vérifie contre ce fichier
+# et le fige, les statuts suivent les transitions ci-dessous (db.move refuse les autres) et les contrôles sont gardés avec leurs preuves.
+# FIVE évalue (avis motivé, jamais d'approbation par défaut), THREE décide d'après SIX et FIVE.
+# Pas encore là : les contrôles SIX autres que ceux marqués « available », la révision de contrat et l'approbation humaine par critère.
+#
+# Les contrôles SIX viennent de six-tools.yaml. Les types de Space viennent de space-types.yaml.
+
+version: 0.1.0
+
+# Les acteurs. decides_final : peut décider la validation finale d'une mission de Space (dans ses droits, sous réserve des validations humaines).
+actors:
+  ONE: {nature: "Agent stratégique du compte", role: "Cadre le Projet, utilise les référentiels, propose la matrice déclarative. Ne réalise pas les missions métier.", decides_final: false}
+  TWO: {nature: "Agent dirigeant du Projet", role: "Traduit une demande en missions de Space, orchestre les dépendances, contrôle la livraison au niveau Projet. Ne contourne pas THREE.", decides_final: false}
+  THREE: {nature: "Agent superviseur d'un Space", role: "Définit le contrat, attribue, supervise, examine les preuves, décide de valider, faire corriger ou bloquer.", decides_final: true}
+  FOURTH: {nature: "Agent producteur spécialisé", role: "Exécute la mission, produit les résultats, déclare les éléments modifiés. Ne s'auto-valide pas.", decides_final: false}
+  FIVE: {nature: "Agent évaluateur indépendant", role: "Évalue la production au regard du contrat, rend un avis motivé. Rattaché à THREE, pas un chef de FOURTH.", decides_final: false}
+  SIX: {nature: "Services et outils de test", role: "Exécute des vérifications reproductibles et produit des observations, rapports et preuves. Pas de décision métier, pas un agent autonome.", decides_final: false}
+  human: {nature: "Demandeur, éditeur ou approbateur habilité", role: "Peut approuver ou refuser dans son périmètre.", decides_final: false}
+
+# Les statuts. column : regroupement du statut dans l'Historique.
+statuses:
+  created: {column: todo, meaning: "Demande enregistrée, contrat en préparation"}
+  not_started: {column: todo, meaning: "Contrat prêt, affectation autorisée"}
+  in_progress: {column: doing, meaning: "Production en cours, y compris correction"}
+  in_review: {column: to_verify, meaning: "Candidat soumis ; FIVE, SIX et revue THREE en cours"}
+  awaiting_human: {column: to_validate, meaning: "Approbation humaine obligatoire avant une action ou une clôture"}
+  blocked: {column: blocked, meaning: "Prérequis absent ou échec non résolu"}
+  completed: {column: done, meaning: "Validation, preuves et sorties requises persistées", terminal: true}
+  cancelled: {column: history, meaning: "Annulation enregistrée", terminal: true}
+columns: [todo, doing, to_verify, to_validate, done, blocked, history]
+
+# Les transitions permises. L'annulation est possible depuis tout statut non terminal, selon les permissions. Une mission terminée ne revient pas
+# en cours : une modification donne une mission liée.
+transitions:
+  - {from: created, to: not_started, why: contrat prêt}
+  - {from: not_started, to: in_progress, why: prise en charge}
+  - {from: in_progress, to: in_review, why: candidat enregistré}
+  - {from: in_review, to: in_progress, why: correction autorisée}
+  - {from: in_review, to: awaiting_human, why: approbation requise}
+  - {from: awaiting_human, to: in_review, why: décision de revue reçue}
+  - {from: in_review, to: completed, why: accepté et persisté}
+  - {from: in_progress, to: awaiting_human, why: avant action protégée}
+  - {from: awaiting_human, to: in_progress, why: action autorisée}
+  - {from: in_review, to: blocked, why: échec sans reprise}
+  - {from: in_progress, to: blocked, why: prérequis manquant}
+  - {from: awaiting_human, to: blocked, why: refus ou impossibilité}
+  - {from: created, to: blocked, why: contrat impossible}
+  - {from: not_started, to: blocked, why: prérequis disparu}
+  - {from: blocked, to: not_started, why: reprise autorisée}
+
+# Les décisions de THREE.
+decisions:
+  accept: "Enregistre la décision et déclenche la promotion autorisée des outputs concernés"
+  correct: "Renvoie des écarts précis à FOURTH, sans modifier silencieusement le contrat"
+  wait_human: "Demande une approbation identifiée et suspend les actions interdites sans celle-ci"
+  block: "Explique le prérequis manquant, l'échec durable ou l'absence de solution admissible ; remonte à TWO"
+  revise_contract: "Propose un changement avec ses conséquences ; les validations et preuves touchées sont à refaire"
+  cancel: "Suit la politique du Projet ; enregistre les effets déjà réalisés et les résidus éventuels"
+
+# Limites : trois tentatives de production au total (la première + deux reprises). Au-delà, la mission est bloquée et remonte à TWO et à l'humain.
+limits:
+  max_production_attempts: 3
+  max_corrections: 2
+
+# Résultats d'un contrôle SIX. Seul passed est un succès : un contrôle requis en erreur, absent ou indéterminé interdit la clôture automatique.
+check_statuses: [passed, failed, blocked, error, inconclusive, not_run]
+evaluation_statuses: [passed, failed, inconclusive]   # FIVE : jamais d'approbation par défaut quand il ne peut pas conclure
+
+# Les familles de missions. La famille est un champ technique ; le tag visible dans l'Historique reste le nom du Space.
+families:
+  create_artifact: "Création d'un document, logo, planche, scène, composant"
+  update_artifact: "Correction, transformation, régénération ciblée"
+  update_fact: "Modification d'une valeur canonique"
+  evaluate: "Revue, comparaison, benchmark"
+  verify_state: "Constat d'une situation ou d'un état externe"
+  execute_external_action: "Envoi, déploiement, publication, opération sur système"
+  propagate_dependency: "Adaptation à une nouvelle version stable"
+  run_pipeline: "Pipeline de génération ou de traitement"
+  aggregate: "Mission TWO avec des résultats de plusieurs Spaces"
+
+# Les origines d'une mission. Une mission automatique indique le déclencheur et l'autorité ou la politique qui la rend possible.
+triggers: [user_request_two, user_request_three, planned_objective, dependency_propagation, monitoring_incident, project_obligation, cross_space_request]
+
+# Les sortes de résultat et les types transverses de production. Les agents n'inventent pas d'autres types au moment de la production.
+output_kinds: [artifact, artifact_fragment, fact, external_resource, finding]
+transversal_artifact_types: [verification_report, operation_receipt, external_reference, finding]
+
+# Critères d'acceptation. method : deterministic (SIX), qualitative (FIVE), hybrid (les deux, tous deux requis), human_review (une personne).
+criterion_methods: [deterministic, qualitative, hybrid, human_review]
+review_policies: [independent_six, independent_five, human]
+destination_modes: [historic, current, read_only_recheck]   # le clic ne rejoue jamais l'opération de production
+
+# La forme du contrat d'une mission (écrit par THREE, figé avant l'exécution). Vérifié par mission_contract.check_contract.
+contract:
+  objective: {type: string, required: true, max: 600}
+  requested_by:
+    type: object
+    required: true
+    fields:
+      user_id: {type: string, required: true, max: 80}
+      display_name: {type: string, max: 120}
+  triggered_by:
+    type: object
+    required: true
+    fields:
+      type: {type: string, required: true, max: 60}
+      ref: {type: string, max: 120}
+  responsibility:
+    type: object
+    required: true
+    fields:
+      supervised_by: {type: string, required: true, max: 80}
+      assigned_to: {type: string, required: true, max: 80}
+      evaluated_by: {type: string, max: 80}
+      project_supervisor: {type: string, max: 80}
+  execution_policy:
+    type: object
+    fields:
+      max_production_attempts: {type: integer, min: 1, max: 3}
+      max_corrections: {type: integer, min: 0, max: 2}
+      max_cost_eur: {type: number, min: 0}
+      deadline: {type: string, max: 40}
+      prohibit_real_email_send: {type: boolean}
+  # output_schema, acceptance_criteria et destinations ont des règles croisées : voir mission_contract.py
+  output_schema: {type: object, required: true, open: true, fields: {}}
+  acceptance_criteria: {type: list, required: true, max_items: 40, items: {type: object, open: true, fields: {}}}
+  destinations: {type: list, max_items: 40, items: {type: object, open: true, fields: {}}}
+  registry_versions: {type: map, keys: {type: string, max: 40}, values: {type: string, max: 20}, max_items: 10}
+
+# Les événements, tous attribués (acteur, horodatage, révision, tentative, preuves, motif).
+events: [mission.created, mission.contract_frozen, mission.assigned, production.started, production.submitted, verification.requested,
+         verification.finished, evaluation.submitted, mission.correction_requested, mission.approval_requested, mission.approval_granted,
+         mission.approval_denied, mission.accepted, artifact.promoted_to_stable, mission.completed, mission.blocked, mission.cancelled,
+         mission.contract_revised]

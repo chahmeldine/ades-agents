@@ -568,7 +568,12 @@ async fn post_one(State(app): State<Shared>, Payload(d): Payload<OneIn>) -> Resu
     if d.messages.len() > 40 || d.messages.iter().any(|m| m.text.chars().count() > 8000) {
         return Err(refused("Requête invalide"));
     }
-    Ok(Json(json!({ "reply": work(move || one::reply(&app, &d.messages, &d.files, model)).await? })))
+    Ok(Json(work(move || {
+        let reply = one::reply(&app, &d.messages, &d.files, model.clone())?;
+        let mut out = one::readiness(&app, &d.messages, model);
+        out["reply"] = reply.into();
+        Ok(out)
+    }).await?))
 }
 
 #[derive(Deserialize)]

@@ -134,3 +134,5 @@ Animation retenue (version C) : cubes, puis cinq traits en même temps (trois de
 Accueil, étape 2 : les trois abonnements, une carte « Autre modèle » (clé API par liste déroulante, ou modèle sur l’ordinateur avec téléchargement par Ollama, POST/GET /api/ui/pull), « Continuer » fixé en bas.
 
 Essais rapides : `tester.cmd` (Windows) lance le moteur depuis les sources et ouvre le navigateur ; l’installateur n’est compilé qu’après validation.
+
+Référentiel de ONE (apps/engine/referentiel/, trois YAML fournis par Chérif, copiés tels quels). space-types.yaml est branché : ONE écrit un manifeste, le serveur le vérifie (inconnu refusé, Knowledge d’office), les Spaces en découlent, et « Générer le projet » exige un objectif et au moins un besoin reconnu. mission-types.yaml et six-tools.yaml ne sont pas encore branchés dans le moteur Rust, malgré leur en-tête (écrit pour le moteur Python).

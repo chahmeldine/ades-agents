@@ -31,6 +31,7 @@ mod plans;
 mod publish;
 mod rag;
 mod reactive;
+mod referential;
 mod styx;
 mod tartaros;
 mod browser;

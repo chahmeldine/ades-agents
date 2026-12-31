@@ -1,0 +1,82 @@
+# Le catalogue des contrôles SIX : version 0.1.0 (proposition du 20 déc. 2026), 54 capacités candidates.
+#
+# SIX est un composant d'outils de vérification, pas un agent : il exécute des contrôles reproductibles et écrit des rapports. Ce catalogue
+# décrit des CANDIDATS. L'installation, l'activation, la licence, la disponibilité, les versions et les droits d'un outil sont contrôlés avant
+# toute exécution réelle : nommer un outil ici ne l'exécute pas (state: candidate). Une capacité absente ou indisponible n'est jamais un succès.
+# Un contrôle d'une mission s'y réfère par son id (check_ref). « available » : le code existe (contracts.py) et tourne dans les missions ; seuls
+# artifact.exists, artifact.integrity, artifact.schema (JSON valide seulement : aucun schéma n'est fourni aujourd'hui), references.resolve et fact.equals le
+# sont ; les 49 autres restent candidats. fact.constraint et artifact.diff attendent que quelque chose produise leurs entrées (prédicat, fragments protégés). Les entrées, paramètres, permissions, timeouts et limites de chaque capacité
+# restent à décrire ; ils ne sont pas inventés ici.
+#   group      le groupe du catalogue
+#   tools      outils ou adaptateurs candidats
+#   evidence   les preuves que le contrôle doit produire
+version: 0.1.0
+capabilities:
+  # facts
+  fact.equals: {group: facts, state: available, tools: ["Acrom native comparison worker"], evidence: [observed_value, expected_value, artifact_version, result]}
+  fact.constraint: {group: facts, state: candidate, tools: ["Acrom native validation worker", "Ajv"], evidence: [observed_value, predicate, result]}
+  # artifacts
+  artifact.exists: {group: artifacts, state: available, tools: ["Acrom artifact resolver"], evidence: [resolved_reference, content_hash, result]}
+  artifact.integrity: {group: artifacts, state: available, tools: ["Acrom storage worker", "SHA-256"], evidence: [file_inventory, hashes, missing_files]}
+  artifact.diff: {group: artifacts, state: candidate, tools: ["Acrom diff worker", "Git diff"], evidence: [diff, changed_fragments, protected_fragment_checks]}
+  artifact.schema: {group: artifacts, state: available, tools: ["Ajv", "python-jsonschema"], evidence: [validation_errors, schema_version, content_hash]}
+  # references
+  references.resolve: {group: references, state: available, tools: ["Acrom reference resolver"], evidence: [resolved_versions, missing_refs, access_failures]}
+  # office
+  office.pdf_integrity: {group: office, state: candidate, tools: ["qpdf", "pdfinfo"], evidence: [parse_report, page_count]}
+  office.openxml_integrity: {group: office, state: candidate, tools: ["Open XML SDK validation", "ZIP integrity worker"], evidence: [format_errors, file_inventory]}
+  office.document_content: {group: office, state: candidate, tools: ["Apache POI", "LibreOffice headless", "Acrom structured document worker"], evidence: [text_extract, matched_fields, missing_sections]}
+  office.spreadsheet: {group: office, state: candidate, tools: ["LibreOffice headless", "Apache POI", "Univer adapter"], evidence: [cell_results, calculation_report]}
+  office.presentation: {group: office, state: candidate, tools: ["LibreOffice headless", "Open XML inspection worker"], evidence: [slide_manifest, render_report]}
+  # knowledge
+  knowledge.markdown: {group: knowledge, state: candidate, tools: ["markdownlint-cli2", "remark"], evidence: [lint_report, line_references]}
+  knowledge.internal_links: {group: knowledge, state: candidate, tools: ["Acrom link graph worker", "remark"], evidence: [linked_note_ids, broken_anchors]}
+  knowledge.external_links: {group: knowledge, state: candidate, tools: ["lychee", "HTTP probe worker"], evidence: [url_statuses, timestamp]}
+  # coding
+  coding.unit_tests: {group: coding, state: candidate, tools: ["Vitest", "Jest", "pytest", "JUnit"], evidence: [test_report, commit_id, test_ids, exit_status]}
+  coding.integration_tests: {group: coding, state: candidate, tools: ["Vitest", "pytest", "Testcontainers"], evidence: [test_report, environment_id, commit_id]}
+  coding.browser_e2e: {group: coding, state: candidate, tools: ["Playwright", "Cypress"], evidence: [test_report, screenshots_if_authorized, trace, failed_step]}
+  coding.api_contract: {group: coding, state: candidate, tools: ["Bruno", "Schemathesis"], evidence: [redacted_request_response_report, status_codes, assertion_results]}
+  coding.static_analysis: {group: coding, state: candidate, tools: ["ESLint", "TypeScript compiler", "Ruff", "SonarQube"], evidence: [findings, file_line_refs, quality_gate]}
+  coding.build: {group: coding, state: candidate, tools: ["Build runner", "Docker build sandbox"], evidence: [build_log, artifact_hashes, exit_status]}
+  coding.security_scan: {group: coding, state: candidate, tools: ["Semgrep", "Trivy", "OWASP Dependency-Check"], evidence: [scan_report, finding_ids, scan_scope]}
+  coding.load_test: {group: coding, state: candidate, tools: ["k6"], evidence: [latency_metrics, error_rate, run_configuration]}
+  coding.database_query: {group: coding, state: candidate, tools: ["Registered SQL read-only adapter"], evidence: [query_hash, result_count, redacted_result, snapshot_timestamp]}
+  coding.deployment_health: {group: coding, state: candidate, tools: ["Provider read API", "HTTP health check worker", "OpenTelemetry query adapter"], evidence: [deployment_ref, observed_revision, health_result]}
+  coding.pull_request: {group: coding, state: candidate, tools: ["GitHub API adapter", "GitLab API adapter"], evidence: [pr_mr_reference, check_results, review_state]}
+  # design
+  graphic.svg_integrity: {group: design, state: candidate, tools: ["xmllint", "resvg", "Acrom scene graph worker"], evidence: [svg_report, render_preview, object_refs]}
+  graphic.tokens: {group: design, state: candidate, tools: ["Acrom design-token worker", "Ajv"], evidence: [token_diff, mismatched_element_refs]}
+  graphic.visual_regression: {group: design, state: candidate, tools: ["pixelmatch", "OpenCV"], evidence: [diff_image, difference_metric, render_conditions]}
+  graphic.contrast: {group: design, state: candidate, tools: ["axe-core", "Acrom contrast calculator"], evidence: [observed_ratios, failing_element_refs]}
+  # image
+  image.metadata: {group: image, state: candidate, tools: ["ImageMagick", "Pillow"], evidence: [observed_dimensions, format, decode_result]}
+  image.alpha: {group: image, state: candidate, tools: ["ImageMagick", "OpenCV", "Pillow"], evidence: [alpha_statistics, mask_diff]}
+  image.layer_integrity: {group: image, state: candidate, tools: ["Acrom layer manifest worker", "Ajv"], evidence: [layer_inventory, missing_refs]}
+  # 3d
+  3d.gltf_integrity: {group: 3d, state: candidate, tools: ["Khronos glTF Validator"], evidence: [validation_report, asset_dependencies]}
+  3d.geometry: {group: 3d, state: candidate, tools: ["Blender headless inspection", "trimesh"], evidence: [geometry_report, object_refs, mesh_metrics]}
+  3d.rig_motion: {group: 3d, state: candidate, tools: ["Blender headless inspection", "Acrom animation worker"], evidence: [rig_report, animation_metadata]}
+  3d.render_passes: {group: 3d, state: candidate, tools: ["OpenImageIO", "Blender inspection", "Acrom render manifest worker"], evidence: [pass_inventory, metadata_differences]}
+  # movie
+  movie.metadata: {group: movie, state: candidate, tools: ["ffprobe"], evidence: [media_metadata, comparison_result]}
+  movie.layer_sync: {group: movie, state: candidate, tools: ["ffprobe", "OpenImageIO", "Acrom timeline worker"], evidence: [layer_checks, missing_frames, timebase_report]}
+  movie.decode: {group: movie, state: candidate, tools: ["FFmpeg"], evidence: [decode_log, error_count]}
+  movie.reference_quality: {group: movie, state: candidate, tools: ["FFmpeg with libvmaf", "PSNR/SSIM worker"], evidence: [metric_report, reference_hash]}
+  # audio
+  audio.metadata: {group: audio, state: candidate, tools: ["ffprobe"], evidence: [observed_audio_metadata]}
+  audio.levels: {group: audio, state: candidate, tools: ["FFmpeg ebur128", "FFmpeg astats"], evidence: [level_measurements, policy_comparison]}
+  audio.track_integrity: {group: audio, state: candidate, tools: ["Acrom audio session worker", "Ajv"], evidence: [track_inventory, clip_checks]}
+  # communication
+  communication.campaign_content: {group: communication, state: candidate, tools: ["Acrom campaign worker", "MJML rendering adapter"], evidence: [draft_report, render_preview, missing_variables]}
+  communication.recipient_set: {group: communication, state: candidate, tools: ["Acrom recipient worker", "Authorized contact data read adapter"], evidence: [redacted_target_comparison, recipient_count, snapshot_id]}
+  communication.send_receipt: {group: communication, state: candidate, tools: ["Gmail read adapter", "Microsoft Graph read adapter", "Brevo events adapter"], evidence: [message_ids, provider_receipts, failed_or_missing_count, observed_at]}
+  communication.publication: {group: communication, state: candidate, tools: ["Social platform read adapter", "Provider event worker"], evidence: [publication_reference, observed_status, timestamp]}
+  # workflow
+  workflow.graph: {group: workflow, state: candidate, tools: ["Acrom DAG worker", "Ajv"], evidence: [graph_validation_report, invalid_nodes]}
+  workflow.run: {group: workflow, state: candidate, tools: ["Acrom run ledger worker", "Inngest event adapter"], evidence: [node_states, output_refs, missing_outputs]}
+  workflow.consumption: {group: workflow, state: candidate, tools: ["Acrom usage ledger worker", "Postgres aggregation"], evidence: [per_node_metrics, run_elapsed_time, cost_per_validated_artifact, missing_usage_fields]}
+  workflow.comparison: {group: workflow, state: candidate, tools: ["Acrom evaluation comparison worker"], evidence: [comparison_report, invalid_trials, observed_metrics]}
+  # custom
+  custom.data_rules: {group: custom, state: candidate, tools: ["Ajv", "Registered invariant worker", "Read-only SQL adapter"], evidence: [rule_results, affected_entity_refs]}
+  custom.extension_permissions: {group: custom, state: candidate, tools: ["Acrom policy worker", "Schema validator", "Sandbox test runner"], evidence: [permission_diff, sandbox_report]}
