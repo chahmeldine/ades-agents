@@ -143,14 +143,47 @@ header{border-bottom:1px solid rgba(255,255,255,0.08)!important}
 </sc-if>
 
 <sc-if value="{{ isOverview }}" hint-placeholder-val="{{ false }}">
-<div style="flex: 1; min-width: 0; min-height: 0; overflow-y: auto; padding: 32px 40px 60px">
-<h1 style="margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; font-weight: 700; font-size: 28px">Vue d’ensemble</h1>
-<div style="margin-top: 28px; font-size: 13px; color: #9A97B5">En attente</div>
+<div style="flex: 1; min-width: 0; min-height: 0; overflow-y: auto; padding: 24px 36px 92px"><div style="max-width: 1080px; display: flex; flex-direction: column; gap: 18px">
+<h1 style="margin: 0; font-weight: 700; font-size: 26px">Vue d’ensemble</h1>
+<div role="tablist" aria-label="Vue d’ensemble" style="display: flex; gap: 28px; box-shadow: inset 0 -1px 0 rgba(255,255,255,0.08)"><sc-for list="{{ ov.tabs }}" as="t" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{ t.on }}" onClick="{{ t.go }}" style="padding: 4px 0 12px; border: 0; border-bottom: 2px solid {{ t.line }}; background: transparent; color: {{ t.fg }}; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">{{ t.label }}</button></sc-for></div>
+<sc-if value="{{ ov.isSum }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px"><sc-for list="{{ ov.tiles }}" as="k" hint-placeholder-count="4"><button type="button" onClick="{{ k.go }}" style="padding: 14px 16px; border: 0; border-radius: 16px; background: #121120; color: #E8E6F5; font: inherit; text-align: left; cursor: pointer"><span style="display: block; font-size: 13px; color: #8C89A8">{{ k.l }}</span><span style="display: block; margin-top: 6px; font-size: 26px; font-weight: 700">{{ k.v }}</span></button></sc-for></div>
+<div style="height: 20px"></div>
+<div style="margin-top: 8px; font-size: 13px; color: #9A97B5">En attente</div>
 <sc-for list="{{ waiting }}" as="w" hint-placeholder-count="4"><button type="button" class="card" onClick="{{ w.go }}" style="width: 100%; display: flex; align-items: baseline; gap: 16px; padding: 10px 0; border: 0; background: transparent; color: #E8E6F5; font-size: 15px; text-align: left; cursor: pointer"><span style="flex: 0 0 80px; font-size: 13px; color: #A79EFA">{{ w.state }}</span><span style="flex: 1; min-width: 0">{{ w.title }}</span><span style="font-size: 13px; color: #8C89A8">{{ w.project }}</span></button></sc-for>
 <sc-if value="{{ nothingWaiting }}" hint-placeholder-val="{{ false }}"><div style="padding: 10px 0; color: #8C89A8">Rien n’attend.</div></sc-if>
 <div style="margin-top: 32px; font-size: 13px; color: #9A97B5">Projets</div>
 <sc-for list="{{ projectCards }}" as="pc" hint-placeholder-count="4"><button type="button" class="card" onClick="{{ pc.go }}" style="width: 100%; display: flex; align-items: baseline; gap: 16px; padding: 10px 0; border: 0; background: transparent; color: #E8E6F5; font-size: 15px; text-align: left; cursor: pointer"><span style="flex: 0 0 160px; font-weight: 600">{{ pc.name }}</span><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #A9A6C6">{{ pc.blurb }}</span><span style="font-size: 13px; color: #8C89A8">{{ pc.nSp }}</span></button></sc-for>
-</div>
+
+</div></sc-if>
+<sc-if value="{{ ov.isCost }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="font-size: 13px; color: #8C89A8"><sc-if value="{{ ov.demo }}" hint-placeholder-val="{{ true }}">Chiffres d’exemple</sc-if></span><div style="display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: #121120"><sc-for list="{{ ov.periods }}" as="c" hint-placeholder-count="3"><button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.go }}" style="padding: 5px 12px; border: 0; border-radius: 8px; background: {{ c.bg }}; color: {{ c.fg }}; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">{{ c.label }}</button></sc-for></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 0 1 270px; min-width: 230px; display: flex; flex-direction: column; gap: 8px"><div style="font-size: 36px; font-weight: 700; line-height: 1">{{ ov.total }}</div><div style="margin-bottom: 8px; font-size: 13px; color: #8C89A8">{{ ov.totalSub }}</div>
+<sc-for list="{{ ov.provs }}" as="p" hint-placeholder-count="3"><button type="button" aria-pressed="{{ p.on }}" title="Voir seulement {{ p.name }}" onClick="{{ p.go }}" style="padding: 10px 14px; border: 0; border-radius: 12px; background: {{ p.bg }}; color: #E8E6F5; font: inherit; text-align: left; cursor: pointer"><span style="display: flex; justify-content: space-between; gap: 10px; font-size: 14.5px; font-weight: 600"><span>{{ p.name }}</span><span>{{ p.tok }}</span></span><span style="display: block; margin-top: 3px; font-size: 12.5px; color: #8C89A8">{{ p.sub }}</span></button></sc-for></div>
+<sc-if value="{{ ov.hasCost }}" hint-placeholder-val="{{ true }}"><div style="flex: 1 1 420px; min-width: 0"><h2 style="margin: 0 0 14px; font-size: 14px; font-weight: 700">{{ ov.chartTitle }}</h2>
+<div style="display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px"><div style="height: 160px; display: flex; flex-direction: column; justify-content: space-between; text-align: right; font-size: 11.5px; color: #8C89A8"><span>{{ ov.maxTick }}</span><span>{{ ov.midTick }}</span><span>0</span></div>
+<div onMouseleave="{{ ov.out }}" style="position: relative; height: 160px; display: flex; align-items: flex-end; gap: 2px; box-shadow: inset 0 -1px 0 rgba(255,255,255,0.12)"><sc-for list="{{ ov.bars }}" as="b" hint-placeholder-count="30"><div role="img" aria-label="{{ b.label }}" onMouseenter="{{ b.over }}" style="flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end"><div style="width: 100%; height: {{ b.h }}; border-radius: 3px 3px 0 0; background: {{ b.bg }}"></div></div></sc-for>
+<sc-if value="{{ ov.tip }}" hint-placeholder-val="{{ false }}"><div role="status" style="position: absolute; top: 0; right: {{ ov.tipR }}; left: {{ ov.tipL }}; min-width: 160px; padding: 10px 12px; border-radius: 12px; background: #252238; font-size: 13px; pointer-events: none"><div style="color: #A9A6C6">{{ ov.tipDay }}</div><sc-for list="{{ ov.tipRows }}" as="r" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; gap: 16px; margin-top: 4px"><span>{{ r.name }}</span><span style="font-weight: 600">{{ r.v }}</span></div></sc-for><div style="display: flex; justify-content: space-between; gap: 16px; margin-top: 8px; font-weight: 700"><span>Total</span><span>{{ ov.tipTotal }}</span></div></div></sc-if></div></div>
+<div style="display: flex; justify-content: space-between; margin: 6px 0 0 60px; font-size: 11.5px; color: #8C89A8"><span>{{ ov.first }}</span><span>{{ ov.mid }}</span><span>{{ ov.lastDay }}</span></div></div></sc-if></div>
+<sc-if value="{{ ov.noCost }}" hint-placeholder-val="{{ false }}"><div style="padding: 24px 0; text-align: center; color: #A9A6C6">Aucune dépense sur cette période.</div></sc-if>
+<sc-if value="{{ ov.hasCost }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 22px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px"><sc-for list="{{ ov.totals }}" as="k" hint-placeholder-count="4"><div><div style="font-size: 12.5px; color: #8C89A8">{{ k.l }}</div><div style="margin-top: 4px; font-size: 19px; font-weight: 700">{{ k.v }}</div></div></sc-for></div>
+<div><div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px"><h2 style="margin: 0; font-size: 14px; font-weight: 700">Détail</h2><div style="display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: #121120"><sc-for list="{{ ov.byTabs }}" as="c" hint-placeholder-count="3"><button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.go }}" style="padding: 5px 12px; border: 0; border-radius: 8px; background: {{ c.bg }}; color: {{ c.fg }}; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">{{ c.label }}</button></sc-for></div></div>
+<div role="table" aria-label="Détail des dépenses"><div role="row" style="display: grid; grid-template-columns: 26px minmax(0, 1fr) 100px 80px 80px; gap: 12px; padding: 8px 14px; font-size: 12.5px; color: #8C89A8"><span>#</span><span>{{ ov.byName }}</span><span style="text-align: right">Coût</span><span style="text-align: right">Part</span><span style="text-align: right">Tokens</span></div>
+<sc-for list="{{ ov.brk }}" as="r" hint-placeholder-count="5"><div role="row" style="display: grid; grid-template-columns: 26px minmax(0, 1fr) 100px 80px 80px; gap: 12px; align-items: center; padding: 10px 14px; margin-bottom: 4px; border-radius: 12px; background: #121120; font-size: 14px"><span style="color: #8C89A8">{{ r.n }}</span><span style="min-width: 0"><span style="display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600">{{ r.name }}</span><span style="display: block; margin-top: 6px; height: 3px; width: {{ r.w }}; border-radius: 2px; background: #7B6EF6"></span></span><span style="text-align: right; font-weight: 600">{{ r.cost }}</span><span style="text-align: right; color: #A9A6C6">{{ r.share }}</span><span style="text-align: right; color: #A9A6C6">{{ r.tok }}</span></div></sc-for></div></div>
+</div></sc-if></div></sc-if>
+<sc-if value="{{ ov.isAct }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px"><sc-for list="{{ ov.states }}" as="k" hint-placeholder-count="4"><button type="button" onClick="{{ k.go }}" style="padding: 14px 16px; border: 0; border-radius: 16px; background: #121120; color: #E8E6F5; font: inherit; text-align: left; cursor: pointer"><span style="display: block; font-size: 13px; color: #8C89A8">{{ k.l }}</span><span style="display: block; margin-top: 6px; font-size: 26px; font-weight: 700">{{ k.v }}</span></button></sc-for></div>
+<div style="padding: 16px 18px; border-radius: 16px; background: #121120"><h2 style="margin: 0 0 12px; font-size: 14px; font-weight: 700">Missions par jour</h2><div style="display: flex; align-items: flex-end; gap: 8px; height: 148px"><sc-for list="{{ ov.days }}" as="d" hint-placeholder-count="10"><div style="flex: 1; min-width: 0; max-width: 64px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%"><span style="font-size: 12px; font-weight: 600">{{ d.n }}</span><span style="width: 60%; height: {{ d.h }}; border-radius: 4px 4px 0 0; background: #7B6EF6"></span><span style="font-size: 11.5px; color: #8C89A8; white-space: nowrap">{{ d.day }}</span></div></sc-for></div></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px"><div style="padding: 16px 18px; border-radius: 16px; background: #121120"><h2 style="margin: 0 0 12px; font-size: 14px; font-weight: 700">Par projet</h2><sc-for list="{{ ov.byProject }}" as="b" hint-placeholder-count="4"><div style="display: grid; grid-template-columns: minmax(0, 130px) minmax(0, 1fr) 32px; align-items: center; gap: 10px; padding: 5px 0; font-size: 13.5px"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #C7C4DE">{{ b.name }}</span><span style="height: 8px"><span style="display: block; height: 8px; width: {{ b.w }}; border-radius: 0 4px 4px 0; background: #7B6EF6"></span></span><span style="text-align: right; font-weight: 600">{{ b.n }}</span></div></sc-for></div><div style="padding: 16px 18px; border-radius: 16px; background: #121120"><h2 style="margin: 0 0 12px; font-size: 14px; font-weight: 700">Par agent</h2><sc-for list="{{ ov.byAgent }}" as="b" hint-placeholder-count="4"><div style="display: grid; grid-template-columns: minmax(0, 130px) minmax(0, 1fr) 32px; align-items: center; gap: 10px; padding: 5px 0; font-size: 13.5px"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #C7C4DE">{{ b.name }}</span><span style="height: 8px"><span style="display: block; height: 8px; width: {{ b.w }}; border-radius: 0 4px 4px 0; background: #7B6EF6"></span></span><span style="text-align: right; font-weight: 600">{{ b.n }}</span></div></sc-for></div></div>
+</div></sc-if>
+<sc-if value="{{ ov.isGoal }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ ov.goals }}" as="g" hint-placeholder-count="3"><div style="padding: 14px 16px; border-radius: 16px; background: #121120"><div style="display: flex; align-items: center; gap: 12px"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">{{ g.title }}</span><span style="display: block; margin-top: 2px; font-size: 12.5px; color: #8C89A8">{{ g.where }}</span></span><input id="{{ g.inId }}" type="text" inputmode="numeric" aria-label="Avancement de {{ g.title }}" value="{{ g.raw }}" onChange="{{ g.save }}" style="width: 84px; padding: 7px 10px; border: 0; border-radius: 9px; outline: none; background: #1C1A2E; color: #E8E6F5; font: inherit; font-size: 14px; text-align: right"><span style="min-width: 74px; font-size: 14px; color: #A9A6C6">/ {{ g.max }}</span><span style="min-width: 48px; text-align: right; font-weight: 700">{{ g.pct }}</span><button type="button" aria-label="Supprimer {{ g.title }}" title="Supprimer" onClick="{{ g.del }}" style="width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: #8C89A8; font-size: 18px; cursor: pointer">×</button></div><div style="margin-top: 10px; height: 6px; border-radius: 3px; background: #252238"><div style="height: 6px; width: {{ g.w }}; border-radius: 3px; background: #7B6EF6"></div></div></div></sc-for>
+<sc-if value="{{ ov.noGoal }}" hint-placeholder-val="{{ false }}"><div style="padding: 24px 0; text-align: center; color: #A9A6C6">Aucun objectif. Ajoute le premier.</div></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px"><input id="og-t" type="text" aria-label="Nom de l’objectif" placeholder="Nouvel objectif" style="flex: 2 1 220px; min-width: 0; padding: 10px 13px; border: 0; border-radius: 10px; outline: none; background: #151423; color: #E8E6F5; font: inherit; font-size: 14px"><input id="og-m" type="text" inputmode="numeric" aria-label="Cible chiffrée" placeholder="Cible (ex. 1000)" style="flex: 1 1 130px; min-width: 0; padding: 10px 13px; border: 0; border-radius: 10px; outline: none; background: #151423; color: #E8E6F5; font: inherit; font-size: 14px"><select id="og-p" aria-label="Projet de l’objectif" style="padding: 10px 13px; border: 0; border-radius: 10px; background: #151423; color: #E8E6F5; font: inherit; font-size: 14px"><sc-for list="{{ ov.projects }}" as="o" hint-placeholder-count="3"><option value="{{ o.id }}">{{ o.name }}</option></sc-for></select><button type="button" onClick="{{ ov.addGoal }}" style="padding: 10px 18px; border: 0; border-radius: 10px; background: #7B6EF6; color: #0B0A12; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Ajouter</button></div>
+</div></sc-if>
+</div></div>
 </sc-if>
 
 <sc-if value="{{ isProjects }}" hint-placeholder-val="{{ false }}">
@@ -1201,6 +1234,78 @@ class Component extends DCLogic {
       download: () => this.setState({ toast: 'Exemple : rien à télécharger ici.' }), open: (p, s, path) => this.setState({ page: 'space', project: p, space: s, file: path.split('/').pop(), spTab: 'files', toast: '' })
     };
   }
+  // Vue d'ensemble : résumé, dépenses par modèle, activité et objectifs.
+  vueEnsemble(histRows, P) {
+    const s = this.state, set = (o) => this.setState(o);
+    const tab = s.ovTab || 'sum', days = s.ovDays || 30, by = s.ovBy || 'model', prov = s.ovProv || '';
+    const nf = (n, d) => n.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const tk = (n) => n >= 1e9 ? nf(n / 1e9, 2) + ' Md' : n >= 1e6 ? nf(n / 1e6, n >= 1e8 ? 0 : 1) + ' M' : n >= 1e3 ? nf(n / 1e3, 0) + ' k' : String(Math.round(n));
+    const eur = (n) => nf(n, 2) + ' €';
+    const pct = (a, b) => { const v = b ? a / b * 100 : 0; return v && v < 0.1 ? '< 0,1 %' : nf(v, 1) + ' %'; };
+    const chip = (on, label, go) => ({ label, on: on ? 'true' : 'false', bg: on ? '#2A2350' : 'transparent', fg: on ? '#FFFFFF' : '#A9A6C6', go });
+    const sum = (a, f) => a.reduce((x, y) => x + f(y), 0);
+    const provOf = (m) => /claude|sonnet|opus|haiku|fable/i.test(m) ? 'Claude' : /gpt|codex|^o\d/i.test(m) ? 'ChatGPT' : /deepseek/i.test(m) ? 'DeepSeek' : /kimi|moonshot/i.test(m) ? 'Kimi' : /llama|qwen|mistral|gemma|ollama|local/i.test(m) ? 'Local' : 'Autre';
+
+    // Dépenses : les vraies missions dans l'application, des exemples dans l'aperçu.
+    const now = new Date(), at = (i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    const key = (d) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    const shown = (d) => d.getDate() + ' ' + d.toLocaleString('fr-FR', { month: 'short' });
+    const demo = !s.realMis, rows = [];
+    if (demo) {
+      const SAMPLE = [['claude-sonnet', 9.1e5, 0.2], ['claude-opus', 2.4e5, 0.55], ['gpt-6', 3.1e5, 0.3], ['deepseek-flash', 1.7e5, 0.02], ['kimi-k3', 9e4, 0.08], ['qwen-local', 6e4, 0]];
+      for (let i = 0; i < 90; i++) SAMPLE.forEach((m, k) => {
+        const w = Math.abs(Math.sin(i * 1.7 + k * 2.3)); if (w < 0.35 + k * 0.07) return;
+        const t = Math.round(m[1] * w * (i % 7 > 4 ? 0.4 : 1)); rows.push({ d: at(i), model: m[0], tin: Math.round(t * 0.93), tout: Math.round(t * 0.07), cost: t / 1e6 * m[2] * 3, mis: 1 });
+      });
+    } else s.realMis.forEach((m) => { const x = m.day.split('-').map(Number), d = new Date(x[0], x[1] - 1, x[2]); m.usage.forEach((u) => rows.push({ d, model: u.model || 'modèle inconnu', tin: u.tokens_in, tout: u.tokens_out, cost: u.cost, mis: 1 })); });
+    const period = []; for (let i = days - 1; i >= 0; i--) period.push(at(i));
+    const inP = new Set(period.map(key)), R = rows.filter((r) => inP.has(key(r.d)));
+    const tok = (r) => r.tin + r.tout, total = sum(R, tok), cost = sum(R, (r) => r.cost);
+    const group = (list, f) => { const g = new Map(); list.forEach((r) => { const k = f(r), a = g.get(k) || { k, tok: 0, cost: 0, n: 0 }; a.tok += tok(r); a.cost += r.cost; a.n += r.mis; g.set(k, a); }); return [...g.values()]; };
+    const provs = group(R, (r) => provOf(r.model)).sort((a, b) => b.tok - a.tok).map((x) => { const on = prov === x.k; return { name: x.k, tok: tk(x.tok), sub: pct(x.tok, total) + ' des tokens · ' + eur(x.cost), on: on ? 'true' : 'false', bg: on ? '#2A2350' : '#121120', go: () => set({ ovProv: on ? '' : x.k }) }; });
+    const F = prov ? R.filter((r) => provOf(r.model) === prov) : R;
+    const perDay = period.map((d) => { const l = F.filter((r) => key(r.d) === key(d)); return { d, tok: sum(l, tok), cost: sum(l, (r) => r.cost), by: group(l, (r) => provOf(r.model)).sort((a, b) => b.tok - a.tok) }; });
+    const max = Math.max(1, ...perDay.map((x) => x.tok)), hov = perDay[s.ovHover];
+    const bars = perDay.map((x, i) => ({ h: x.tok ? Math.max(2, Math.round(x.tok / max * 160)) + 'px' : '0px', bg: s.ovHover === i ? '#D9D5FF' : '#7B6EF6', label: shown(x.d) + ' : ' + tk(x.tok) + ' tokens', over: () => this.state.ovHover !== i && set({ ovHover: i }) }));
+    const brk = by === 'model'
+      ? group(F, (r) => r.model).sort((a, b) => b.tok - a.tok).map((x, i) => ({ n: String(i + 1), name: x.k, cost: eur(x.cost), share: pct(x.tok, sum(F, tok)), tok: tk(x.tok), v: x.tok }))
+      : perDay.filter((x) => x.tok).reverse().map((x, i) => ({ n: String(i + 1), name: shown(x.d), cost: eur(x.cost), share: pct(x.tok, sum(F, tok)), tok: tk(x.tok), v: x.tok }));
+    const bmax = Math.max(1, ...brk.map((x) => x.v)); brk.forEach((x) => { x.w = Math.max(3, Math.round(x.v / bmax * 160)) + 'px'; });
+
+    // Activité : ce que raconte l'Historique.
+    const count = (k) => histRows.filter((r) => r.key === k).length;
+    const tally = (f) => { const g = {}; histRows.forEach((r) => { const k = f(r); g[k] = (g[k] || 0) + 1; }); const m = Math.max(1, ...Object.values(g)); return Object.keys(g).sort((a, b) => g[b] - g[a]).slice(0, 6).map((k) => ({ name: k, n: String(g[k]), w: Math.round(g[k] / m * 100) + '%' })); };
+    const dd = []; histRows.forEach((r) => { const k = String(r.created).split(' · ')[0]; let d = dd.find((x) => x.day === k); if (!d) dd.push(d = { day: k, n: 0 }); d.n += 1; });
+    const last = dd.slice(0, 14).reverse(), dmax = Math.max(1, ...last.map((x) => x.n));
+    const openHist = (htab) => () => set({ page: 'history', htab, hproj: '', hq: '' });
+
+    // Objectifs : saisis à la main, gardés sur cet appareil.
+    let goals = s.ovGoals;
+    if (!goals) { try { goals = JSON.parse(localStorage.getItem('ades.goals') || 'null'); } catch (e) { goals = null; } }
+    goals = goals || (demo ? [{ t: 'Utilisateurs actifs', p: 'orbite', v: 1240, max: 5000 }, { t: 'Abonnements payants', p: 'pagina', v: 210, max: 800 }, { t: 'Commandes du mois', p: 'lunaire', v: 64, max: 150 }] : []);
+    const keep = (g) => { try { localStorage.setItem('ades.goals', JSON.stringify(g)); } catch (e) {} set({ ovGoals: g }); };
+    const val = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+    const addGoal = () => { const t = val('og-t'), m = parseInt(val('og-m').replace(/\D/g, ''), 10); if (!t || !(m > 0)) return set({ toast: 'Donne un nom et une cible chiffrée.' }); keep(goals.concat([{ t, p: val('og-p'), v: 0, max: m }])); document.getElementById('og-t').value = ''; document.getElementById('og-m').value = ''; };
+    const goalRows = goals.map((g, i) => { const pc = Math.min(100, Math.round(g.v / g.max * 100)); return { title: g.t, where: P[g.p] ? P[g.p].name : 'Tout le compte', value: nf(g.v, 0), max: nf(g.max, 0), pct: pc + ' %', w: pc + '%', raw: String(g.v), inId: 'og-v' + i,
+      save: (e) => { const v = parseInt(String(e.target.value).replace(/\D/g, ''), 10); if (v >= 0) keep(goals.map((x, j) => j === i ? Object.assign({}, x, { v }) : x)); }, del: () => keep(goals.filter((x, j) => j !== i)) }; });
+
+    const month = sum(rows.filter((r) => r.d.getMonth() === now.getMonth() && r.d.getFullYear() === now.getFullYear()), (r) => r.cost);
+    return {
+      tabs: [['sum', 'Résumé'], ['cost', 'Dépenses'], ['act', 'Activité'], ['goal', 'Objectifs']].map((t) => ({ label: t[1], on: tab === t[0] ? 'true' : 'false', line: tab === t[0] ? '#FFFFFF' : 'transparent', fg: tab === t[0] ? '#FFFFFF' : '#A9A6C6', go: () => set({ ovTab: t[0] }) })),
+      isSum: tab === 'sum', isCost: tab === 'cost', isAct: tab === 'act', isGoal: tab === 'goal', demo,
+      tiles: [{ l: 'Projets', v: String(Object.keys(P).length), go: () => set({ page: 'projects' }) }, { l: 'À valider', v: String(count('wait')), go: openHist('wait') }, { l: 'En cours', v: String(count('doing')), go: openHist('doing') }, { l: demo ? 'Dépense du mois (exemple)' : 'Dépense du mois', v: eur(month), go: () => set({ ovTab: 'cost' }) }],
+      periods: [7, 30, 90].map((n) => chip(days === n, n + ' j', () => set({ ovDays: n, ovHover: -1 }))),
+      total: tk(total), totalSub: 'tokens sur ' + days + ' jours', provs, noCost: !R.length, hasCost: !!R.length,
+      chartTitle: 'Tokens par jour' + (prov ? ' · ' + prov : ''), bars, maxTick: tk(max), midTick: tk(max / 2), first: shown(period[0]), mid: shown(period[Math.floor(days / 2)]), lastDay: shown(period[days - 1]),
+      out: () => this.state.ovHover >= 0 && set({ ovHover: -1 }), tip: !!hov, tipR: s.ovHover < days / 2 ? '0px' : 'auto', tipL: s.ovHover < days / 2 ? 'auto' : '0px', tipDay: hov ? shown(hov.d) : '', tipTotal: hov ? tk(hov.tok) : '', tipRows: hov ? hov.by.map((x) => ({ name: x.k, v: tk(x.tok) })) : [],
+      totals: [{ l: 'Tokens', v: tk(sum(F, tok)) }, { l: 'Entrée', v: tk(sum(F, (r) => r.tin)) }, { l: 'Sortie', v: tk(sum(F, (r) => r.tout)) }, { l: 'Coût', v: eur(sum(F, (r) => r.cost)) }],
+      byTabs: [chip(by === 'model', 'Modèle', () => set({ ovBy: 'model' })), chip(by === 'day', 'Jour', () => set({ ovBy: 'day' }))], byName: by === 'model' ? 'Modèle' : 'Jour', brk,
+      states: [['wait', 'À valider'], ['doing', 'En cours'], ['block', 'Bloquées'], ['done', 'Effectuées']].map((x) => ({ l: x[1], v: String(count(x[0])), go: openHist(x[0]) })),
+      days: last.map((d) => ({ day: d.day, n: String(d.n), h: Math.round(d.n / dmax * 110) + 'px' })), byProject: tally((r) => (P[r.pid] || {}).name || r.pid), byAgent: tally((r) => r.by),
+      goals: goalRows, noGoal: !goalRows.length, addGoal, projects: [{ id: '', name: 'Tout le compte' }].concat(Object.keys(P).map((id) => ({ id, name: P[id].name })))
+    };
+  }
+
   renderVals() {
     const s = this.state;
     const openLink = (url, name, mode) => { if (/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(:\d+)?(\/|$)/.test(url) && !/\.(docx?|pdf|md|xlsx?|csv)$/i.test(url) && typeof window !== 'undefined') { window.open(/^https?:/.test(url) ? url : 'https://' + url, '_blank', 'noopener'); return; } this.setState({ prev: true, prevMode: mode, prevUrl: url, prevName: name, toast: '' }); };
@@ -2459,7 +2564,7 @@ class Component extends DCLogic {
       plusOpen: s.plusOpen, modelOpen: s.modelOpen, togglePlus: () => this.setState({ plusOpen: !s.plusOpen, modelOpen: false }), toggleModel: () => this.setState({ modelOpen: !s.modelOpen, plusOpen: false }),
       picker: picker, plusOptions: plusOptions, modelLabel: modele.name, modelLogo: modele.id ? (picker.rows.find((r) => r.name === modele.name) || {}).logo || '' : '', voice: () => this.setState({ toast: 'Je t\'écoute…' }),
       isHome: s.page === 'newproject', isProject: s.page === 'project', isSpace: s.page === 'space', isFiles: s.page === 'files', isStore: s.page === 'store', isHistory: s.page === 'history', isSettings: s.page === 'settings',
-      isOverview: s.page === 'overview',
+      isOverview: s.page === 'overview', ov: s.page === 'overview' ? this.vueEnsemble(histRows, P) : {},
       waiting: HIST.filter((h) => h[5] !== 'done' && P[h[0]]).slice(0, 8).map((h) => ({ state: h[5] === 'wait' ? 'À valider' : 'Bloqué', title: h[2], project: P[h[0]].name, go: go({ page: 'project', project: h[0], sub: 'overview' }) })),
       nothingWaiting: !HIST.some((h) => h[5] !== 'done' && P[h[0]]),
       talksOn: !s.talksClosed, talksOff: !!s.talksClosed, talksToggle: () => this.setState({ talksClosed: !s.talksClosed }),
