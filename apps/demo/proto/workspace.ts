@@ -192,7 +192,7 @@ export function useWorkspace(logic: any, toast: (t: string) => void) {
       }
     }
     // Code et graphisme : arborescence dépliable. Documents : un dossier à la fois (comme un Drive).
-    // SPACE.md reste dans le dossier mais n'apparaît pas : les specs se lisent dans l'onglet Specs.
+    // SPACE.md reste dans le dossier mais n'apparaît pas : les consignes se lisent dans les réglages du Space.
     const design = isDesign(ws.type), tree = ws.type === "Coding" || design;
     const level = (folder: string) => ws.entries.filter((e) => e.path !== "SPACE.md" && parent(e.path) === folder).sort((a, b) => Number(b.folder) - Number(a.folder) || a.path.localeCompare(b.path));
     const walk = (folder: string, depth: number): any[] => level(folder).flatMap((e) => [{ ...e, depth }, ...(tree && e.folder && ws.expanded[e.path] ? walk(e.path, depth + 1) : [])]);

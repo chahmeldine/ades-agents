@@ -1,4 +1,4 @@
-// Protéger un Space en lecture, en écriture ou les deux : les deux cases de l'onglet Specs. L'API garde le réglage ; la page ne fait que le montrer.
+// Protéger un Space en lecture, en écriture ou les deux : les deux cases des réglages du Space. L'API garde le réglage ; la page ne fait que le montrer.
 import { reactive, watch } from "vue";
 
 export function useProtection(logic: any, ws: any) {
