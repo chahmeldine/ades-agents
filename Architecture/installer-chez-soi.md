@@ -9,10 +9,10 @@ order: 1
 You need Docker and git. One command (macOS, Linux, or Windows with WSL):
 
 ```sh
-curl -fsSL https://ades-agents-docs.vercel.app/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/chahmeldine/ades-agents/main/install.sh | ADES_SERVEUR=1 sh
 ```
 
-It downloads ADÈS into `~/ades`, builds it and starts it. Running it again updates. [Reading the script](https://ades-agents-docs.vercel.app/install.sh) before running it is a good habit. The repository is private for now: you need access to it (`gh auth login`). The script and the application speak French.
+It downloads ADÈS into `~/ades`, builds it and starts it. Running it again updates. [Reading the script](../install.sh) before running it is a good habit. The script and the application speak French.
 
 The same by hand:
 

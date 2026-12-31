@@ -20,11 +20,19 @@ ADÈS has an orchestration engine that coordinates agents, Spaces and missions.
 
 ## Install with one command
 
+macOS and Linux:
+
 ```sh
-curl -fsSL https://ades-agents-docs.vercel.app/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/chahmeldine/ades-agents/main/install.sh | sh
 ```
 
-You need Docker and git (macOS, Linux, Windows with WSL). The command installs ADÈS into `~/ades` and opens it on `http://127.0.0.1:3000`; running it again updates. The repository is private for now: you need access to it (`gh auth login`). The application interface is in French. [Read the script](install.sh) · [Settings and server](Architecture/installer-chez-soi.md)
+Windows (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/chahmeldine/ades-agents/main/install.ps1 | iex
+```
+
+Both install the desktop application from the latest [published release](https://github.com/chahmeldine/ades-agents/releases). Until a release is published, or with `ADES_SERVEUR=1`, `install.sh` installs the server version with Docker and git into `~/ades` and opens it on `http://127.0.0.1:3000`. The packages are not signed yet. The application interface is in French. [Read the script](install.sh) · [Settings and server](Architecture/installer-chez-soi.md)
 
 ## What ADÈS is
 

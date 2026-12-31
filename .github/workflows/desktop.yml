@@ -43,3 +43,26 @@ jobs:
             apps/target/release/bundle/nsis/*.exe
             apps/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
+
+  # Une version en brouillon, visible des seuls membres du dépôt : un humain la publie.
+  release:
+    needs: build
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: paquets }
+      - name: Version en brouillon
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(jq -r .version apps/desktop/tauri.conf.json)"
+          mapfile -t files < <(find paquets -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' \))
+          if gh release view "$tag" >/dev/null 2>&1; then
+            test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true || { echo "$tag est déjà publiée : change la version."; exit 1; }
+            gh release upload "$tag" "${files[@]}" --clobber
+          else
+            gh release create "$tag" "${files[@]}" --draft --target "$GITHUB_SHA" --title "ADÈS $tag" --generate-notes
+          fi
