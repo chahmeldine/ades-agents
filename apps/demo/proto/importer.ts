@@ -218,7 +218,7 @@ export function useImporter(logic: any) {
     out.projectCards?.forEach((card: any) => {
       // La maquette ne donne que le nom : on retrouve le projet par sa position dans la liste.
       const id = projectIds()[out.projectCards.indexOf(card)]!;
-      Object.assign(card, { logo: logos[id] || "", noLogo: !logos[id], tile: logos[id] ? "transparent" : "#E8E6F5" });
+      Object.assign(card, { logo: logos[id] || "", noLogo: !logos[id], tile: logos[id] ? "transparent" : card.tile });
     });
     if (out.proj) out.proj = { ...out.proj, logo: logos[logic.state.project] || "" };
     out.pfNoLogo = !logos[logic.state.project];
