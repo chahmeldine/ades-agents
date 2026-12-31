@@ -16,6 +16,8 @@ import { useModels } from "~/proto/models";
 import { useLive } from "~/proto/live";
 import { createLogic, css, render, slots } from "~/proto/runtime";
 const logic = createLogic();
+// La vraie application, avec le moteur : aucune donnée d’exemple de la maquette.
+logic.state.reel = true;
 const { live, patch, loadModels, loadVault, loadStore, ws } = useLive(logic);
 const importer = useImporter(logic);
 useExplorer(logic);

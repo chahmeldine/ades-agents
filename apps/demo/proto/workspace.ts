@@ -200,7 +200,7 @@ export function useWorkspace(logic: any, toast: (t: string) => void) {
       const canvas = design ? ws.canvas : null;
       const layer = canvas?.layers.find((l) => l.src === e.path);
       const name = base(e.path), on = ws.open === e.path || (!!layer && canvas!.selected === layer.id), editing = logic.state.rn === e.path;
-      return { name: tree && e.folder && !editing ? `${ws.expanded[e.path] ? "▾" : "▸"} ${name}` : name, key: e.path, pad: `${8 + e.depth * 14}px`, tag: e.folder ? "" : extOf(name), dTag: e.folder ? "none" : "inline-block", dIco: e.folder ? "inline-block" : "none", view: !editing, editing, bg: on ? "rgba(123,110,246,0.2)" : "transparent", fg: on ? "#FFFFFF" : "#E8E6F5",
+      return { ico: logic.icoFichier(name), name: tree && e.folder && !editing ? `${ws.expanded[e.path] ? "▾" : "▸"} ${name}` : name, key: e.path, pad: `${8 + e.depth * 14}px`, tag: e.folder ? "" : extOf(name), dTag: e.folder ? "none" : "inline-block", dIco: e.folder ? "inline-block" : "none", view: !editing, editing, bg: on ? "rgba(123,110,246,0.2)" : "transparent", fg: on ? "#FFFFFF" : "#E8E6F5",
         pick: () => {
           if (!e.folder) { if (tree && !design) ws.dir = parent(e.path); return openFile(e.path); }
           if (!tree) return void (ws.dir = e.path);
@@ -235,6 +235,8 @@ export function useWorkspace(logic: any, toast: (t: string) => void) {
     out.exFolder = tree;
     // En-têtes des widgets : le vrai fichier ouvert. Taille d'écran : celle choisie dans le menu de la maquette.
     out.ideFile = out.curName = ws.open ? ws.open.split("/").pop() : "aucun fichier";
+    // La barre des outils nomme le fichier réellement ouvert.
+    if (!logic.elemActif()) out.ideNom = out.lecNom = out.curName;
     const web = { px: Number(/(\d+)px\)/.exec(out.webW)?.[1] ?? 0), bd: out.webBd, rad: out.webRad, bg: out.webBg };
     if (JSON.stringify(web) !== JSON.stringify(ws.web)) queueMicrotask(() => (ws.web = web));
     out.exPickDir = pickFolder;

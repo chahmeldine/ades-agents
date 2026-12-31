@@ -14,6 +14,10 @@ const PAGES: [string, object][] = [
   ["projets", { page: "projects" }], ["nouveau projet", { page: "newproject" }], ["fichiers", { page: "files" }], ["vault", { page: "vault", vsec: [] }],
   ["store", { page: "store" }], ["historique", { page: "history" }], ["réglages", { page: "settings" }], ["équipe", { page: "settings", stab: "team" }],
 ];
+const PROJET = { pNew: [{ id: "p1", name: "Essai", blurb: "Essai", spaces: ["coding", "graphic", "knowledge"], origin: ["une page de bienvenue"], files: [], agents: [["Codeur", "coding", "Écrit le code.", ""]] }], project: "p1", page: "project" };
+for (const sub of ["overview", "live", "docs", "flow", "agents", "brief", "links", "history", "stats", "vault", "monitor", "review", "conn"]) PAGES.push([`projet ${sub}`, { ...PROJET, sub }]);
+for (const space of ["coding", "graphic", "knowledge"]) PAGES.push([`space ${space}`, { ...PROJET, page: "space", space }]);
+
 // Tout le texte affiché, avec l'endroit d'où il vient.
 function textes(v: any, path = "", seen = new Set()): [string, string][] {
   if (typeof v === "string") return [[path, v]];
@@ -26,7 +30,7 @@ describe("vraie application", () => {
   for (const [nom, etat] of PAGES)
     it(`${nom} : aucune donnée d'exemple`, () => {
       const c = new Component();
-      Object.assign(c.state, { reel: true }, etat);
+      Object.assign(c.state, { reel: true }, structuredClone(etat));
       expect(textes(c.renderVals()).filter(([, t]) => EXEMPLES.test(t)).slice(0, 8)).toEqual([]);
     });
 });

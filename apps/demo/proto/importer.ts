@@ -209,7 +209,7 @@ export function useImporter(logic: any) {
       out.npGen = () => { if (!state.busy) create((document.getElementById("np-name") as HTMLInputElement | null)?.value.trim() || gen.name); };
     }
     // Historique : un clic ouvre ce que la tâche a produit (artefact ou fact), dans son Space.
-    out.histShown?.forEach((row: any) => {
+    out.hDays?.flatMap((d: any) => d.rows).forEach((row: any) => {
       const m = metas[row.idx];
       if (!m || !m.space) return;
       const f = m.files.at(-1);
