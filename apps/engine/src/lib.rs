@@ -31,6 +31,7 @@ mod styx;
 mod tartaros;
 mod browser;
 mod sync;
+mod passwords;
 mod onebot;
 mod protection;
 mod refs;

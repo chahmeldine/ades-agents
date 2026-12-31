@@ -809,6 +809,23 @@ async fn post_vault(State(app): State<Shared>, headers: HeaderMap, Payload(d): P
     }).await
 }
 
+async fn get_browsers() -> Result<Json<Value>> {
+    work(|| Ok(Json(json!({ "browsers": crate::passwords::browsers() })))).await
+}
+
+#[derive(Deserialize)]
+struct BrowserIn {
+    /// Vide : importer le fichier que la personne vient d'exporter.
+    #[serde(default)]
+    id: String,
+}
+
+async fn post_browsers(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<BrowserIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    bounded(&d.id, 40)?;
+    Ok(Json(work(move || if d.id.is_empty() { app.import_exported() } else { app.import_browser(&d.id) }).await?))
+}
+
 fn infisical(app: &Shared) -> Result<Json<Value>> {
     let name = app.vault()?.name();
     Ok(Json(json!({ "connected": name == "Infisical", "managed": name == "OpenBao" })))
@@ -1647,6 +1664,7 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/mail/send", post(post_mail_send))
         .route("/api/ui/chat", get(chat).post(post_chat))
         .route("/api/vault", get(get_vault).post(post_vault))
+        .route("/api/vault/browsers", get(get_browsers).post(post_browsers))
         .route("/api/vault/infisical", get(get_infisical).post(post_infisical))
         .route("/api/models", get(get_models))
         .route("/api/models/options", post(post_options))

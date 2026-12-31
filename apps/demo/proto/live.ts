@@ -8,7 +8,7 @@ export const KINDS: Record<string, string> = { conversation: "Conversation", ima
 const METHOD: Record<string, string> = { abonnement: "Abonnement", api: "Clé API", openrouter: "OpenRouter", huggingface: "Hugging Face", local: "En local" };
 
 export function useLive(logic: any) {
-  const live = reactive({ owned: [] as any[], skills: [] as any[], connections: [] as any[], menu: "", toolKind: "", types: [] as string[], url: "" as "" | "skill" | "model", devices: false, sheet: null as any, tool: "", mySk: {} as Record<string, boolean>, levels: {} as Record<string, any>, families: [] as any[], total: 0, kinds: [] as string[], licences: [] as string[], view: "mine", filter: "", sub: {} as Record<string, string>, cats: {} as Record<string, string[]>, selected: null as any, loading: false });
+  const live = reactive({ owned: [] as any[], skills: [] as any[], connections: [] as any[], menu: "", toolKind: "", types: [] as string[], url: "" as "" | "skill" | "model", devices: false, passwords: false, sheet: null as any, tool: "", mySk: {} as Record<string, boolean>, levels: {} as Record<string, any>, families: [] as any[], total: 0, kinds: [] as string[], licences: [] as string[], view: "mine", filter: "", sub: {} as Record<string, string>, cats: {} as Record<string, string[]>, selected: null as any, loading: false });
   const toast = (t: string) => logic.setState({ toast: t });
   const ws = useWorkspace(logic, toast);
 
@@ -140,6 +140,10 @@ export function useLive(logic: any) {
   function patch(vals: any) {
     const out = { ...vals };
     out.devOpen = () => { live.devices = true; };
+    out.pwOpen = () => { live.passwords = true; };
+    // Proposé une fois, à la première ouverture d'un Space avec navigateur.
+    const s = logic.state;
+    if (s.reel && s.page === "space" && s.space === "coding" && !localStorage.getItem("ades.mdp")) { localStorage.setItem("ades.mdp", "1"); live.passwords = true; }
     out.vAdd = () => {
       if (logic.state.vkind === "login") {
         const [label, url, user, pass] = ["vl-label", "vl-url", "vl-user", "vl-pass"].map(field);
