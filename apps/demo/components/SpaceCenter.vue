@@ -14,6 +14,7 @@ const DesignCanvas = defineAsyncComponent(() => import("./editors/DesignCanvas.v
 const AudioEditor = defineAsyncComponent(() => import("./editors/AudioEditor.vue"));
 const ModelView = defineAsyncComponent(() => import("./editors/ModelView.vue"));
 const PdfView = defineAsyncComponent(() => import("./editors/PdfView.vue"));
+const ImageEditor = defineAsyncComponent(() => import("./editors/ImageEditor.vue"));
 const SlidesView = defineAsyncComponent(() => import("./editors/SlidesView.vue"));
 const props = defineProps<{ ws: any; mode: string }>();
 const ws = props.ws;
@@ -148,6 +149,7 @@ const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = 
             </div>
           </template>
         </div>
+        <ImageEditor v-else-if="kind === 'image' && !['svg', 'gif'].includes(extOf(ws.open))" :key="ws.open" :ws="ws" :path="ws.open" />
         <div v-else-if="kind === 'image'" class="view"><img :src="ws.raw(ws.open)" :alt="ws.open" /></div>
         <PdfView v-else-if="kind === 'pdf'" :key="ws.open" :ws="ws" :path="ws.open" />
         <SlidesView v-else-if="kind === 'slides'" :key="ws.open" :ws="ws" :path="ws.open" />
