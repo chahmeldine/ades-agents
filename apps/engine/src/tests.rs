@@ -895,6 +895,11 @@ fn les_outils_des_agents_fabriquent_de_vrais_fichiers() {
         run("edit_pdf", json!({ "path": "deux.pdf", "parts": [{ "path": "d.pdf" }, { "path": "d.pdf", "rotate": 90 }] })).unwrap();
         let text = crate::office::extract(&folder.join("deux.pdf")).unwrap();
         assert!(text.matches("Devis").count() == 2, "texte lu : {text:?}");
+        // L'assemblage garde la marque de Chrome : le texte reste lu caractère par caractère, sur tous les systèmes.
+        assert!(crate::papers::printed_by_chrome(&lopdf::Document::load(folder.join("deux.pdf")).unwrap()));
+        run("write_document", json!({ "path": "f.pdf", "content": "<p>Total à payer : 1 200 euros, avant vendredi.</p>" })).unwrap();
+        let text = crate::office::extract(&folder.join("f.pdf")).unwrap();
+        assert!(text.contains("Total à payer : 1 200 euros, avant vendredi."), "texte lu : {text:?}");
         run("render_image", json!({ "path": "v.png", "html": "<div style='width:100%;height:100%;background:#7B6EF6'>Salut</div>", "width": "320", "height": "200" })).unwrap();
         run("edit_image", json!({ "path": "v.png", "out": "v.jpg", "ops": [{ "op": "gray" }] })).unwrap();
         if std::process::Command::new(crate::ffmpeg::program()).arg("-version").output().is_ok() {

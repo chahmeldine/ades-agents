@@ -28,10 +28,19 @@ pub(crate) fn pages(wanted: &str, total: u32) -> Result<Vec<u32>> {
 }
 
 /// Assemble les pages choisies de plusieurs PDF, avec une rotation facultative (90, 180, 270).
+/// Imprimé par Chrome ou Edge (dont les PDF d'ADÈS).
+pub(crate) fn printed_by_chrome(doc: &Document) -> bool {
+    let producer = doc.trailer.get(b"Info").ok().and_then(|i| doc.dereference(i).ok()).and_then(|i| i.1.as_dict().ok()?.get(b"Producer").ok()?.as_str().ok().map(<[u8]>::to_vec));
+    // La chaîne peut être écrite en UTF-16 : on retire les zéros avant de comparer.
+    producer.is_some_and(|p| p.into_iter().filter(|b| *b != 0).collect::<Vec<_>>().windows(4).any(|w| w == b"Skia"))
+}
+
 pub(crate) fn assemble(parts: &[(PathBuf, String, i64)]) -> Result<Vec<u8>> {
     let mut output = Document::with_version("1.7");
     let (mut objects, mut kept): (BTreeMap<ObjectId, Object>, Vec<ObjectId>) = Default::default();
     let mut next = 1;
+    // La fiche du document est gardée quand tous les PDF viennent de Chrome : leur texte se relit alors sans erreur.
+    let (mut chrome, mut info) = (true, None);
     for (path, wanted, turn) in parts.iter().take(50) {
         if turn % 90 != 0 {
             return Err(refused("Rotation de 90, 180 ou 270 degrés."));
@@ -39,6 +48,8 @@ pub(crate) fn assemble(parts: &[(PathBuf, String, i64)]) -> Result<Vec<u8>> {
         let mut doc = Document::load(path).map_err(broken)?;
         doc.renumber_objects_with(next);
         next = doc.max_id + 1;
+        chrome &= printed_by_chrome(&doc);
+        info = info.or_else(|| doc.trailer.get(b"Info").and_then(Object::as_reference).ok());
         let all = doc.get_pages();
         for number in pages(wanted, all.len() as u32)? {
             let Some(id) = all.get(&number) else { continue };
@@ -79,6 +90,9 @@ pub(crate) fn assemble(parts: &[(PathBuf, String, i64)]) -> Result<Vec<u8>> {
     }
     if kept.is_empty() {
         return Err(refused("Aucune page à garder."));
+    }
+    if let Some(id) = info.filter(|_| chrome) {
+        output.trailer.set("Info", Object::Reference(id));
     }
     let root: ObjectId = (next, 0);
     let catalog: ObjectId = (next + 1, 0);

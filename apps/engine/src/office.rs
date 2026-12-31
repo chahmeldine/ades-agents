@@ -436,11 +436,26 @@ pub fn slides(full: &Path) -> Result<Vec<Value>> {
     Ok(out)
 }
 
+/// Un PDF imprimé par Chrome ou Edge (dont ceux d'ADÈS) : ses caractères sont lus tels quels. Deviner les
+/// espaces d'après leur position, comme pour les autres PDF, donne sous macOS et Linux « D ev is » pour « Devis ».
+fn printed(full: &Path) -> Option<String> {
+    std::panic::catch_unwind(|| {
+        let doc = lopdf::Document::load(full).ok()?;
+        if !crate::papers::printed_by_chrome(&doc) {
+            return None;
+        }
+        let pages: Vec<u32> = doc.get_pages().keys().copied().collect();
+        doc.extract_text(&pages).ok().filter(|t| !t.trim().is_empty())
+    })
+    .ok()
+    .flatten()
+}
+
 pub fn extract(full: &Path) -> Result<String> {
     let ext = full.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     Ok(match ext.as_str() {
         // La bibliothèque PDF peut paniquer sur un fichier abîmé : on le dit, sans s'arrêter.
-        "pdf" => std::panic::catch_unwind(|| pdf_extract::extract_text(full)).ok().and_then(std::result::Result::ok).ok_or_else(|| refused("PDF illisible"))?,
+        "pdf" => printed(full).or_else(|| std::panic::catch_unwind(|| pdf_extract::extract_text(full)).ok().and_then(std::result::Result::ok)).ok_or_else(|| refused("PDF illisible"))?,
         "docx" => docx(full)?.1,
         "pptx" => slides(full)?.iter().enumerate().map(|(i, s)| format!("## Diapositive {}\n{}", i + 1, s["lines"].as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>().join("\n"))).collect::<Vec<_>>().join("\n\n"),
         "xlsx" => read_table(full)?.iter().map(|s| {

@@ -254,7 +254,7 @@ export function useLive(logic: any) {
       });
       out.stHasLevels = true;
       out.stLevels = ["one", "two", "three", "four", "five"].map((level, i) => ({ name: ["ONE", "TWO", "THREE", "FOURTH", "FIVE"][i], value: live.levels[level]?.id ?? "",
-        options: [{ value: "", label: level === "five" ? "Règle simple, sans modèle" : "Abonnement ChatGPT" }, ...live.owned.map((m) => ({ value: m.id, label: m.name }))],
+        options: [{ value: "", label: level === "five" ? "Règle simple, sans modèle" : "Automatique" }, ...live.owned.map((m) => ({ value: m.id, label: m.name }))],
         pick: (e: any) => assignLevel(level, e.target.value) }));
       out.stNone = !live.loading && !live.families.length;
     }

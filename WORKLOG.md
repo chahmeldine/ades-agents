@@ -119,3 +119,6 @@ Remplace pour le mail la règle « envoi réel validé par un humain ».
 
 ## ffmpeg installé par ADÈS (31 déc. 2026)
 Demande de Cherif : ne rien installer à la main. ADÈS télécharge au lancement le binaire du paquet PyPI imageio-ffmpeg de son système (version figée, SHA-256 vérifié), sans droit administrateur. Écarté : winget, brew ou apt (absents ou demandant un mot de passe) ; ffprobe (les durées se lisent avec ffmpeg seul).
+
+## Premier essai installé sur Windows (31 déc. 2026)
+Retours de la personne : pas de logo au démarrage, écran des abonnements peu clair, « OneBot » disgracieux, fausses données. Dans la vraie application : écran de démarrage avec le logo, accueil refait (« Avec quelle IA ? »), Réglages réduits à ce qui marche (les onglets Abonnement, Équipe, Stockage et la Localisation n'enregistraient rien de réel : retirés, la maquette les garde), bouton OneBot remplacé par « Laisser ONE agir » dans le menu du projet.

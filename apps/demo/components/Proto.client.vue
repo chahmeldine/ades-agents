@@ -1,3 +1,7 @@
+<script lang="ts">
+// Lu une seule fois, avant que le routeur ne touche à l'adresse : « Ajouter une autre IA » depuis l'écran de bienvenue.
+const wantsModel = typeof location !== "undefined" && new URLSearchParams(location.search).has("ajouter");
+</script>
 <script setup lang="ts">
 import { watch, computed, h, onMounted } from "vue";
 import DevicesDialog from "./DevicesDialog.vue";
@@ -55,7 +59,10 @@ useHead({ style: [{ innerHTML: css + "\n#wgrid:active iframe { pointer-events: n
 // Un message d'information s'efface tout seul : il ne doit rien cacher.
 let hide: ReturnType<typeof setTimeout>;
 watch(() => logic.state.toast, (t) => { clearTimeout(hide); if (t) hide = setTimeout(() => logic.setState({ toast: "" }), 2500); });
-onMounted(() => logic.componentDidMount?.());
+onMounted(() => {
+  logic.componentDidMount?.();
+  if (wantsModel) logic.setState({ page: "store", storeTab: "models" });
+});
 function added(message: string) { live.url = ""; logic.setState({ toast: message }); loadStore(); loadModels(); }
 function connected(message: string) { live.tool = ""; logic.setState({ toast: message }); loadStore(); loadVault(); }
 </script>

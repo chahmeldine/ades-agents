@@ -48,7 +48,7 @@ async function change(m: string) {
 async function stop() {
   hearing?.stop(); hush(); listening.value = false;
   await $fetch("/api/ui/onebot/mode", { method: "POST", body: { project: ws.project } }).catch(fail);
-  mode.value = null; busy.value = false; ws.toast("OneBot est arrêté.");
+  mode.value = null; busy.value = false; ws.toast("ONE n'agit plus.");
 }
 
 function show(a: any) {
@@ -103,12 +103,16 @@ async function restore(p: any) {
   } catch (e) { fail(e); }
   await loadPoints();
 }
+
+const reveal = () => { open.value = true; };
+onMounted(() => window.addEventListener("ades:one-agit", reveal));
+onBeforeUnmount(() => window.removeEventListener("ades:one-agit", reveal));
 </script>
 <template>
-  <div class="ob" role="region" aria-label="OneBot">
+  <div class="ob" role="region" aria-label="ONE agit">
     <section v-if="open" class="panel">
       <header>
-        <b>OneBot</b>
+        <b>ONE agit</b>
         <span v-if="mode" class="on">actif</span>
         <button type="button" class="x" aria-label="Fermer" @click="open = false">×</button>
       </header>
@@ -118,7 +122,7 @@ async function restore(p: any) {
           <p>ONE agira dans ADÈS avec tes droits, par les commandes d'ADÈS. Un point de restauration est pris maintenant. Tu peux l'arrêter à tout moment.</p>
           <div class="modes"><button v-for="m in MODES" :key="m[0]" type="button" :aria-pressed="choice === m[0]" @click="choice = m[0]">{{ m[1] }}</button></div>
           <p class="hint">{{ choice === "act" ? "Il fait ce que tu demandes." : choice === "simulate" ? "Il dit ce qu'il ferait, sans rien faire." : "Il explique et te montre, sans jamais agir." }}</p>
-          <button type="button" class="go" @click="activate">Activer OneBot</button>
+          <button type="button" class="go" @click="activate">Laisser ONE agir</button>
         </div>
         <template v-else>
           <div class="modes"><button v-for="m in MODES" :key="m[0]" type="button" :aria-pressed="mode === m[0]" @click="change(m[0])">{{ m[1] }}</button></div>
@@ -132,7 +136,7 @@ async function restore(p: any) {
             <span class="acts"><button type="button" class="go" @click="decide(p.id, true)">Valider</button><button type="button" @click="decide(p.id, false)">Refuser</button></span>
           </div>
           <form class="say" @submit.prevent="send()">
-            <input v-model="text" placeholder="Parle ou écris à OneBot" aria-label="Message à OneBot" :disabled="busy">
+            <input v-model="text" placeholder="Parle ou écris à ONE" aria-label="Message à ONE" :disabled="busy">
             <button v-if="micOk" type="button" class="mic" :aria-pressed="listening" aria-label="Parler" @click="talk">{{ listening ? "■" : "🎙" }}</button>
             <button type="submit" class="go" :disabled="busy || !text.trim()">Envoyer</button>
           </form>
@@ -141,7 +145,7 @@ async function restore(p: any) {
       </template>
       <div v-else class="points">
         <button type="button" class="go" @click="save">Sauvegarder maintenant</button>
-        <p v-if="!points.length" class="hint">Aucun point pour l'instant. Un point est pris à l'activation de OneBot et chaque semaine.</p>
+        <p v-if="!points.length" class="hint">Aucun point pour l'instant. Un point est pris quand ONE prend la main et chaque semaine.</p>
         <div v-for="p in points" :key="p.id" class="line">
           <span><b>{{ p.cause }}</b><i> · {{ p.kind }}{{ p.space ? ` · Space ${p.space}` : "" }} · {{ when(p.ts) }}</i></span>
           <button type="button" @click="restore(p)">{{ confirming === p.id ? "Confirmer" : p.space ? "Restaurer le Space" : "Restaurer le Projet" }}</button>
@@ -152,12 +156,12 @@ async function restore(p: any) {
     </section>
     <div class="bar">
       <button v-if="mode" type="button" class="stop" @click="stop">Arrêt</button>
-      <button type="button" class="pill" :class="{ live: mode }" :aria-expanded="open" @click="open = !open">OneBot{{ mode ? ` · ${MODES.find((m) => m[0] === mode)?.[1]}` : "" }}</button>
+      <button v-if="mode || open" type="button" class="pill" :class="{ live: mode }" :aria-expanded="open" @click="open = !open">ONE agit{{ mode ? ` · ${MODES.find((m) => m[0] === mode)?.[1]}` : "" }}</button>
     </div>
   </div>
 </template>
 <style scoped>
-.ob { position: fixed; right: 16px; top: 12px; z-index: 60; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 8px; font: 13px -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; color: #E8E6F5; }
+.ob { position: fixed; right: 20px; bottom: 88px; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font: 13px -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; color: #E8E6F5; }
 .bar { display: flex; gap: 6px; }
 button { border: 0; border-radius: 8px; background: #1C1A2E; color: #E8E6F5; padding: 6px 10px; font: inherit; cursor: pointer; }
 button:hover { background: #252238; } button:disabled { opacity: 0.5; cursor: default; }

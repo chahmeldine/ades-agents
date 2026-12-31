@@ -15,4 +15,4 @@
 - ffmpeg est téléchargé au premier lancement (`ffmpeg.rs`, version figée, empreinte vérifiée) ; essayé sous Linux seulement. Version 0.5.1.
 
 ## En attente de Cherif
-- Essayer puis publier la version 0.5.1 (brouillon) : sans cela la commande d'installation ne prend pas l'application de bureau.
+- Essayer puis publier la version 0.5.2 (brouillon) : sans cela la commande d'installation ne prend pas l'application de bureau.

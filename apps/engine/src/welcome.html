@@ -3,44 +3,72 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ADÈS</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <style>
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0B0A12; color: #e8e6f5; font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; }
-  main { width: min(520px, 90vw); }
-  h1 { font: 700 26px Syne, system-ui, sans-serif; margin: 0 0 4px; }
-  p { color: #9b98ad; margin: 0 0 20px; }
-  label { display: flex; align-items: center; gap: 14px; padding: 16px; margin-bottom: 10px; background: #151423; border: 1px solid #252238; border-radius: 14px; }
-  label span { flex: 1; }
-  small { color: #9b98ad; }
-  label.on small { color: #A79EFA; }
-  input { width: 18px; height: 18px; accent-color: #7B6EF6; }
-  button { width: 100%; margin-top: 10px; padding: 14px; border: 0; border-radius: 999px; background: #7B6EF6; color: #fff; font: 600 15px inherit; cursor: pointer; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 0%, #1a1533 0%, #0B0A12 55%); color: #e8e6f5; font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; }
+  main { width: min(520px, 90vw); padding: 32px 0; }
+  header { text-align: center; margin-bottom: 26px; }
+  header img { width: 72px; height: 72px; }
+  h1 { font: 700 28px Syne, system-ui, sans-serif; margin: 14px 0 4px; }
+  p { color: #9b98ad; margin: 0; font-size: 14.5px; }
+  .tool { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 10px; background: #151423; border: 1px solid transparent; border-radius: 16px; cursor: pointer; }
+  .tool:has(input:checked) { border-color: #7B6EF6; background: #1b1833; }
+  .tool.off { cursor: default; }
+  .mark { width: 40px; height: 40px; flex: 0 0 40px; display: grid; place-items: center; border-radius: 12px; background: #252238; color: #D9D5FF; font: 700 17px Syne, system-ui, sans-serif; }
+  .name { flex: 1; min-width: 0; }
+  .name b { display: block; font-size: 15.5px; }
+  .name small { color: #9b98ad; font-size: 13px; }
+  .on .name small { color: #A79EFA; }
+  a { color: #A79EFA; font-size: 13.5px; text-decoration: none; }
+  input { appearance: none; margin: 0; width: 42px; height: 24px; flex: 0 0 42px; border-radius: 999px; background: #2c2944; position: relative; cursor: pointer; transition: background .15s; }
+  input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  input:checked { background: #7B6EF6; } input:checked::after { transform: translateX(18px); }
+  button { font: 600 15px -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; cursor: pointer; border: 0; }
+  #more { width: 100%; text-align: left; padding: 14px 16px; border-radius: 16px; background: transparent; color: #e8e6f5; box-shadow: inset 0 0 0 1px #2c2944; }
+  #more small { display: block; color: #9b98ad; font-weight: 400; font-size: 13px; }
+  #go { width: 100%; margin-top: 18px; padding: 14px; border-radius: 999px; background: #7B6EF6; color: #0B0A12; }
+  .foot { margin-top: 14px; text-align: center; font-size: 12.5px; }
 </style>
 <main>
-  <h1>Tes abonnements</h1>
-  <p>Choisis ceux qu'ADÈS peut utiliser. ADÈS ne lit aucun mot de passe ni jeton.</p>
+  <header>
+    <img src="/favicon.svg" alt="ADÈS">
+    <h1>Avec quelle IA ?</h1>
+    <p>Active les abonnements qu'ADÈS peut utiliser. Tu pourras changer dans Réglages.</p>
+  </header>
   <div id="list">Recherche…</div>
-  <button id="go">Continuer</button>
+  <button id="more" type="button">+ Ajouter une autre IA<small>Clé API (DeepSeek, Kimi, OpenRouter…) ou modèle sur ton ordinateur</small></button>
+  <button id="go" type="button">Continuer</button>
+  <p class="foot">ADÈS ne lit aucun mot de passe ni jeton. Après avoir installé un outil, relance ADÈS.</p>
 </main>
 <script>
-const LABELS = { connected: 'Connecté', not_connected: 'Non connecté', not_installed: 'Non installé', unknown: 'Installé, connexion non vérifiable' }
+const LABELS = { connected: 'Connecté', not_connected: 'Installé, pas connecté : connecte-toi dans l’outil', not_installed: 'Non installé sur cet ordinateur', unknown: 'Installé, connexion non vérifiable' }
+const SITES = { claude: 'https://docs.claude.com/en/docs/claude-code/overview', codex: 'https://developers.openai.com/codex/cli', antigravity: 'https://antigravity.google' }
 const list = document.getElementById('list')
 fetch('/api/ui/subscriptions').then((r) => r.json()).then(({ tools, allowed }) => {
   list.textContent = ''
   for (const t of tools) {
-    const row = document.createElement('label')
-    const box = Object.assign(document.createElement('input'), { type: 'checkbox', value: t.id })
-    box.disabled = t.state === 'not_installed'
-    box.checked = allowed ? allowed.includes(t.id) : t.state === 'connected'
-    const name = Object.assign(document.createElement('span'), { textContent: t.name })
-    const state = Object.assign(document.createElement('small'), { textContent: LABELS[t.state] })
-    if (t.state === 'connected') row.className = 'on'
-    row.append(box, name, state)
+    const missing = t.state === 'not_installed'
+    const row = document.createElement(missing ? 'div' : 'label')
+    row.className = 'tool' + (missing ? ' off' : '') + (t.state === 'connected' ? ' on' : '')
+    const mark = Object.assign(document.createElement('span'), { className: 'mark', textContent: t.name[0] })
+    const name = Object.assign(document.createElement('span'), { className: 'name' })
+    name.append(Object.assign(document.createElement('b'), { textContent: t.name }), Object.assign(document.createElement('small'), { textContent: LABELS[t.state] }))
+    row.append(mark, name)
+    if (missing) row.append(Object.assign(document.createElement('a'), { href: SITES[t.id], textContent: 'Installer ↗' }))
+    else {
+      const box = Object.assign(document.createElement('input'), { type: 'checkbox', value: t.id })
+      box.setAttribute('aria-label', t.name)
+      box.checked = allowed ? allowed.includes(t.id) : t.state === 'connected'
+      row.append(box)
+    }
     list.append(row)
   }
 })
-document.getElementById('go').onclick = async () => {
+async function save(then) {
   const allowed = [...list.querySelectorAll('input:checked')].map((i) => i.value)
   const r = await fetch('/api/ui/subscriptions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ allowed }) })
-  if (r.ok) location.href = '/'
+  if (r.ok) location.href = then
 }
+document.getElementById('go').onclick = () => save('/')
+document.getElementById('more').onclick = () => save('/?ajouter=1')
 </script>
