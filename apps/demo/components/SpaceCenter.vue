@@ -123,6 +123,10 @@ const NEW = computed(() => knowledge.value
   ? [["+ Page Markdown", () => create("nouvelle-page.md", { content: "# Nouvelle page\n" })]] as const
   : coding.value
   ? [["+ Fichier", () => create("index.html", { content: "<!doctype html>\n<html lang=\"fr\">\n<body>\n  <h1>Bonjour</h1>\n</body>\n</html>\n" })]] as const
+  : ws.type === "Custom"
+  ? [["+ Page web", () => create("index.html", { content: "<!doctype html>\n<html lang=\"fr\">\n<body>\n  <h1>Bonjour</h1>\n</body>\n</html>\n" })]] as const
+  // Un Space de médias reçoit des fichiers : on n'y crée pas de document de bureau.
+  : ["3D", "Movie", "Audio"].includes(ws.type) ? [] as const
   : [["+ Document Word", () => create("document.docx", { html: "<h1>Nouveau document</h1><p></p>" }, "docx")], ["+ Tableur Excel", () => create("tableau.xlsx", { sheets: [{ name: "Feuille 1", rows: [] }] }, "table")]] as const);
 const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = await ws.upload(files); if (added[0]) ws.openFile(added[0]); });
 
