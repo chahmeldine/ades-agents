@@ -16,7 +16,7 @@ const emit = defineEmits<{ close: [] }>();
   </div>
 </template>
 <style scoped>
-.veil { position: fixed; inset: 0; background: rgba(5,4,10,.7); display: grid; place-items: center; z-index: 50; font-family: "DM Sans", sans-serif; color: #E8E6F5; }
+.veil { position: fixed; inset: 0; background: rgba(5,4,10,.7); display: grid; place-items: center; z-index: 50; font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif; color: #E8E6F5; }
 .box { width: 600px; max-height: 86vh; overflow: auto; background: #151423; border-radius: 16px; padding: 22px; box-shadow: inset 0 0 0 1px rgba(123,110,246,.3); display: flex; flex-direction: column; gap: 10px; }
 h2 { margin: 0; font: 700 20px Syne, sans-serif; display: flex; gap: 10px; align-items: center; } h2 img { width: 30px; height: 30px; background: #fff; border-radius: 7px; padding: 3px; box-sizing: border-box; }
 .sub { margin: 0; color: #A9A6C6; font-size: 13.5px; }

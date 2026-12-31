@@ -27,7 +27,7 @@ async function connect() {
   </div>
 </template>
 <style scoped>
-.veil { position: fixed; inset: 0; background: rgba(5,4,10,.7); display: grid; place-items: center; z-index: 50; font-family: "DM Sans", sans-serif; color: #E8E6F5; }
+.veil { position: fixed; inset: 0; background: rgba(5,4,10,.7); display: grid; place-items: center; z-index: 50; font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif; color: #E8E6F5; }
 .box { width: 420px; background: #151423; border-radius: 16px; padding: 22px; box-shadow: inset 0 0 0 1px rgba(123,110,246,.3); display: flex; flex-direction: column; gap: 10px; }
 h2 { margin: 0; font: 700 20px Syne, sans-serif; } .sub { margin: 0; color: #A9A6C6; font-size: 13.5px; }
 input { background: #252238; border: 0; border-radius: 10px; padding: 11px 13px; color: inherit; font-family: inherit; }
