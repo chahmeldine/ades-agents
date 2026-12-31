@@ -112,3 +112,7 @@ Un appareil relié lit, discute, écrit et envoie des fichiers. Vault, terminal,
 
 ## Import des mots de passe du navigateur (31 déc. 2026)
 Lecture directe sur Linux et macOS avec la clé que le système remet à la personne ; sur Windows et Firefox, la personne exporte et ADÈS supprime le fichier après import. Les valeurs ne reviennent ni à l'écran ni à un agent.
+
+## Les agents font tout ce que la personne fait dans un Space (31 déc. 2026)
+Décision de Cherif : l'orchestration n'a de sens que si les agents agissent seuls, envoi de mail compris ; ils ne demandent un « oui » que là où c'est nécessaire. Gardés : connexion aux sites sensibles, envoi à une adresse jamais donnée ni écrite (risque d'injection par un mail reçu), commandes qui détruisent, publient ou sortent sur le réseau (liste de motifs, pas un bac à sable). Ce que la personne a demandé est lu dans la base, jamais dans le texte d'une mission. Un workflow répété est figé tel qu'approuvé : s'il change, la répétition s'arrête.
+Remplace pour le mail la règle « envoi réel validé par un humain ».

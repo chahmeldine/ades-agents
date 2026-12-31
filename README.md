@@ -104,6 +104,23 @@ flowchart TD
 
 Details: [component names](Architecture/nomenclature.md).
 
+## What the agents and you can do in a Space
+
+Everything below works by hand and through the agents, on the same files.
+
+| Area | By hand and by agents |
+|---|---|
+| Office | Excel, CSV, Word; create PDF and PowerPoint; extract, remove, rotate and merge PDF pages; edit slide text in a copy |
+| Images | Compose visuals, retouch, generate (with your image API) |
+| Video and audio | Montage: cuts, order, titles, fades, music (needs [ffmpeg](https://ffmpeg.org) installed) |
+| Mail | Receive, read, write, reply, attach, send; automations on new mail or on a schedule |
+| Workflows | Node canvas with lists, a judge that sends work back, agents chained across Spaces, scheduled runs |
+| Coding | Files, terminal, Git branches; agents run commands |
+
+Agents ask for your yes before: signing in to a sensitive site (bank, taxes), mailing an address you never gave or wrote to, and commands that delete, publish or reach the network. This command check is a list of known patterns, not a sandbox.
+
+Video titles, composed visuals and PDF creation also need Chrome, Edge or Chromium.
+
 ## Not done yet
 
 - **Evolution**: no agent decides yet what follows a signal raised by Lookout.
@@ -111,7 +128,7 @@ Details: [component names](Architecture/nomenclature.md).
 - **Tartaros**: FOURTH writes directly into the Space folder; only the terminal has a sandbox.
 - **Phone access** (ADÈS Connect) goes through a Cloudflare tunnel: no passkey or end-to-end encryption yet, and it was only tried with a fake tunnel.
 - **Rented GPUs** and **team accounts and rights** are not built.
-- Mail, image workflows and phone access were tried against fake services only.
+- Mail, image generation, workflows and phone access were tried against fake services and a fake model only.
 - Some screens still show the dummy data of the prototype ([details](Produit/Fonctionnalites.md)).
 
 ## Screenshots

@@ -1,16 +1,18 @@
-# Reprise (31 déc. 2026)
+# Reprise (31 déc. 2026, soir)
 
 ## Fait
-- Mail (IMAP, brouillons, envoi par la personne seule), retouche d'image, découpe vidéo, édition 3D simple.
-- Sites sensibles : « oui » demandé avant connexion. ADÈS Connect : QR code, approbation, liste fermée d'actions, mise en page téléphone.
-- Workflow à nœuds (`*.flow.json`), import des mots de passe du navigateur, installation en une commande, version 0.4.0.
+- Agents : classeurs, Word, PDF, PowerPoint, images, montage vidéo et son, mail, commandes, workflows (`actions.rs`).
+- Messagerie complète (`MailApp.vue`) et automatisations (nouveau mail, intervalle) ; l'agent peut envoyer.
+- Workflow à nœuds : listes, juge qui renvoie corriger, agents enchaînés entre Spaces, répétition.
+- À la main : table de montage, pages de PDF, texte de présentation. Version 0.5.0.
 
 ## Vérifié
-- `cargo test -p ades-engine` (43), vitest `apps/demo` (71), clippy sans avertissement ; essais à l'écran avec de faux services.
+- `cargo test -p ades-engine` (49), clippy sans avertissement, vitest `apps/demo` (71) ; essais à l'écran avec de faux services et un faux modèle.
 
 ## Reste
+- Essais réels : modèle d'IA, boîte mail, API d'images, cloudflared, macOS, Windows.
 - GPU loué, comptes et droits d'équipe, passkey et chiffrement de bout en bout de Connect.
-- Essais réels : IA, boîte mail, API d'images (`IMAGE_API_URL`, `IMAGE_MODEL`, `IMAGE_API_KEY` au Vault), cloudflared, macOS, Windows.
+- ffmpeg n'est pas fourni avec l'application.
 
 ## En attente de Cherif
-- Publier la version 0.4.0 (brouillon) : sans cela la commande d'installation ne prend pas l'application de bureau.
+- Publier la version 0.5.0 (brouillon) : sans cela la commande d'installation ne prend pas l'application de bureau.
