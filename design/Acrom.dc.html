@@ -63,7 +63,7 @@ header{border-bottom:1px solid rgba(255,255,255,0.08)!important}
 <nav aria-label="Sections" style="background: #131222; flex: 0 0 60px; width: 60px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; padding: 14px 0; gap: 8px; overflow-y: auto">
 <sc-for list="{{ railTop }}" as="ri" hint-placeholder-count="10">
 <button type="button" aria-label="{{ ri.label }}" title="{{ ri.label }}" aria-disabled="{{ ri.dis }}" onClick="{{ ri.onClick }}" style="flex: 0 0 auto; width: 44px; height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 10px; cursor: {{ ri.cursor }}; opacity: {{ ri.op }}; background: transparent; color: {{ ri.fg }}" aria-current="{{ ri.current }}">
-<sc-if value="{{ ri.one }}" hint-placeholder-val="{{ false }}"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="7" fill="currentColor"/><circle cx="12" cy="12" r="3.6" fill="#0B0A12"/></svg></sc-if><sc-if value="{{ ri.trait }}" hint-placeholder-val="{{ true }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ ri.d }}"/></svg></sc-if>
+<sc-if value="{{ ri.vide }}" hint-placeholder-val="{{ true }}"><svg width="24" height="24" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="{{ ri.d }}" fill="none" stroke="currentColor"/></svg></sc-if><sc-if value="{{ ri.plein }}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="{{ ri.fond }}" fill="currentColor" stroke="currentColor"/><path d="{{ ri.trait }}" fill="none" stroke="currentColor"/><path d="{{ ri.creux }}" fill="none" stroke="#131222"/></svg></sc-if>
 </button>
 </sc-for>
 <div style="flex: 1"></div>
@@ -110,10 +110,11 @@ header{border-bottom:1px solid rgba(255,255,255,0.08)!important}
 
 <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
 <div style="flex: 1; min-height: 0; display: flex">
-<div aria-label="Conversations avec ONE" class="panneau" style="background: #17132B; flex: 0 0 240px; min-height: 0; overflow-y: auto; padding: 20px 14px; display: flex; flex-direction: column; gap: 2px">
+<sc-if value="{{ talksOff }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Afficher les conversations" title="Afficher les conversations" onClick="{{ talksToggle }}" style="flex: 0 0 auto; align-self: flex-start; margin: 14px 0 0 10px; width: 34px; height: 34px; padding: 0; border: 0; background: transparent; color: #8C89A8; font-size: 22px; cursor: pointer">›</button></sc-if><sc-if value="{{ talksOn }}" hint-placeholder-val="{{ true }}"><div aria-label="Conversations avec ONE" class="panneau" style="background: #17132B; flex: 0 0 240px; min-height: 0; overflow-y: auto; padding: 20px 14px; display: flex; flex-direction: column; gap: 2px">
+<button type="button" aria-label="Replier les conversations" title="Replier les conversations" onClick="{{ talksToggle }}" style="align-self: flex-end; width: 30px; height: 30px; padding: 0; border: 0; background: transparent; color: #A9A6C6; font-size: 22px; cursor: pointer">‹</button>
 <button type="button" class="side" onClick="{{ newTalk }}" style="padding: 8px 10px; border: 0; background: transparent; color: #A79EFA; font-size: 14px; text-align: left; cursor: pointer">+ Nouvelle conversation</button>
 <sc-for list="{{ talkRows }}" as="t" hint-placeholder-count="3"><button type="button" class="side" onClick="{{ t.pick }}" style="padding: 8px 10px; border: 0; background: transparent; color: {{ t.fg }}; font-size: 14px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer">{{ t.title }}</button></sc-for>
-</div>
+</div></sc-if>
 <div style="flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column">
 <div style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 28px">
 <svg width="72" height="72" viewBox="0 0 28 28" role="img" aria-label="ONE" style="flex: 0 0 auto"><rect x="3" y="3" width="22" height="22" rx="7" fill="#FFFFFF" stroke="#0B0A12" stroke-width="2"/><circle cx="14" cy="13.5" r="3.6" fill="#0B0A12"/></svg>
@@ -1013,7 +1014,16 @@ class Component extends DCLogic {
     const RICON = {"projects": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "files": "M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5", "store": "M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M9 20v-6h6v6", "history": "M12 7v5l3 2M21 12a9 9 0 1 1-3-6.7M21 4v4h-4", "one": "M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5zM12 9.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z", "world": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z", "blocks": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "folder": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "bag": "M5 8h14l-1 13H6zM9 10V6a3 3 0 0 1 6 0v4", "vault": "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3", "settings": "M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4"};
     const RAIL = [['newproject', 'Conversations avec ONE', 'one'], ['overview', 'Vue d’ensemble', 'world'], ['projects', 'Projets', 'blocks'], ['files', 'Explorateur de fichiers', 'folder'], ['vault', 'Vault', 'vault'], ['store', 'Store', 'bag'], ['history', 'Historique', 'history']];
     const railOn = (pg) => pg === 'projects' ? (s.page === 'projects' || s.page === 'project' || s.page === 'space') : s.page === pg;
-    const mk = (r) => { const on = railOn(r[0]); return { one: r[2] === 'one', trait: r[2] !== 'one', label: r[1], d: RICON[r[2]], dis: false, op: '1', cursor: 'pointer', bg: 'transparent', current: on ? 'page' : 'false', fg: on ? '#FFFFFF' : '#8C89A8', onClick: go({ page: r[0] }) }; };
+    const PLEIN = {
+      one: ['M9 3h6a6 6 0 0 1 6 6v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6V9a6 6 0 0 1 6-6z', '', 'M12 11.4a.6.6 0 1 1 0 1.2a.6.6 0 1 1 0-1.2zM12 10a2 2 0 1 1 0 4a2 2 0 1 1 0-4z'],
+      world: ['M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z', '', 'M3.5 12h17M12 3.5c-5 5-5 12 0 17M12 3.5c5 5 5 12 0 17'],
+      blocks: [RICON.blocks, '', ''],
+      folder: [RICON.folder, '', ''],
+      vault: ['M6 11h12v9H6z', 'M8 11V8a4 4 0 0 1 8 0v3', 'M12 14.5v2'],
+      bag: ['M5 8h14l-1 13H6z', 'M9 10V6a3 3 0 0 1 6 0v4', 'M9 11.5v.5a3 3 0 0 0 6 0v-.5'],
+      history: ['M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z', '', 'M12 7v5l3 2']
+    };
+    const mk = (r) => { const on = railOn(r[0]); const f = PLEIN[r[2]] || ['', '', '']; return { vide: !on, plein: on, fond: f[0], trait: f[1], creux: f[2], label: r[1], d: RICON[r[2]], dis: false, op: '1', cursor: 'pointer', bg: 'transparent', current: on ? 'page' : 'false', fg: on ? '#FFFFFF' : '#8C89A8', onClick: go({ page: r[0] }) }; };
     const railTop = RAIL.map(mk);
     const railBottom = [];
     const openSettings = go({ page: 'settings' });
@@ -2143,6 +2153,7 @@ class Component extends DCLogic {
       isOverview: s.page === 'overview',
       waiting: HIST.filter((h) => h[5] !== 'done' && P[h[0]]).slice(0, 8).map((h) => ({ state: h[5] === 'wait' ? 'À valider' : 'Bloqué', title: h[2], project: P[h[0]].name, go: go({ page: 'project', project: h[0], sub: 'overview' }) })),
       nothingWaiting: !HIST.some((h) => h[5] !== 'done' && P[h[0]]),
+      talksOn: !s.talksClosed, talksOff: !!s.talksClosed, talksToggle: () => this.setState({ talksClosed: !s.talksClosed }),
       talkRows: (s.talks || []).map((t) => ({ title: t.title, fg: dr && dr.id === t.id ? '#FFFFFF' : '#C7C4DE', pick: () => this.setState({ draft: { id: t.id, msgs: t.msgs.slice(), items: [] }, page: 'newproject', genOpen: false }) })),
       newTalk: () => this.setState({ draft: null, genOpen: false }),
       projectCards: projectCards, draftOn: draftOn, draftTitle: draftTitle, draftInfo: drUser.length + (drUser.length > 1 ? ' messages' : ' message') + ' · ' + drItems.length + (drItems.length > 1 ? ' fichiers' : ' fichier'), draftDelete: draftDelete, draftResume: draftResume,
