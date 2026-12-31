@@ -157,7 +157,7 @@ async function restore(p: any) {
   </div>
 </template>
 <style scoped>
-.ob { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font: 13px "DM Sans", system-ui, sans-serif; color: #E8E6F5; }
+.ob { position: fixed; right: 16px; top: 12px; z-index: 60; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 8px; font: 13px "DM Sans", system-ui, sans-serif; color: #E8E6F5; }
 .bar { display: flex; gap: 6px; }
 button { border: 0; border-radius: 8px; background: #1C1A2E; color: #E8E6F5; padding: 6px 10px; font: inherit; cursor: pointer; }
 button:hover { background: #252238; } button:disabled { opacity: 0.5; cursor: default; }

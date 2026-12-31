@@ -70,6 +70,7 @@ export function useLive(logic: any) {
   if (local) watch(() => JSON.stringify(Object.fromEntries(KEPT.map((k) => [k, logic.state[k] ?? {}]))), (v) => localStorage.setItem("acrom.spaces", v));
   // Deux personnes ne doivent pas tirer le même identifiant de projet.
   else logic.setState({ pSeq: 1_000_000 + Math.floor(Math.random() * 900_000_000) });
+  keepTalks(logic);
   useSync(logic);
   loadStore();
   loadVault();
@@ -198,4 +199,17 @@ export function useLive(logic: any) {
     return ws.patch(out);
   }
   return { live, patch, loadModels, loadVault, loadStore, ws };
+}
+
+/** Les conversations avec ONE restent dans ce navigateur : on peut les rouvrir. */
+function keepTalks(logic: any) {
+  try { logic.setState({ talks: JSON.parse(localStorage.getItem("acrom.talks") || "[]") }); } catch { /* liste illisible : on repart de zéro */ }
+  watch(() => JSON.stringify(logic.state.draft?.msgs?.map((m: any) => ({ me: m.me, text: m.text })) ?? []), () => {
+    const draft = logic.state.draft, first = draft?.msgs?.find((m: any) => m.me && m.text);
+    if (!first) return;
+    draft.id ??= Date.now();
+    const talk = { id: draft.id, title: first.text.slice(0, 60), msgs: draft.msgs.map((m: any) => ({ ...m, pics: undefined, hasPics: false })) };
+    logic.setState({ talks: [talk, ...(logic.state.talks ?? []).filter((t: any) => t.id !== talk.id)].slice(0, 30) });
+    try { localStorage.setItem("acrom.talks", JSON.stringify(logic.state.talks)); } catch { /* stockage plein */ }
+  });
 }
