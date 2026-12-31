@@ -106,3 +106,9 @@ Mémoire, apprentissages, compétences, points de restauration, voix, OneBot, ta
 ## Clé de fenêtre du moteur de bureau (29 déc. 2026)
 Le port local répondait à tout compte de l'ordinateur, terminal compris. L'application tire 256 bits au lancement, ouvre `/ouvrir/{clé}` et le moteur exige ensuite le cookie `HttpOnly; SameSite=Strict`. Les aperçus, isolés et sans cookie, passent par `/apercu/{secret}/`. Restent ouverts : `/api/health` et `/docs/{jeton}`.
 L'envoi de l'image Docker vers ghcr.io n'a jamais réussi (403 ou « denied », même sous un nom neuf, avec `Packages: write`). Cause : le paquet existant n’était relié à aucun dépôt ; réglé en ajoutant `ades-agents` avec le rôle Write dans « Manage Actions access » du paquet.
+
+## ADÈS Connect : une liste fermée d'actions à distance (31 déc. 2026)
+Un appareil relié lit, discute, écrit et envoie des fichiers. Vault, terminal, envoi de mail, mise en ligne et suppression restent sur l'ordinateur : une clé volée ne doit pas ouvrir ces portes. Écarté pour l'instant : passkey et chiffrement de bout en bout (le tunnel Cloudflare voit le trafic, et l'écran le dit).
+
+## Import des mots de passe du navigateur (31 déc. 2026)
+Lecture directe sur Linux et macOS avec la clé que le système remet à la personne ; sur Windows et Firefox, la personne exporte et ADÈS supprime le fichier après import. Les valeurs ne reviennent ni à l'écran ni à un agent.

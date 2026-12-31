@@ -109,6 +109,9 @@ Details: [component names](Architecture/nomenclature.md).
 - **Evolution**: no agent decides yet what follows a signal raised by Lookout.
 - **Cerberus**: Identity, Access and Policy are not yet three SIX agents.
 - **Tartaros**: FOURTH writes directly into the Space folder; only the terminal has a sandbox.
+- **Phone access** (ADÈS Connect) goes through a Cloudflare tunnel: no passkey or end-to-end encryption yet, and it was only tried with a fake tunnel.
+- **Rented GPUs** and **team accounts and rights** are not built.
+- Mail, image workflows and phone access were tried against fake services only.
 - Some screens still show the dummy data of the prototype ([details](Produit/Fonctionnalites.md)).
 
 ## Screenshots
