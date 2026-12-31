@@ -14,7 +14,7 @@
     "@fontsource/syne": "^5",
     "@lobehub/icons-static-svg": "^1.107.0",
     "@tiptap/extension-image": "^3.35.2",
-    "@tiptap/extension-table": "^3.35.2",
+    "@tiptap/extension-table": "^3.35.3",
     "@tiptap/pm": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
     "@tiptap/vue-3": "^3.35.2",
