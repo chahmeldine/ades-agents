@@ -222,6 +222,13 @@ impl App {
         out
     }
 
+    /// Le moyen (et le dépôt Hugging Face) d'un modèle ajouté au Store par clé ou en local.
+    pub(crate) fn added(&self, id: &str) -> Result<Option<(String, String)>> {
+        let Some(row) = self.db.one("select method from models where id=? and method in ('openrouter','local','huggingface')", [id])? else { return Ok(None) };
+        let hf = self.catalogue().iter().find(|m| s(m, "id") == id).map(|m| s(m, "hf").to_string()).unwrap_or_default();
+        Ok(Some((text(&row, "method").to_string(), hf)))
+    }
+
     fn level_choices(&self) -> Result<Map<String, Value>> {
         Ok(self.db.all("select level,choice from levels", [])?.iter().map(|r| (text(r, "level").to_string(), serde_json::from_str(text(r, "choice")).unwrap_or_default())).collect())
     }
@@ -239,7 +246,13 @@ impl App {
             }
             if let Some(found) = catalogue.iter().find(|c| s(c, "id") == text(a, "id")) {
                 let mut m = found.clone();
-                m["via"] = if text(a, "method") == "openrouter" { "Via OpenRouter" } else { "Ajouté" }.into();
+                m["via"] = match text(a, "method") {
+                    "openrouter" => "Via OpenRouter",
+                    "local" => "Local",
+                    "huggingface" => "Ta clé Hugging Face",
+                    _ => "Ajouté",
+                }
+                .into();
                 owned.push(m);
             }
         }

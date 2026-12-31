@@ -266,6 +266,14 @@ pub fn picked(id: Option<&str>, name: Option<&str>, effort: Option<&str>) -> Opt
 
 /// Le modèle d'un choix : par l'abonnement de son éditeur, sinon par sa clé.
 pub fn ask_for(app: &App, choice: &Value) -> Result<Ask> {
+    if s(choice, "method") == "choisi" {
+        if let Some(added) = app.added(s(choice, "id"))? {
+            let mut choice = choice.clone();
+            choice["method"] = added.0.into();
+            choice["hf"] = added.1.into();
+            return ask_for(app, &choice);
+        }
+    }
     let method = s(choice, "method");
     if method == "abonnement" || method == "choisi" {
         let id = s(choice, "id");
