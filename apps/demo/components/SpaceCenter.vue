@@ -17,6 +17,7 @@ const PdfView = defineAsyncComponent(() => import("./editors/PdfView.vue"));
 const FlowEditor = defineAsyncComponent(() => import("./editors/FlowEditor.vue"));
 const VideoView = defineAsyncComponent(() => import("./editors/VideoView.vue"));
 const ImageEditor = defineAsyncComponent(() => import("./editors/ImageEditor.vue"));
+const MontageEditor = defineAsyncComponent(() => import("./editors/MontageEditor.vue"));
 const MailApp = defineAsyncComponent(() => import("./editors/MailApp.vue"));
 const SlidesView = defineAsyncComponent(() => import("./editors/SlidesView.vue"));
 const props = defineProps<{ ws: any; mode: string }>();
@@ -31,6 +32,7 @@ const kindOf = (p: string) => {
   const x = extOf(p);
   if (isCanvas(p)) return "canvas";
   if (p.endsWith(".flow.json")) return "flow";
+  if (p.endsWith(".montage.json")) return "montage";
   if (BINARY.includes(x)) return "binary";
   if (PICTURES.includes(x) && !(x === "svg" && coding.value)) return "image";
   if (x === "pdf") return "pdf";
@@ -66,7 +68,7 @@ async function load() {
     }
     if (k === "binary") return;
     let text = "", sheets: any[] | undefined;
-    if (k === "code" || k === "doc" || k === "canvas" || k === "flow") text = await (await fetch(ws.raw(path) + `&t=${Date.now()}`)).text();
+    if (k === "code" || k === "doc" || k === "canvas" || k === "flow" || k === "montage") text = await (await fetch(ws.raw(path) + `&t=${Date.now()}`)).text();
     if (k === "table") sheets = (await $fetch<any>("/api/ui/table", { query: ws.query({ path }) })).sheets;
     if (k === "docx") text = (await $fetch<any>("/api/ui/html", { query: ws.query({ path }) })).html;
     if (path === ws.open) loaded.value = { path, text, sheets, key: ++serial };
@@ -142,8 +144,9 @@ const NEW = computed(() => knowledge.value
 // La messagerie occupe le Space Communication ; un fichier qui n'est pas un message s'ouvre normalement.
 const mail = computed(() => ws.type === "Communication");
 const mailing = computed(() => mail.value && (!ws.open || /^(Reçus|Brouillons|Envoyés)\/.*\.md$/.test(ws.open)));
+const montage = () => create("montage.montage.json", { content: JSON.stringify({ size: "1280x720", clips: [] }, null, 2) });
 // Un workflow se crée dans tout Space, sauf Knowledge.
-const MAKE = computed(() => (knowledge.value ? NEW.value : [...NEW.value, ["+ Workflow", workflow] as const]));
+const MAKE = computed(() => (knowledge.value ? NEW.value : [...NEW.value, ...(["Movie", "Audio", "Image"].includes(ws.type) ? [["+ Montage", montage] as const] : []), ["+ Workflow", workflow] as const]));
 const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = await ws.upload(files); if (added[0]) ws.openFile(added[0]); });
 
 </script>
@@ -171,7 +174,8 @@ const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = 
         <ModelView v-else-if="kind === 'model'" :key="ws.open" :ws="ws" :path="ws.open" />
         <div v-else-if="kind === 'binary'" class="empty"><p>Ce type de fichier ne s'ouvre pas encore ici.</p><a class="act main" :href="ws.raw(ws.open)" :download="ws.open.split('/').pop()">Télécharger</a></div>
         <template v-else-if="loaded">
-          <FlowEditor v-if="kind === 'flow'" :key="'f' + loaded.key" :text="loaded.text" :path="loaded.path" :ws="ws" :flush="flush" @change="change" />
+          <MontageEditor v-if="kind === 'montage'" :key="'m' + loaded.key" :text="loaded.text" :path="loaded.path" :ws="ws" :flush="flush" @change="change" />
+          <FlowEditor v-else-if="kind === 'flow'" :key="'f' + loaded.key" :text="loaded.text" :path="loaded.path" :ws="ws" :flush="flush" @change="change" />
           <DesignCanvas v-else-if="kind === 'canvas'" :key="loaded.key" :text="loaded.text" :name="loaded.path" :ws="ws" @change="change" />
           <DocEditor v-else-if="kind === 'doc'" :key="'d' + loaded.key" :text="loaded.text" :wiki="knowledge" @change="change" @link="followLink" />
           <DocEditor v-else-if="kind === 'docx'" :key="'w' + loaded.key" :text="loaded.text" html @change="changeDocx" />
