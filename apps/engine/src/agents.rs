@@ -339,7 +339,7 @@ impl App {
         if canon(&m.space.r#type) == "Design" {
             tools.extend(canvas::write_tools(self, &folder, FOUR, &m.mission, &written));
         }
-        tools.extend(self.action_tools(&m.project, &m.space.key, canon(&m.space.r#type), &folder, FOUR, &m.mission, &m.task, &written));
+        tools.extend(self.action_tools(&m.project, &m.space.key, canon(&m.space.r#type), &folder, FOUR, &m.mission, &written));
         tools.push(Tool::new("need_info", "Il te manque une information précise, que ni les fichiers ni les autres Spaces ne donnent : remonte la question à THREE, qui la posera à l'utilisateur. Termine ton tour. Ne devine jamais.", &[("question", "texte")], |a| {
             if arg(a, "question").trim().is_empty() { Err("« question » est vide".into()) } else { Ok("ok".into()) }
         }).last());

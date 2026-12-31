@@ -702,6 +702,41 @@ struct MailIn {
     path: String,
 }
 
+#[derive(Deserialize)]
+struct SpaceQuery {
+    project: String,
+    space: String,
+}
+
+async fn get_mail(State(app): State<Shared>, Query(q): Query<SpaceQuery>) -> Result<Json<Value>> {
+    Ok(Json(work(move || app.mail_list(&q.project, &q.space)).await?))
+}
+
+async fn get_automations(State(app): State<Shared>, Query(q): Query<SpaceQuery>) -> Result<Json<Value>> {
+    Ok(Json(work(move || app.automations(&q.project, &q.space)).await?))
+}
+
+#[derive(Deserialize)]
+struct AutomationIn {
+    /// « add », « on », « off » ou « delete ».
+    action: String,
+    #[serde(default)]
+    id: String,
+    #[serde(default)]
+    rule: Option<crate::automations::Rule>,
+}
+
+async fn post_automations(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<AutomationIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    work(move || {
+        match d.rule {
+            Some(rule) if d.action == "add" => app.save_automation(&rule)?,
+            _ => app.switch_automation(&d.id, &d.action)?,
+        }
+        Ok(Json(json!({ "ok": true })))
+    }).await
+}
+
 async fn post_mail_sync(State(app): State<Shared>, Payload(d): Payload<MailIn>) -> Result<Json<Value>> {
     Ok(Json(work(move || app.mail_sync(&d.project, &d.space)).await?))
 }
@@ -1666,6 +1701,8 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/flow/run", post(post_flow))
         .route("/api/ui/media/montage", post(post_montage))
         .route("/api/ui/media/cut", post(post_cut))
+        .route("/api/ui/mail", get(get_mail))
+        .route("/api/ui/automations", get(get_automations).post(post_automations))
         .route("/api/ui/mail/sync", post(post_mail_sync))
         .route("/api/ui/mail/send", post(post_mail_send))
         .route("/api/ui/chat", get(chat).post(post_chat))

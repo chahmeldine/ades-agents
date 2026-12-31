@@ -226,6 +226,29 @@ impl App {
         Ok(json!({ "added": added }))
     }
 
+    /// Les messages des trois dossiers, du plus récent au plus ancien.
+    pub(crate) fn mail_list(&self, project: &str, space: &str) -> Result<Value> {
+        let folder = self.files().space_dir(project, space)?;
+        let mut out = Vec::new();
+        for dir in [INBOX, DRAFTS, SENT] {
+            for entry in std::fs::read_dir(folder.join(dir)).into_iter().flatten().flatten() {
+                let name = entry.file_name().to_string_lossy().into_owned();
+                if !name.ends_with(".md") {
+                    continue;
+                }
+                let content = std::fs::read_to_string(entry.path()).unwrap_or_default();
+                let at = entry.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
+                let header = |key: &str| content.lines().take(10).find_map(|l| l.trim().strip_prefix(key)).map(|v| v.trim().trim_end_matches('\\').trim().to_string()).unwrap_or_default();
+                let who = if dir == INBOX { header("De :") } else { header("À :") };
+                let body: String = content.split_once("\n\n").map_or("", |(_, rest)| rest).lines().filter(|l| !l.starts_with(['>', '#']) && !["De :", "Date :", "Objet :", "À :", "Cc :", "Joindre :"].iter().any(|k| l.starts_with(k))).collect::<Vec<_>>().join(" ").trim().chars().take(120).collect();
+                out.push(json!({ "path": format!("{dir}/{name}"), "folder": dir, "who": who, "subject": header("Objet :"), "date": header("Date :"), "at": at, "preview": body }));
+            }
+        }
+        out.sort_by_key(|m| std::cmp::Reverse((m["date"].as_str().unwrap_or_default().to_string(), m["at"].as_u64())));
+        let linked = self.mail_account(project, space).is_ok();
+        Ok(json!({ "messages": out, "linked": linked }))
+    }
+
     /// Envoie un brouillon puis le range dans « Envoyés ». La personne clique ; un agent l'appelle
     /// par son outil, qui vérifie d'abord les destinataires.
     pub(crate) fn mail_send(&self, project: &str, space: &str, path: &str) -> Result<Value> {

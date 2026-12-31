@@ -66,3 +66,5 @@ create table if not exists rag_files(project text, space text, path text, at rea
 create table if not exists login_asks(mission text, host text, ok integer not null default 0, primary key(mission, host));
 -- Appareils approuvés pour ADÈS Connect : seule l'empreinte de leur clé est gardée.
 create table if not exists devices(id text primary key, name text not null, hash text not null, at text not null);
+create table if not exists automations(id text primary key, project text, project_name text, space text, space_name text, space_type text, specs text, trigger text, filter text, minutes integer, instruction text, enabled integer, last_run integer);
+create table if not exists automation_seen(rule text, path text, primary key(rule, path));

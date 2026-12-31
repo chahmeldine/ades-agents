@@ -21,6 +21,7 @@ mod lookout;
 mod mail;
 mod studio;
 mod actions;
+mod automations;
 mod papers;
 mod memory;
 mod one;
@@ -323,6 +324,15 @@ pub async fn serve(app: App, preferred: u16) -> io::Result<(SocketAddr, impl std
             std::thread::sleep(std::time::Duration::from_secs(step));
             if let Err(e) = watched.run_checks() {
                 eprintln!("surveillance : {e:?}");
+            }
+        });
+    }
+    {
+        let watched = app.clone();
+        std::thread::spawn(move || loop {
+            std::thread::sleep(std::time::Duration::from_secs(60));
+            if let Err(e) = automations::tick(&watched) {
+                eprintln!("automatisations : {e:?}");
             }
         });
     }
