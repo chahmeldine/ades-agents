@@ -290,7 +290,7 @@ export function useWorkspace(logic: any, toast: (t: string) => void) {
     out.chSend = send;
     out.chFiles = ws.attached.map((name, i) => ({ name: base(name), img: PIC.test(name) ? shot(name) : "", file: !PIC.test(name), remove: () => ws.attached.splice(i, 1) }));
     out.chHasFiles = !!ws.attached.length;
-    if (logic.state.page === "space" || logic.state.page === "project") out.plusOptions = [{ label: "Joindre un fichier", hint: "Image, PDF, Word, Excel, texte, zip…", pick: () => { logic.setState({ plusOpen: false }); attach(); } }, { label: "Joindre un dossier", hint: "Tous ses documents, d'un coup", pick: () => { logic.setState({ plusOpen: false }); attachFolder(); } }];
+    if (logic.state.page === "space" || logic.state.page === "project") out.plusOptions = [{ label: "Joindre un fichier", court: "Fichier", d: "M7 3h7l5 5v13H7zM14 3v5h5", hint: "Image, PDF, Word, Excel, texte, zip…", pick: () => { logic.setState({ plusOpen: false }); attach(); } }, { label: "Joindre un dossier", court: "Dossier", d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", hint: "Tous ses documents, d'un coup", pick: () => { logic.setState({ plusOpen: false }); attachFolder(); } }];
     return out;
   }
   return Object.assign(ws, { patch, isCanvas, refresh, openFile, closeTab, raw, query, post, upload, pickFiles, pickFolder, toast });
