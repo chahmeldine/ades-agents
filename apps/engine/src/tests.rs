@@ -795,3 +795,20 @@ fn le_navigateur_se_connecte_sans_montrer_le_mot_de_passe() {
     run("browser_capture", serde_json::json!({ "name": "preuve" })).unwrap();
     assert!(folder.join("Captures/preuve.png").is_file());
 }
+
+/// Enregistrer un classeur garde ses formules ; une formule qui pourrait sortir des données reste du texte.
+#[test]
+fn un_classeur_garde_ses_formules() {
+    let d = temp("formules");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let folder = app.files().space_dir("p1", "office").unwrap();
+    let row = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let sheets = [("Comptes".to_string(), vec![row(&["2", "3", "=SUM(A1:B1)", "=SOMME(A1;B1)", "=WEBSERVICE(\"http://x\")", "=cmd|'/c calc'!A1"])])];
+    crate::office::write_table(&app.files(), &folder, "c.xlsx", &sheets).unwrap();
+    let back = crate::office::read_table(&folder.join("c.xlsx")).unwrap();
+    assert_eq!(back[0]["rows"][0], serde_json::json!(["2", "3", "=SUM(A1:B1)", "=SUM(A1,B1)", "=WEBSERVICE(\"http://x\")", "=cmd|'/c calc'!A1"]));
+    let mut book: calamine::Xlsx<_> = calamine::open_workbook(folder.join("c.xlsx")).unwrap();
+    use calamine::Reader;
+    let formulas: Vec<String> = book.worksheet_formula("Comptes").unwrap().cells().map(|c| c.2.clone()).filter(|f| !f.is_empty()).collect();
+    assert_eq!(formulas, ["SUM(A1:B1)", "SUM(A1,B1)"], "seules les formules sûres sont des formules");
+}
