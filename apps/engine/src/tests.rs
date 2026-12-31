@@ -703,3 +703,34 @@ fn tartaros_reporte_les_changements_sans_envoyer_les_secrets() {
     assert_eq!(fs::read_to_string(root.join(".env")).unwrap(), "CLE=1");
     assert!(!seen.lock().unwrap().is_empty());
 }
+
+/// Trois niveaux de Vault : la clé du Space passe avant celle du projet, qui passe avant celle du compte.
+#[test]
+fn la_cle_du_space_passe_avant_celle_du_projet() {
+    let d = temp("niveaux");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let vault = app.vault().unwrap();
+    vault.put("JETON", "compte", None).unwrap();
+    vault.put("JETON", "projet", Some("p1")).unwrap();
+    vault.put("JETON", "espace", Some(&crate::publish::space_scope("p1", "coding"))).unwrap();
+    assert_eq!(app.space_secret("p1", "coding", "JETON").unwrap(), "espace");
+    assert_eq!(app.space_secret("p1", "design", "JETON").unwrap(), "projet");
+    assert_eq!(app.space_secret("p2", "coding", "JETON").unwrap(), "compte");
+}
+
+/// Plusieurs mises à jour de la connaissance avant validation : une seule mission attend, pas une par passage.
+#[test]
+fn la_connaissance_ne_cree_pas_de_missions_en_double() {
+    let d = temp("doublons");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    fs::write(d.join("projects.json"), r#"{"pNew":[{"id":"p1","name":"Orbite","spaces":["write","knowledge"]}]}"#).unwrap();
+    let folder = app.files().space_dir("p1", "write").unwrap();
+    fs::create_dir_all(&folder).unwrap();
+    app.files().save_as(&folder, "un.md", b"# Un", "Toi", None).unwrap();
+    app.collect("p1").unwrap();
+    app.files().save_as(&folder, "deux.md", b"# Deux", "Toi", None).unwrap();
+    let second = app.collect("p1").unwrap();
+    assert!(!second["mission"].is_null(), "le second passage a du nouveau : {second}");
+    let open = app.db.all("select id from missions where parent_id is null and task='Mettre à jour la connaissance du projet'", []).unwrap();
+    assert_eq!(open.len(), 1, "une seule mission attend la validation");
+}
