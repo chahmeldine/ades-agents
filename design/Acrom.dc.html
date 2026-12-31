@@ -1124,7 +1124,7 @@ class Component extends DCLogic {
     else { if (scopeAll) crumbs.push({ label: 'Fichiers', to: [] }); loc.forEach((_, i) => crumbs.push({ label: label(loc, i), to: loc.slice(0, i + 1) }));
       crumbs.forEach((c, i) => Object.assign(c, { sep: i ? '›' : '', mr: i ? '8px' : '0px', fg: i === crumbs.length - 1 ? '#FFFFFF' : '#8C89A8', go: () => go(c.to), dragOver: accept, drop: dropOn(target(c.to)) })); }
     const one = picked.length === 1 ? picked[0] : null, total = picked.reduce((a, e) => a + e.size, 0);
-    const panel = x.preview !== false && picked.length > 0;
+    const panel = x.preview !== false && picked.length > 0 && !picked.some((e) => e.virtual);
     let info = null;
     if (panel) {
       const view = one ? look(one) : { isFolder: false, thumb: '', badge: String(picked.length), color: '#C7C4DE' };
