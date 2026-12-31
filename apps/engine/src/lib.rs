@@ -17,6 +17,7 @@ mod knowledge;
 mod llm;
 mod lookout;
 mod mail;
+mod media;
 mod memory;
 mod one;
 mod office;

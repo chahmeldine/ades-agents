@@ -14,6 +14,7 @@ const DesignCanvas = defineAsyncComponent(() => import("./editors/DesignCanvas.v
 const AudioEditor = defineAsyncComponent(() => import("./editors/AudioEditor.vue"));
 const ModelView = defineAsyncComponent(() => import("./editors/ModelView.vue"));
 const PdfView = defineAsyncComponent(() => import("./editors/PdfView.vue"));
+const VideoView = defineAsyncComponent(() => import("./editors/VideoView.vue"));
 const ImageEditor = defineAsyncComponent(() => import("./editors/ImageEditor.vue"));
 const SlidesView = defineAsyncComponent(() => import("./editors/SlidesView.vue"));
 const props = defineProps<{ ws: any; mode: string }>();
@@ -186,7 +187,7 @@ const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = 
         <PdfView v-else-if="kind === 'pdf'" :key="ws.open" :ws="ws" :path="ws.open" />
         <SlidesView v-else-if="kind === 'slides'" :key="ws.open" :ws="ws" :path="ws.open" />
         <AudioEditor v-else-if="kind === 'audio'" :key="ws.open" :ws="ws" :path="ws.open" />
-        <div v-else-if="kind === 'video'" class="view"><video :key="ws.open" :src="ws.raw(ws.open)" controls></video></div>
+        <VideoView v-else-if="kind === 'video'" :key="ws.open" :ws="ws" :path="ws.open" />
         <ModelView v-else-if="kind === 'model'" :key="ws.open" :ws="ws" :path="ws.open" />
         <div v-else-if="kind === 'binary'" class="empty"><p>Ce type de fichier ne s'ouvre pas encore ici.</p><a class="act main" :href="ws.raw(ws.open)" :download="ws.open.split('/').pop()">Télécharger</a></div>
         <template v-else-if="loaded">

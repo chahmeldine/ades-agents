@@ -1,11 +1,14 @@
 <script setup lang="ts">
-// Un modèle 3D (.obj, .stl, .glb, .gltf) : on le tourne, on zoome, on voit son maillage.
+// Un modèle 3D (.obj, .stl, .glb, .gltf) : on le regarde, on le tourne, on change sa taille et on enregistre une copie.
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
+import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
+import { OBJExporter } from "three/examples/jsm/exporters/OBJExporter.js";
+import { STLExporter } from "three/examples/jsm/exporters/STLExporter.js";
 const props = defineProps<{ ws: any; path: string }>();
 const box = ref<HTMLElement | null>(null), note = ref("Ouverture…"), wire = ref(false), count = ref("");
 
@@ -23,6 +26,28 @@ async function read(): Promise<THREE.Object3D> {
   return (await new GLTFLoader().parseAsync(bytes, "")).scene;
 }
 const meshes = () => { const list: THREE.Mesh[] = []; model?.traverse((c) => { if ((c as THREE.Mesh).isMesh) list.push(c as THREE.Mesh); }); return list; };
+const turnX = ref(0), turnY = ref(0), factor = ref(1);
+let holder: THREE.Group | null = null;
+function turn(axis: "x" | "y") {
+  const angle = axis === "x" ? turnX : turnY;
+  angle.value = (angle.value + 90) % 360;
+  holder!.rotation.set(THREE.MathUtils.degToRad(turnX.value), THREE.MathUtils.degToRad(turnY.value), 0);
+}
+// La copie repart du fichier d'origine : l'affichage, ramené à la taille de la vue, n'est pas exporté.
+async function save() {
+  const original = await read(), whole = new THREE.Group();
+  whole.add(original);
+  whole.rotation.set(THREE.MathUtils.degToRad(turnX.value), THREE.MathUtils.degToRad(turnY.value), 0);
+  whole.scale.setScalar(factor.value > 0 ? factor.value : 1);
+  whole.updateMatrixWorld(true);
+  const source = props.path.split(".").pop()!.toLowerCase(), ext = source === "stl" || source === "obj" ? source : "glb";
+  const data: any = ext === "stl" ? new STLExporter().parse(whole, { binary: true })
+    : ext === "obj" ? new OBJExporter().parse(whole)
+    : await new GLTFExporter().parseAsync(whole, { binary: true });
+  const name = props.path.split("/").pop()!.replace(/\.[^.]+$/, "") + "-modifie." + ext;
+  const added = await props.ws.upload([new File([data], name)]);
+  if (added[0]) props.ws.openFile(added[0]);
+}
 function wireframe() {
   wire.value = !wire.value;
   for (const m of meshes()) for (const x of [m.material].flat()) (x as THREE.MeshStandardMaterial).wireframe = wire.value;
@@ -44,7 +69,12 @@ onMounted(async () => {
     model.scale.setScalar(k);
     model.position.copy(bounds.getCenter(new THREE.Vector3()).multiplyScalar(-k));
     model.position.y += (size.y * k) / 2;
-    scene.add(model);
+    // Le modèle tourne autour de son centre.
+    holder = new THREE.Group();
+    holder.position.y = (size.y * k) / 2;
+    model.position.y -= holder.position.y;
+    holder.add(model);
+    scene.add(holder);
     camera.position.set(2.6, 2.2, 3.2);
     controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(0, (size.y * k) / 2, 0);
@@ -65,12 +95,16 @@ onBeforeUnmount(() => { cancelAnimationFrame(frame); observer?.disconnect(); con
   <div class="model">
     <div ref="box" class="stage"></div>
     <p v-if="note" role="status">{{ note }}</p>
-    <div v-else class="row"><span>{{ count }}</span><button type="button" :aria-pressed="wire" @click="wireframe">Maillage</button></div>
+    <div v-else class="row"><span>{{ count }}</span><button type="button" :aria-pressed="wire" @click="wireframe">Maillage</button>
+      <button type="button" @click="turn('y')">Pivoter</button><button type="button" @click="turn('x')">Basculer</button>
+      <label>Taille × <input v-model.number="factor" type="number" min="0.01" step="0.1" /></label>
+      <button type="button" :disabled="!turnX && !turnY && factor === 1" @click="save">Enregistrer une copie</button></div>
   </div>
 </template>
 <style scoped>
 .model { flex: 1; min-height: 0; display: flex; flex-direction: column; color: #A9A6C6; }
 .stage { flex: 1; min-height: 0; overflow: hidden; }
-p { text-align: center; } .row { display: flex; justify-content: center; gap: 12px; align-items: center; padding: 6px; font-size: 12px; }
+p { text-align: center; } input { width: 70px; border: 0; border-radius: 7px; background: #1C1A2E; color: #E8E6F5; padding: 5px 8px; font: inherit; } button:disabled { opacity: .4; }
+.row { flex-wrap: wrap; display: flex; justify-content: center; gap: 12px; align-items: center; padding: 6px; font-size: 12px; }
 button { border: 0; border-radius: 9px; background: #1C1A2E; color: #E8E6F5; padding: 6px 12px; cursor: pointer; font: inherit; } button[aria-pressed="true"] { background: #7B6EF6; color: #0B0A12; }
 </style>

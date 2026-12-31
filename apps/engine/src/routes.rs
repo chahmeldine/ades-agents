@@ -612,6 +612,22 @@ async fn post_brief(State(app): State<Shared>, Payload(d): Payload<BriefIn>) -> 
 }
 
 #[derive(Deserialize)]
+struct CutIn {
+    project: String,
+    space: String,
+    path: String,
+    from: f64,
+    to: f64,
+    #[serde(default)]
+    mute: bool,
+}
+
+async fn post_cut(State(app): State<Shared>, Payload(d): Payload<CutIn>) -> Result<Json<Value>> {
+    bounded(&d.path, 500)?;
+    Ok(Json(work(move || app.cut_video(&d.project, &d.space, &d.path, d.from, d.to, d.mute)).await?))
+}
+
+#[derive(Deserialize)]
 struct MailIn {
     project: String,
     space: String,
@@ -1559,6 +1575,7 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/move", post(rename))
         .route("/api/ui/trash", post(trash))
         .route("/api/ui/upload", post(upload))
+        .route("/api/ui/media/cut", post(post_cut))
         .route("/api/ui/mail/sync", post(post_mail_sync))
         .route("/api/ui/mail/send", post(post_mail_send))
         .route("/api/ui/chat", get(chat).post(post_chat))
