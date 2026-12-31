@@ -134,7 +134,7 @@ fn bare(who: &str, slug: &str) -> Value {
     model(&format!("{who}/{slug}"), &name, who, "Mon accès", false, "", "conversation")
 }
 
-fn codex_slugs() -> Vec<String> {
+pub(crate) fn codex_slugs() -> Vec<String> {
     let home = std::env::var_os("CODEX_HOME").map(PathBuf::from).or_else(|| Some(PathBuf::from(std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })?).join(".codex")));
     let Some(text) = home.and_then(|h| fs::read_to_string(h.join("models_cache.json")).ok()) else { return Vec::new() };
     let data: Value = serde_json::from_str(&text).unwrap_or_default();

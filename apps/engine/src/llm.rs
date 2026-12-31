@@ -30,6 +30,17 @@ fn claude_weight(level: &str) -> &'static str {
     }
 }
 
+/// Avec l'abonnement ChatGPT : ONE = MAX, TWO = XL, THREE = L, FOURTH = M. Absent du forfait, son modèle par défaut répond.
+fn codex_weight(level: &str, available: &[String]) -> Option<String> {
+    let wanted = match level {
+        "one" => "gpt-6-astra",
+        "two" => "gpt-6.2-astra",
+        "three" => "gpt-6.2-sol",
+        _ => "gpt-6.1-terra",
+    };
+    available.iter().find(|m| *m == wanted).cloned()
+}
+
 const SAFE_ENV: [&str; 14] = ["PATH", "Path", "SystemRoot", "ComSpec", "TEMP", "TMP", "APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME", "USER", "LOGNAME", "CODEX_HOME", "CLAUDE_CONFIG_DIR"];
 
 /// Environnement d'un programme lancé par ADÈS : le strict nécessaire, aucun secret.
@@ -284,7 +295,7 @@ pub fn ask_level(app: &App, level: &str, pick: Option<&Value>) -> Result<Ask> {
     }
     let (allowed, path) = (app.allowed(), app.path.clone());
     match ["codex", "claude"].into_iter().find(|t| allowed.iter().any(|a| a == t)) {
-        Some("codex") => Ok(codex(path, None, None)),
+        Some("codex") => Ok(codex(path, codex_weight(level, &crate::store::codex_slugs()), None)),
         Some(_) => Ok(claude(path, claude_weight(level).into(), None)),
         None => Err(refused("Aucun abonnement autorisé : choisis-en un sur l'écran « Tes abonnements », ou un modèle avec une clé API.")),
     }
@@ -400,4 +411,15 @@ pub fn run_agent(ask: &Ask, name: &str, system: &str, prompt: &str, tools: &mut 
         transcript.push_str(&format!("\n\nTon action : {done}\nRésultat :\n{result}"));
     }
     Err(format!("{name} : trop d'étapes"))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn auto_suit_le_poids_du_niveau() {
+        let owned = vec!["gpt-6-astra".to_string(), "gpt-6.2-sol".to_string()];
+        assert_eq!(super::codex_weight("one", &owned).as_deref(), Some("gpt-6-astra"));
+        assert_eq!(super::codex_weight("three", &owned).as_deref(), Some("gpt-6.2-sol"));
+        assert_eq!(super::codex_weight("two", &owned), None);
+    }
 }
