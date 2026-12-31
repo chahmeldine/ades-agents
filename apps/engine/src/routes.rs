@@ -1424,6 +1424,30 @@ async fn get_graph(State(app): State<Shared>, Query(q): Query<ProjectQuery>) -> 
     Ok(Json(app.graph(&q.project)?.into()))
 }
 
+#[derive(Deserialize)]
+struct LogQuery {
+    project: String,
+    #[serde(default)]
+    q: String,
+    #[serde(default)]
+    after: i64,
+    limit: Option<i64>,
+    #[serde(default)]
+    failures: bool,
+    #[serde(default)]
+    format: String,
+}
+
+/// Le journal de Lookout ; « jsonl » : une ligne JSON par échange, pour l'exporter.
+async fn lookout_log(State(app): State<Shared>, Query(q): Query<LogQuery>) -> Result<Response> {
+    let rows = app.lookout_journal(&q.project, &q.q, q.failures, q.after, q.limit.unwrap_or(200))?;
+    if q.format != "jsonl" {
+        return Ok(Json(rows).into_response());
+    }
+    let text: String = rows.iter().map(|r| format!("{r}\n")).collect();
+    Ok(([(header::CONTENT_TYPE, "application/x-ndjson"), (header::CONTENT_DISPOSITION, "attachment; filename=\"lookout.jsonl\"")], text).into_response())
+}
+
 async fn get_stale(State(app): State<Shared>, Query(q): Query<ProjectQuery>) -> Result<Json<Value>> {
     Ok(Json(app.stale_listing(&q.project, None)?.into()))
 }
@@ -1470,6 +1494,7 @@ async fn post_publish(State(app): State<Shared>, headers: HeaderMap, Payload(d):
                     return Err(e);
                 }
             };
+            app.watch_published(&d.project, &key, &steps)?; // Lookout prend le relais
             let field = |s: &Value, k: &str| s[k].as_str().unwrap_or_default().to_string();
             let lines: Vec<String> = steps.iter().map(|s| format!("{} {} : {}", if s["ok"] == true { "✓" } else { "✗" }, field(s, "name"), field(s, "detail"))).collect();
             let summary: String = lines.join(" · ").chars().take(600).collect();
@@ -1550,6 +1575,7 @@ pub fn routes() -> Router<Shared> {
         .route("/docs/{token}/{*path}", get(docs_page))
         .route("/api/ui/graph", get(get_graph))
         .route("/api/ui/stale", get(get_stale))
+        .route("/api/ui/lookout/log", get(lookout_log))
         .route("/api/ui/publish", post(post_publish))
         .route("/api/ui/one", post(post_one).layer(axum::extract::DefaultBodyLimit::max(56_000_000)))
         .route("/api/ui/create", post(post_create).layer(axum::extract::DefaultBodyLimit::max(56_000_000)))

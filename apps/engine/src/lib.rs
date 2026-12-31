@@ -15,6 +15,7 @@ mod history;
 mod ingest;
 mod knowledge;
 mod llm;
+mod lookout;
 mod memory;
 mod one;
 mod office;
@@ -272,6 +273,17 @@ pub async fn serve(app: App, preferred: u16) -> io::Result<(SocketAddr, impl std
     }
     if let Err(e) = plans::resume_plans(&app) {
         eprintln!("reprise des plans : {e:?}");
+    }
+    // Lookout relève ses cibles tant que l'application tourne ; ACROM_LOOKOUT_SECONDS=0 l'arrête.
+    let step: u64 = std::env::var("ACROM_LOOKOUT_SECONDS").ok().and_then(|v| v.parse().ok()).unwrap_or(60);
+    if step > 0 {
+        let watched = app.clone();
+        std::thread::spawn(move || loop {
+            std::thread::sleep(std::time::Duration::from_secs(step));
+            if let Err(e) = watched.run_checks() {
+                eprintln!("surveillance : {e:?}");
+            }
+        });
     }
     let routes = build(app);
     Ok((address, async move { axum::serve(listener, routes).await }))

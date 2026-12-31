@@ -547,3 +547,33 @@ fn un_agent_installe_donne_ses_consignes() {
     assert!(crate::agents::installed_agents(&d, "Voix").contains("Analyste SEO : Cherche les mots-clés."));
     assert_eq!(crate::agents::installed_agents(&d, "Site"), "");
 }
+
+/// Deux échecs de suite ouvrent une alerte, un retour la referme ; une erreur nouvelle est signalée ; les secrets sont masqués.
+#[test]
+fn lookout_alerte_puis_referme() {
+    let d = temp("lookout");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    app.watch("p1", "site", "Site", "https://exemple.invalid", "p1|").unwrap();
+    app.db.run("update lookout_targets set since='2020-01-01T00:00:00.000Z'", []).unwrap();
+    let target = app.db.one("select * from lookout_targets", []).unwrap().unwrap();
+    let open = |app: &App| app.db.all("select cause from lookout_triggers where closed_at is null", []).unwrap().len();
+    let down = serde_json::json!({ "ok": false, "note": "HTTP 500", "status": 500, "headers": { "Set-Cookie": "secret" } });
+    app.treat(&target, &down).unwrap();
+    assert_eq!(open(&app), 0);
+    app.treat(&target, &down).unwrap();
+    assert_eq!(open(&app), 1);
+    app.treat(&target, &serde_json::json!({ "ok": true, "note": "HTTP 200", "status": 200, "ms": 20 })).unwrap();
+    assert_eq!(open(&app), 0);
+    let log = app.lookout_journal("p1", "", false, 0, 10).unwrap();
+    assert_eq!(log.len(), 3);
+    assert_eq!(log[0]["headers"]["Set-Cookie"], "[masqué]");
+
+    app.watch("p1", "sentry", "Sentry a/b", &crate::lookout::sentry_url("a", "b", "de").unwrap(), "p1|").unwrap();
+    let sentry = app.db.one("select * from lookout_targets where kind='sentry'", []).unwrap().unwrap();
+    let issue = |id: &str| serde_json::json!({ "id": id, "ref": "B-1", "title": "boum", "level": "error", "count": 1, "users": 1, "state": "new", "link": "" });
+    app.treat(&sentry, &serde_json::json!({ "ok": true, "note": "200", "items": [issue("1")], "complete": true })).unwrap();
+    assert_eq!(open(&app), 0, "les erreurs déjà là ne font pas d'alerte");
+    app.treat(&sentry, &serde_json::json!({ "ok": true, "note": "200", "items": [issue("1"), issue("2")], "complete": true })).unwrap();
+    assert_eq!(open(&app), 1);
+    assert!(crate::lookout::sentry_url("a", "b", "evil.com").is_err());
+}

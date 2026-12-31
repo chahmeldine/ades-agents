@@ -252,7 +252,7 @@ fn global(ip: std::net::IpAddr) -> bool {
     }
 }
 
-fn check_url(url: &str) -> std::result::Result<String, String> {
+pub(crate) fn check_url(url: &str) -> std::result::Result<String, String> {
     let refused = || "URL refusée.".to_string();
     let parsed = reqwest::Url::parse(url).map_err(|_| refused())?;
     let host = parsed.host_str().filter(|_| parsed.scheme() == "https").ok_or_else(refused)?.trim_matches(['[', ']']).to_string();

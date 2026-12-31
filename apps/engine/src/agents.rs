@@ -780,6 +780,7 @@ impl App {
             Tool::new("delegate", "Confie une mission au chef (THREE) d'un Space. Seul moyen de produire ou modifier quelque chose.", &[("space", "texte"), ("task", "texte")], |a| delegate(a).map_err(said)),
         ];
         tools.push(Tool::new("project_gaps", "Ce qui manque au projet : les facts attendus d'après le type de ses Spaces et qu'aucun fichier ne donne, et les contradictions entre documents. À poser à la personne, jamais à deviner.", &[], |a| gaps(a).map_err(said)));
+        tools.extend(self.lookout_tools(&t.project, key));
         tools.extend(self.memory_tools(&t.project, &t.spaces, &two, ""));
         tools.extend(self.plan_tools(&plan_context, &mission));
         let spaces = t.spaces.iter().map(|s| {
