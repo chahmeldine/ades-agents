@@ -1,0 +1,88 @@
+# Ce que ONE doit savoir avant de créer un projet. Tant qu'un champ obligatoire manque, rien n'est créé.
+# required: toujours obligatoire · when: obligatoire (et affiché) seulement si l'un de ces besoins est demandé.
+# tab: onglet des Réglages > Brief où le champ apparaît (soc, obj, leg). brief: clé historique du Brief.
+version: "0.1.0"
+
+besoins:   # libellé de chaque critère de création de space-types.yaml
+  website: Site web
+  web_application: Application web
+  mobile_application: Application mobile
+  desktop_application: Logiciel de bureau
+  api: API
+  infrastructure: Infrastructure
+  devops: DevOps
+  software_maintenance: Maintenance d'un logiciel
+  organization: Organisation interne
+  legal_documents: Documents juridiques
+  finance: Finance
+  contracts: Contrats
+  human_resources: Ressources humaines
+  presentations: Présentations
+  long_form_writing: Rédaction longue
+  research: Recherche
+  documentation: Documentation
+  business_knowledge: Connaissance métier
+  lore: Univers et récit
+  training: Formation
+  branding: Identité de marque
+  logo: Logo
+  vector_illustration: Illustration vectorielle
+  user_interface: Interfaces et maquettes
+  graphic_charter: Charte graphique
+  textile_design: Design textile
+  illustration: Illustration
+  photography: Photographie
+  raster_editing: Retouche d'image
+  character_design: Personnages
+  image_generation: Génération d'images
+  textures: Textures
+  backgrounds: Décors
+  comics: Bande dessinée
+  3d_modeling: Modélisation 3D
+  architecture: Architecture
+  rigging: Rigging
+  motion_capture: Capture de mouvement
+  simulation: Simulation
+  environments: Environnements 3D
+  layout: Mise en scène 3D
+  video_editing: Montage vidéo
+  animation_2d: Animation 2D
+  film: Film
+  advertising_video: Vidéo publicitaire
+  motion_design: Motion design
+  compositing: Compositing
+  vfx: Effets spéciaux
+  music: Musique
+  ost: Bande originale
+  dubbing: Doublage
+  podcast: Podcast
+  sound_design: Sound design
+  audio_editing: Montage audio
+  email: E-mails
+  mailing: Publipostage
+  newsletter: Newsletter
+  social_media: Réseaux sociaux
+  marketing_campaign: Campagne marketing
+  public_relations: Relations presse
+  customer_communication: Relation client
+
+fields:
+  - { id: nom, label: Nom du projet, tab: soc, brief: nom, required: true, max: 60, ask: Comment s'appelle le projet ? }
+  - { id: resume, label: En une phrase, tab: soc, required: true, max: 90, ask: Comment le résumer en une phrase ? }
+  - { id: societe, label: Forme juridique et immatriculation, tab: soc, brief: forme, when: [legal_documents, contracts], ask: Quelle structure porte le projet (société, association, particulier) ? }
+  - { id: objectif, label: Objectif, tab: obj, brief: obj, required: true, min: 20, ask: Quel est l'objectif du projet ? }
+  - { id: probleme, label: Besoin auquel le projet répond, tab: obj, required: true, ask: À quel besoin ou problème répond-il ? }
+  - { id: public, label: Public visé, tab: obj, brief: cible, required: true, ask: Pour qui est-il fait ? }
+  - { id: livrables, label: Ce qu'il faut produire, tab: obj, type: needs, required: true, ask: Que faut-il produire (site, application, logo, documents, vidéo, e-mails...) ? }
+  - { id: fonctions, label: Fonctions et contenus attendus, tab: obj, type: list, required: true, min: 2, ask: Qu'est-ce que le projet doit faire ou contenir ? (au moins deux choses) }
+  - { id: reussite, label: Critères de réussite, tab: obj, required: true, ask: À quoi verra-t-on que c'est réussi ? }
+  - { id: limites, label: Limites et hors périmètre, tab: obj, brief: limites, required: true, ask: Qu'est-ce qui est hors sujet ou impossible ? (« aucune » si rien) }
+  - { id: budget, label: Budget, tab: obj, required: true, ask: Quel budget ? (« gratuit » ou « pas de contrainte » sont des réponses) }
+  - { id: delai, label: Délai, tab: obj, required: true, ask: Pour quand ? (« pas de date » est une réponse) }
+  - { id: langues, label: Langues, tab: obj, required: true, ask: Dans quelles langues ? }
+  - { id: regles, label: Règles pour les agents, tab: obj, brief: regles, required: true, ask: Qu'est-ce que les agents ne doivent jamais faire sans toi ? }
+  - { id: ton, label: Ton et identité, tab: obj, brief: ton, when: [website, web_application, mobile_application, branding, logo, graphic_charter, user_interface, email, newsletter, social_media, marketing_campaign, advertising_video], ask: Quel ton et quel style visuel ? }
+  - { id: technique, label: Contraintes techniques et hébergement, tab: obj, when: [website, web_application, mobile_application, desktop_application, api, infrastructure, devops, software_maintenance], ask: Des technologies ou un hébergeur imposés ? (« au choix de ONE » est une réponse) }
+  - { id: existant, label: Existant (dépôt, site, documents), tab: obj, when: [software_maintenance], ask: Où est l'existant (dépôt, adresse, documents) ? }
+  - { id: pays, label: Pays et juridiction, tab: leg, brief: jur, when: [legal_documents, contracts, finance, human_resources, website, web_application, mobile_application], ask: Quel pays (quel droit) s'applique ? }
+  - { id: donnees, label: Données personnelles, tab: leg, brief: rgpd, when: [website, web_application, mobile_application, api, email, mailing, newsletter, customer_communication], ask: Quelles données personnelles seront traitées ? (« aucune » si aucune) }

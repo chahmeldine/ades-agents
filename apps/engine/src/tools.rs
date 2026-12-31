@@ -252,7 +252,8 @@ fn global(ip: std::net::IpAddr) -> bool {
     }
 }
 
-pub(crate) fn check_url(url: &str) -> std::result::Result<String, String> {
+/// Une page publique en https : son code et son texte. L'adresse est vérifiée à chaque redirection.
+pub(crate) fn fetch(url: &str, limit: usize, redirects: u8) -> std::result::Result<(u16, String), String> {
     let refused = || "URL refusée.".to_string();
     let parsed = reqwest::Url::parse(url).map_err(|_| refused())?;
     let host = parsed.host_str().filter(|_| parsed.scheme() == "https").ok_or_else(refused)?.trim_matches(['[', ']']).to_string();
@@ -262,11 +263,30 @@ pub(crate) fn check_url(url: &str) -> std::result::Result<String, String> {
     }
     // On se connecte à l'adresse vérifiée : le nom ne peut pas changer de cible entre-temps.
     let client = reqwest::blocking::Client::builder().timeout(Duration::from_secs(10)).redirect(reqwest::redirect::Policy::none()).no_proxy().resolve(&host, addresses[0]).build().map_err(|e| e.to_string())?;
-    let response = client.get(parsed).send().map_err(|e| e.to_string())?;
+    let response = client.get(parsed.clone()).send().map_err(|e| e.to_string())?;
     let status = response.status().as_u16();
-    let body = response.text().map_err(|e| e.to_string())?;
-    let stripped = regex::Regex::new(r"(?is)<script[\s\S]*?</script>|<style[\s\S]*?</style>|<[^>]+>").expect("expression fixe").replace_all(&body, " ");
-    Ok(format!("HTTP {status}\n{}", cut(&stripped.split_whitespace().collect::<Vec<_>>().join(" "), 3000)))
+    if let Some(next) = response.headers().get("location").and_then(|v| v.to_str().ok()).filter(|_| redirects > 0 && (300..400).contains(&status)) {
+        return fetch(parsed.join(next).map_err(|_| refused())?.as_str(), limit, redirects - 1);
+    }
+    if response.content_length().is_some_and(|n| n > 8_000_000) {
+        return Err("Page trop lourde.".into());
+    }
+    let body = response.bytes().map_err(|e| e.to_string())?;
+    let text = match ["pdf", "docx"].into_iter().find(|ext| parsed.path().to_lowercase().ends_with(&format!(".{ext}"))) {
+        Some(ext) => {
+            let file = std::env::temp_dir().join(format!("ades-lien-{}.{ext}", crate::db::uid()));
+            std::fs::write(&file, &body).map_err(|e| e.to_string())?;
+            let text = crate::office::extract(&file).map_err(|_| "Document illisible.".to_string());
+            let _ = std::fs::remove_file(&file);
+            text?
+        }
+        None => regex::Regex::new(r"(?is)<script[\s\S]*?</script>|<style[\s\S]*?</style>|<[^>]+>").expect("expression fixe").replace_all(&String::from_utf8_lossy(&body), " ").split_whitespace().collect::<Vec<_>>().join(" "),
+    };
+    Ok((status, text.chars().take(limit).collect()))
+}
+
+pub(crate) fn check_url(url: &str) -> std::result::Result<String, String> {
+    fetch(url, 3000, 0).map(|(status, text)| format!("HTTP {status}\n{text}"))
 }
 
 pub fn fetch_tool<'a>() -> Tool<'a> {

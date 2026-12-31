@@ -48,11 +48,6 @@ pub fn space_key(kind: &str) -> &'static str {
     }
 }
 
-/// Les critères de création qu'un besoin peut réunir (sauf « always », qui ne dit rien du besoin).
-pub fn criteria() -> Vec<&'static str> {
-    types().iter().filter(|(n, _)| buildable(n)).flat_map(|(_, t)| items(&t["creation_criteria"])).map(text).filter(|c| *c != "always").collect()
-}
-
 /// Ce que ONE lit du référentiel avant d'écrire le manifeste.
 pub fn catalogue() -> String {
     let mut out = format!("Référentiel des types de Space (version {}). Seuls ces types existent.\n", text(&SPACES["version"]));
@@ -232,4 +227,160 @@ pub fn manifest(value: &Value) -> Result<Value, Vec<String>> {
     } else {
         Err(errors)
     }
+}
+
+// ---- la fiche projet : ce que ONE doit savoir avant de créer (referentiel/fiche-projet.yaml)
+
+static SHEET: LazyLock<Value> = LazyLock::new(|| serde_yaml_ng::from_str(include_str!("../referentiel/fiche-projet.yaml")).expect("fiche-projet.yaml illisible"));
+
+fn label_of(need: &str) -> &str {
+    SHEET["besoins"][need].as_str().unwrap_or(need)
+}
+
+/// Une valeur recevable pour ce champ : ni vide, ni trop courte, ni un « à préciser ».
+fn accept(field: &Value, value: &Value) -> Option<Value> {
+    let min = field["min"].as_u64().unwrap_or(0) as usize;
+    let max = field["max"].as_u64().unwrap_or(2000) as usize;
+    let real = |s: &str| {
+        let s = s.trim();
+        let low = s.to_lowercase();
+        (!s.is_empty() && !["?", "...", "à préciser", "a preciser", "à renseigner", "inconnu", "non précisé", "non renseigné", "n/a"].contains(&low.as_str())).then(|| s.chars().take(max).collect::<String>())
+    };
+    match field["type"].as_str() {
+        Some("needs") => {
+            let mut known: Vec<&str> = items(value).iter().map(text).filter(|n| SHEET["besoins"].get(*n).is_some()).collect();
+            known.dedup();
+            (!known.is_empty()).then(|| json!(known))
+        }
+        Some("list") => {
+            let kept: Vec<String> = items(value).iter().filter_map(|v| real(text(v))).take(30).collect();
+            (kept.len() >= min.max(1)).then(|| json!(kept))
+        }
+        _ => real(value.as_str()?).filter(|s| s.chars().count() >= min).map(Value::from),
+    }
+}
+
+fn fields_of_sheet() -> &'static [Value] {
+    items(&SHEET["fields"])
+}
+
+/// Applique des propositions à la fiche. Seuls les champs connus et recevables passent ; ce que la personne a écrit à la main reste.
+pub fn merge(current: &Value, updates: &Value) -> Value {
+    let mut out = Map::new();
+    for field in fields_of_sheet() {
+        let id = text(&field["id"]);
+        let keep = |v: &Value| accept(field, &v["value"]).map(|value| json!({ "value": value, "source": v["source"].as_str().unwrap_or("toi") }));
+        let old = keep(&current[id]);
+        let new = keep(&updates[id]).filter(|_| old.as_ref().is_none_or(|o| o["source"] != "main"));
+        if let Some(v) = new.or(old) {
+            out.insert(id.into(), v);
+        }
+    }
+    Value::Object(out)
+}
+
+/// Ce que la personne écrit elle-même : verrouillé ; vide, le champ redevient à remplir.
+pub fn edit(current: &Value, id: &str, value: &Value) -> Value {
+    let mut out = merge(current, &Value::Null);
+    let Some(field) = fields_of_sheet().iter().find(|f| f["id"] == id) else { return out };
+    let map = out.as_object_mut().expect("objet");
+    match accept(field, value) {
+        Some(v) => map.insert(id.into(), json!({ "value": v, "source": "main" })),
+        None => map.remove(id),
+    };
+    out
+}
+
+pub fn needs(sheet: &Value) -> Vec<String> {
+    items(&sheet["livrables"]["value"]).iter().map(|v| text(v).to_string()).collect()
+}
+
+fn shown(value: &Value) -> String {
+    match value.as_array() {
+        Some(list) => list.iter().map(|v| label_of(text(v))).collect::<Vec<_>>().join(", "),
+        None => text(value).to_string(),
+    }
+}
+
+/// La fiche telle que l'écran la montre : les champs qui comptent pour ce projet, et ceux qui manquent.
+pub fn view(sheet: &Value) -> Value {
+    let wanted = needs(sheet);
+    let mut fields = Vec::new();
+    let mut missing = Vec::new();
+    for field in fields_of_sheet() {
+        let id = text(&field["id"]);
+        let required = field["required"] == true || items(&field["when"]).iter().any(|w| wanted.iter().any(|n| n == text(w)));
+        let value = accept(field, &sheet[id]["value"]);
+        if !required && value.is_none() {
+            continue;
+        }
+        if value.is_none() {
+            missing.push(json!({ "id": id, "label": field["label"], "ask": field["ask"] }));
+        }
+        let mut row = json!({ "id": id, "label": field["label"], "ask": field["ask"], "type": field["type"].as_str().unwrap_or("text"),
+            "filled": value.is_some(), "text": value.as_ref().map(shown).unwrap_or_default(), "value": value.unwrap_or(Value::Null), "source": sheet[id]["source"] });
+        if field["type"] == "needs" {
+            row["options"] = SHEET["besoins"].as_object().into_iter().flatten().filter(|(k, _)| types().values().any(|t| t["status"] != "planned" && items(&t["creation_criteria"]).iter().any(|c| text(c) == *k))).map(|(k, v)| json!({ "id": k, "label": v })).collect();
+        }
+        fields.push(row);
+    }
+    let filled = fields.len() - missing.len();
+    json!({ "sheet": sheet, "fields": fields, "missing": missing, "filled": filled, "total": fields.len(), "ready": missing.is_empty() })
+}
+
+/// La définition des champs, telle que ONE la lit pour remplir la fiche.
+pub fn questionnaire() -> String {
+    let fields = fields_of_sheet().iter().map(|f| {
+        let shape = match f["type"].as_str() {
+            Some("needs") => " (liste d'identifiants de besoins)",
+            Some("list") => " (liste de textes)",
+            _ => "",
+        };
+        format!("- {} : {}{shape}. {}", text(&f["id"]), text(&f["label"]), text(&f["ask"]))
+    }).collect::<Vec<_>>().join("\n");
+    let needs = SHEET["besoins"].as_object().into_iter().flatten().map(|(k, v)| format!("{k} = {}", text(v))).collect::<Vec<_>>().join(", ");
+    format!("Champs de la fiche :\n{fields}\nBesoins possibles : {needs}")
+}
+
+/// La fiche validée, en lignes `[clé, libellé, texte, onglet]` : le référentiel du projet.
+pub fn brief_rows(sheet: &Value) -> Vec<Value> {
+    fields_of_sheet().iter().filter_map(|f| {
+        let value = accept(f, &sheet[text(&f["id"])]["value"])?;
+        let shown = match value.as_array() {
+            Some(list) if f["type"] == "list" => list.iter().map(|v| format!("- {}", text(v))).collect::<Vec<_>>().join("\n"),
+            _ => shown(&value),
+        };
+        Some(json!([f["brief"].as_str().unwrap_or_else(|| text(&f["id"])), f["label"], shown, f["tab"]]))
+    }).collect()
+}
+
+/// Les Spaces suivent les besoins de la fiche : aucun besoin sans Space, aucun Space sans besoin ni livrable.
+pub fn covers(manifest: &Value, wanted: &[String]) -> Vec<String> {
+    let serves = |kind: &str, need: &str| types().get(kind).is_some_and(|t| items(&t["creation_criteria"]).iter().any(|c| text(c) == need));
+    let spaces = items(&manifest["spaces"]);
+    let mut errors: Vec<String> = wanted.iter().filter(|n| !spaces.iter().any(|s| serves(text(&s["type"]), n))).map(|n| format!("le besoin « {} » ({n}) n'a aucun Space", label_of(n))).collect();
+    for space in spaces.iter().filter(|s| s["type"] != "Knowledge") {
+        let name = text(&space["name"]);
+        if !wanted.iter().any(|n| serves(text(&space["type"]), n)) {
+            errors.push(format!("le Space « {name} » ({}) ne répond à aucun besoin de la fiche", text(&space["type"])));
+        }
+        if items(&space["deliverables"]).is_empty() {
+            errors.push(format!("le Space « {name} » n'a aucun livrable (deliverables)"));
+        }
+    }
+    errors
+}
+
+/// Le référentiel d'un projet (fiche validée, corrections à la main comprises), tel que ses agents le lisent.
+pub fn harness(state: &Value, project: &str) -> String {
+    let Some(rows) = items(&state["pNew"]).iter().find(|p| p["id"] == project).map(|p| items(&p["brief"])) else { return String::new() };
+    let lines = rows.iter().filter_map(|r| {
+        let key = r[0].as_str()?;
+        let now = state["brTxt"][format!("{project}:{key}")].as_str().unwrap_or_else(|| text(&r[2]));
+        Some(format!("- {} : {}", text(&r[1]), now.replace('\n', " ; ")))
+    }).collect::<Vec<_>>();
+    if lines.is_empty() {
+        return String::new();
+    }
+    format!("\n\nRéférentiel du projet, validé par la personne : respecte-le.\n{}", lines.join("\n"))
 }

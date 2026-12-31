@@ -41,7 +41,10 @@ export function useImporter(logic: any) {
       if (!r.unchanged) {
         const s = logic.state, brTxt = { ...s.brTxt }, brAuto = { ...s.brAuto }, spSpec = { ...s.spSpec };
         let n = 0;
+        // La fiche validée par la personne ne se réécrit pas toute seule.
+        const fixed = new Set(((s.pNew || []).find((p: any) => p.id === id)?.brief || []).map((row: any) => row[0]));
         for (const [k, v] of Object.entries<any>(r.brief)) {
+          if (fixed.has(k)) continue;
           const key = `${id}:${k}`;
           if (typeof v !== "string" || !v.trim() || (brTxt[key] !== undefined && brTxt[key] !== brAuto[key])) continue;
           brTxt[key] = brAuto[key] = v.trim(); n++;
@@ -153,42 +156,58 @@ export function useImporter(logic: any) {
     state.busy = "chat";
     try {
       const msgs = (logic.state.draft?.msgs || []).map((m: any) => ({ me: !!m.me, text: m.text }));
-      const files = await attached(logic.state.draft?.items);
-      const r = await call("/api/ui/one", { messages: msgs, files, ...currentModel() });
-      add([one(r.reply)], { ready: r.ready, missing: r.missing, suggested: r.name });
+      const d = logic.state.draft, files = await attached(d?.items);
+      const r = await call("/api/ui/one", { messages: msgs, files, sheet: d?.fiche?.sheet ?? {}, folder: d?.folder, ...currentModel() });
+      const { reply, ...fiche } = r;
+      add([one(reply)], { fiche });
     } catch (e: any) { add([one(`Je n'arrive pas à répondre : ${e.message}`)]); }
     state.busy = "";
   }
-  async function create(name: string) {
-    const draft = logic.state.draft || { msgs: [] };
+  /** Un champ de la fiche écrit à la main : le serveur le vérifie, sans modèle. */
+  async function edit(id: string, value: unknown) {
+    try {
+      const fiche = await call("/api/ui/sheet", { sheet: logic.state.draft?.fiche?.sheet ?? {}, id, value });
+      logic.setState({ draft: { ...logic.state.draft, fiche } });
+    } catch (e: any) { logic.setState({ toast: e.message }); }
+  }
+  /** La personne a relu la fiche : on crée, ou on importe le dossier. */
+  function confirm() {
+    const draft = logic.state.draft;
+    if (state.busy || !draft?.fiche?.ready) return;
+    if (draft.folder) return void generate(draft);
+    void create();
+  }
+  async function create() {
+    const draft = logic.state.draft;
     state.busy = "gen";
-    logic.setState({ genOpen: false });
     try {
       const id = `p${Date.now().toString(36)}`;
       const conversation = draft.msgs.map((m: any) => `${m.me ? "Personne" : "ONE"} : ${m.text}`);
-      const r = await call("/api/ui/create", { id, name, conversation, files: await attached(draft.items), ...currentModel() });
+      const r = await call("/api/ui/create", { id, sheet: draft.fiche.sheet, validated: true, conversation, files: await attached(draft.items), ...currentModel() });
       const ROLES: Record<string, string> = { coding: "Codeur", graphic: "Designer", knowledge: "Documentaliste", write: "Rédacteur", image: "Illustrateur", "3d": "Modeleur", movie: "Monteur", audio: "Ingénieur son", mail: "Communicant" };
-      const made: { key: string; name: string; type: string; objective: string }[] = r.spaces;
+      const made: { key: string; name: string; type: string; objective: string; out: string; rules: string }[] = r.spaces;
       // Un second Space du même type (« coding~2 ») rejoint les Spaces ajoutés, que l'interface sait déjà afficher.
       const extra = made.filter((s) => s.key.includes("~")).map((s) => s.key);
       const entry = {
-        id, name: r.name, blurb: r.blurb, spaces: made.filter((s) => !s.key.includes("~")).map((s) => s.key), origin: draft.msgs.filter((m: any) => m.me).map((m: any) => m.text), files: [],
+        id, name: r.name, blurb: r.blurb, brief: r.brief, spaces: made.filter((s) => !s.key.includes("~")).map((s) => s.key), origin: draft.msgs.filter((m: any) => m.me).map((m: any) => m.text), files: [],
         agents: made.map((s) => [ROLES[s.key.split("~")[0]!] || s.name, s.key, s.objective, ""]),
       };
-      logic.setState({ pNew: [...(logic.state.pNew || []), entry], added: { ...logic.state.added, [id]: extra }, spNames: { ...(logic.state.spNames || {}), ...Object.fromEntries(made.map((s) => [`${id}|${s.key}`, s.name])) }, draft: null, genOpen: false, brEd: "", page: "project", project: id, sub: "brief", brTab: "obj", toast: `${r.name} est créé, avec ${made.length} Spaces : ${made.map((s) => s.name).join(", ")}.` });
+      // L'objectif de chaque Space devient ses consignes, que ses agents lisent et que tu peux corriger.
+      const spSpec = { ...logic.state.spSpec, ...Object.fromEntries(made.map((s) => [`${id}|${s.key}`, { obj: s.objective, out: s.out, rules: s.rules }])) };
+      logic.setState({ pNew: [...(logic.state.pNew || []), entry], spSpec, added: { ...logic.state.added, [id]: extra }, spNames: { ...(logic.state.spNames || {}), ...Object.fromEntries(made.map((s) => [`${id}|${s.key}`, s.name])) }, draft: null, genOpen: false, brEd: "", page: "project", project: id, sub: "brief", brTab: "obj", toast: `${r.name} est créé, avec ${made.length} Spaces : ${made.map((s) => s.name).join(", ")}.` });
     } catch (e: any) { add([one(`La création a échoué : ${e.message}`)]); }
     state.busy = "";
   }
 
-  async function generate(draft: any, name: string) {
+  async function generate(draft: any) {
     state.busy = "gen";
-    
+    const name = draft.fiche.sheet.nom.value;
     try {
       const id = `imp${Date.now().toString(36)}`;
       const answers = draft.msgs.filter((m: any) => m.me && !PATH.test(m.text)).map((m: any) => m.text);
-      const r = await call("/api/ui/import", { id, name, path: draft.folder, answers });
+      const r = await call("/api/ui/import", { id, sheet: draft.fiche.sheet, validated: true, path: draft.folder, answers });
       const entry = {
-        id, name, blurb: r.blurb, spaces: ["coding", "graphic", "write", "knowledge"], origin: [r.brief], files: [],
+        id, name, blurb: r.blurb, brief: r.brief, spaces: ["coding", "graphic", "write", "knowledge"], origin: answers, files: [],
         agents: [["Codeur", "coding", "Écrit et corrige le code.", ""], ["Designer", "graphic", "Dessine les logos et les images.", ""], ["Rédacteur", "write", "Écrit les textes et les documents.", ""], ["Documentaliste", "knowledge", "Tient les infos du projet et sa documentation.", ""]],
       };
       logic.setState({ pNew: [...(logic.state.pNew || []), entry], spNames: { ...(logic.state.spNames || {}), [`${id}|coding`]: "Application web", [`${id}|knowledge`]: "Knowledge" }, draft: null, genOpen: false, brEd: "", page: "project", project: id, sub: "brief", brTab: "obj", toast: `${name} est importé : ${r.counts.map((c: any) => `${c.files} dans ${c.name}`).join(", ")}.` });
@@ -198,7 +217,7 @@ export function useImporter(logic: any) {
 
   const projectIds = () => ["orbite", "pagina", "bavard", "lunaire", ...(logic.state.pNew || []).map((p: any) => p.id)].filter((id) => !(logic.state.pGone || []).includes(id));
   function patch(out: any) {
-    const draft = logic.state.draft, chat = out.npSend, gen = out.npGen;
+    const draft = logic.state.draft;
     if (state.busy) out.npMsgs = [...out.npMsgs, { think: true, l1: true, text: state.busy === "scan" ? "ONE lit le dossier…" : state.busy === "chat" ? "ONE réfléchit…" : "ONE conçoit le projet : documentation, design system, maquettes, site et API…" }];
     // La même conversation, à droite des autres pages.
     out.oneMsgs = out.npMsgs.map((m: any) => ({ text: m.text, side: m.me ? "flex-end" : "flex-start", bg: m.me ? "#3A3368" : "#1C1A2E" }));
@@ -209,16 +228,8 @@ export function useImporter(logic: any) {
       if (!path && !draft?.folder) { el!.value = ""; return void talk(text); }
       el!.value = "";
       if (path) return void scan(path, text);
-      add([me(text), one("C'est noté. Continue, ou génère le projet.")]);
+      void talk(text);
     };
-    // « Générer » n'apparaît que quand le serveur juge le cadrage suffisant ; un dossier importé a déjà son contenu.
-    out.npCanGen = !!(draft?.folder || draft?.ready);
-    // Le nom proposé vient de ce que ONE a compris, pas du premier mot écrit.
-    if (draft?.suggested) out.npGuess = draft.suggested;
-    if (!draft?.folder) {
-      out.npSpaces = "utiles à ton besoin";
-      out.npGen = () => { if (!state.busy) create((document.getElementById("np-name") as HTMLInputElement | null)?.value.trim() || gen.name); };
-    }
     // Historique : un clic ouvre ce que la tâche a produit (artefact ou fact), dans son Space.
     out.hDays?.flatMap((d: any) => d.rows).forEach((row: any) => {
       const m = metas[row.idx];
@@ -243,13 +254,7 @@ export function useImporter(logic: any) {
     out.pfTile = out.pfNoLogo ? "#E8E6F5" : "transparent";
     out.pfSetLogo = () => chooseLogo(logic.state.project);
     out.pfDelLogo = () => logic.setState({ logos: { ...logos, [logic.state.project]: "" }, toast: "Logo retiré." });
-    if (!draft?.folder) return out;
-    out.npCanGen = !state.busy;
-    out.npGuess = draft.name;
-    out.npSpaces = "Application web, Identité visuelle, Cahier des charges et Conditions d'utilisation";
-    out.npFilesNote = ", et y range les fichiers du dossier";
-    out.npGen = () => { if (!state.busy) generate(draft, (document.getElementById("np-name") as HTMLInputElement | null)?.value.trim() || draft.name || gen.name); };
     return out;
   }
-  return { patch };
+  return { patch, state, edit, confirm };
 }

@@ -7,6 +7,7 @@ import OneBot from "./OneBot.vue";
 import ModelDialog from "./ModelDialog.vue";
 import Sheet from "./Sheet.vue";
 import SpaceCenter from "./SpaceCenter.vue";
+import FicheProjet from "./FicheProjet.vue";
 import BrowserPane from "./editors/BrowserPane.vue";
 import TerminalPane from "./editors/TerminalPane.vue";
 import UrlDialog from "./UrlDialog.vue";
@@ -30,6 +31,7 @@ const View = () => render(vals.value);
 // Les vrais outils vivent dans les widgets de la maquette (+ Widget, déplacer, redimensionner, réduire).
 const center = (mode: string) => () => (ws.spaceKey && ws.space ? h(SpaceCenter, { key: `${ws.spaceKey}|${mode}`, ws, mode }) : null);
 Object.assign(slots, {
+  "acrom-fiche": () => h(FicheProjet, { logic, importer }),
   "acrom-ide": center("ide"),
   "acrom-read": center("read"),
   "acrom-design": center("design"),

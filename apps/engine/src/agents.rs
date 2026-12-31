@@ -220,6 +220,12 @@ impl App {
         llm::run_agent(&ask, name, system, prompt, tools, images, on_tool).map_err(Error::Refused)
     }
 
+    /// Le référentiel du projet, corrections à la main comprises.
+    fn prescriptions(&self, project: &str) -> String {
+        let state: Value = fs::read_to_string(self.data.join("projects.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+        crate::referential::harness(&state, project)
+    }
+
     fn meta(&self, project: &str, project_name: &str, s: &Space) -> Value {
         json!({ "project": project, "projectName": project_name, "space": s.key, "spaceName": s.name, "type": s.r#type, "specs": s.specs })
     }
@@ -289,6 +295,7 @@ impl App {
             });
         let asked = demand(&m.task);
         let system = format!("{system}\nMes skills (lis-les avec read_skill avant de t'en servir) :\n{skill_names}{}{}", self.recalled(&m.project, &m.spaces, &asked, &m.space.key), self.known(m, &asked));
+        let system = format!("{system}{}", self.prescriptions(&m.project));
         let t0 = Instant::now();
         let (key, who) = (m.key.clone(), name.clone());
         let r = self.think("three", m.model.as_ref(), &name, &system, &m.task, &mut tools, &m.images, &mut |tool| {
@@ -352,6 +359,7 @@ impl App {
         let system = format!("Tu es {FOUR} du Space « {} » ({}). Réalise la mission en lisant et écrivant les fichiers du Space. Fais seulement ce qui est demandé. Une valeur précise que d'autres Spaces réutiliseront s'enregistre avec set_fact ; ce qui vient d'un autre Space se relie avec link_artefact. Les liens de ce Space (list_artefacts) pointent vers ce que les autres Spaces lui ont remis : lis-les avec read_link avant de produire. Une valeur déjà fixée comme fact ne se recopie pas : écris {{{{chemin#nom}}}} (ou {{{{space:chemin#nom}}}} pour un autre Space) et elle restera à jour. Un fichier d'un autre Space (logo, mentions légales) ne se recopie pas non plus : écris {{{{space:chemin}}}}, par exemple {{{{design:logo.svg}}}} dans une image ou une signature, et il suivra ses changements. Termine par un résumé court. Si une information indispensable manque, remonte-la avec need_info au lieu de l'inventer.{}{}\n{}\nSpecs du Space (consignes de l'utilisateur) :\n{specs}",
             m.space.name, m.space.r#type, reach(&others), focus(m), kind_rules(&m.space.r#type));
         let system = format!("{system}\nMes skills (lis-les avec read_skill avant de t'en servir) :\n{skill_names}{}{}", self.known(m, &order.task), installed_agents(&self.data, &m.space.name));
+        let system = format!("{system}{}", self.prescriptions(&m.project));
         let mut prompt = format!("{}\n\nFichiers attendus : {}", order.task, order.expected.join(", "));
         for (title, key) in [("État de départ", "state_a"), ("État visé", "state_b")] {
             if let Some(d) = order.contract[key]["description"].as_str().filter(|d| !d.is_empty()) {
@@ -807,7 +815,7 @@ impl App {
             format!("- {} : « {} » ({}){specs}", s.key, s.name, s.r#type)
         }).collect::<Vec<_>>().join("\n");
         let system = format!("Tu es {two}, le CEO du projet « {} ». Tu ne produis rien toi-même : tu lis, tu délègues au bon Space, tu rends compte. Quand des documents sont déposés, lis ceux qui comptent, range-les TOUS avec file_into_space dans le bon Space, puis résume ce que tu as compris du projet et pose à la personne les questions qui restent, ne devine rien. Réponds en français, simplement. N'affirme jamais avoir fait ce que tu n'as pas fait. Si l'utilisateur demande à valider avant que ce soit en stable, écris-le dans la tâche confiée. Si un THREE dit qu'il a besoin d'une précision, transmets la question à l'utilisateur avec ses mots. Cherche dans la mémoire du projet avec search_project avant de répondre sur ce qui existe déjà. memory_inbox liste les apprentissages proposés : relis-les avec review_memory, jamais ceux que tu as proposés toi-même ; c'est la personne qui les valide.\nSpaces du projet :\n{spaces}", t.project_name);
-        let system = format!("{system}{}", self.recalled(&t.project, &t.spaces, &t.text, ""));
+        let system = format!("{system}{}{}", self.prescriptions(&t.project), self.recalled(&t.project, &t.spaces, &t.text, ""));
         let t0 = Instant::now();
         let r = self.think("two", t.model.as_ref(), &two, &system, task, &mut tools, images, &mut |_| {});
         drop(tools);
