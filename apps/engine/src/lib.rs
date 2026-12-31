@@ -243,7 +243,10 @@ fn chosen(app: &App) -> Option<Vec<String>> {
 
 async fn get_subscriptions(State(app): State<Shared>) -> Response {
     let allowed = chosen(&app);
-    Json(json!({ "tools": subscriptions::detect(&app.path).await, "allowed": allowed })).into_response()
+    let tools = subscriptions::detect(&app.path).await;
+    let finder = app.clone();
+    let (local, keys) = tokio::task::spawn_blocking(move || finder.detected()).await.unwrap_or_default();
+    Json(json!({ "tools": tools, "allowed": allowed, "local": local, "keys": keys })).into_response()
 }
 
 #[derive(serde::Deserialize)]

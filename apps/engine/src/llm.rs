@@ -194,7 +194,8 @@ fn api(app: &App, choice: Value) -> Result<Ask> {
     let (url, key, model) = match s(&choice, "method") {
         "openrouter" => ("https://openrouter.ai/api/v1".to_string(), Some("OPENROUTER_API_KEY"), id.clone()),
         "huggingface" => ("https://router.huggingface.co/v1".into(), Some("HF_TOKEN"), hf.clone().unwrap_or_else(|| id.clone())),
-        "local" => (format!("{local}/v1"), None, format!("hf.co/{}", hf.as_deref().unwrap_or(&id))),
+        // Un modèle pris dans Ollama garde son nom ; les autres viennent de Hugging Face.
+        "local" => (format!("{local}/v1"), None, id.strip_prefix("ollama/").map_or_else(|| format!("hf.co/{}", hf.as_deref().unwrap_or(&id)), str::to_string)),
         _ => {
             let publisher = s(&choice, "publisher");
             let Some((_, url, key)) = PROVIDERS.iter().find(|p| p.0 == publisher) else {

@@ -654,6 +654,32 @@ fn fake_http(handler: impl Fn(&str, &[u8]) -> Vec<u8> + Send + 'static) -> Strin
     url
 }
 
+#[test]
+fn l_accueil_choisit_un_modele_de_conversation() {
+    let ids = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    assert_eq!(crate::store::candidates("anthropic", &ids(&["claude-haiku-4-5", "claude-sonnet-4-5", "claude-sonnet-5-6"])), ["claude-sonnet-5-6", "claude-haiku-4-5"]);
+    assert_eq!(crate::store::candidates("deepseek", &ids(&["deepseek-reasoner", "deepseek-chat"])), ["deepseek-chat", "deepseek-reasoner"]);
+    assert_eq!(crate::store::candidates("openai", &ids(&["text-embedding-3", "autre-modele"])), ["autre-modele"]);
+}
+
+/// Un modèle d'Ollama choisi à l'accueil répond, puis sert aux agents quand aucun abonnement n'est choisi.
+#[tokio::test]
+async fn l_accueil_met_au_travail_un_modele_local() {
+    let url = fake_http(|first, _| {
+        if first.contains("/api/tags") { br#"{"models":[{"name":"llama3.2:3b"}]}"#.to_vec() } else { br#"{"choices":[{"message":{"content":"OK"}}]}"#.to_vec() }
+    });
+    std::env::set_var("ACROM_OLLAMA_URL", &url);
+    let d = temp("accueil-local");
+    let (status, body) = call(&d, "POST", "/api/ui/onboard", "127.0.0.1", Some("http://127.0.0.1"), r#"{"local":"llama3.2:3b"}"#).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    assert!(app.db.one("select choice from levels where level=?", ["one"]).unwrap().is_some());
+    let answer = tokio::task::spawn_blocking(move || crate::llm::ask_level(&app, "one", None).unwrap()("Bonjour", &[]).unwrap().text).await.unwrap();
+    assert_eq!(answer, "OK");
+    let (status, _) = call(&d, "POST", "/api/ui/onboard", "127.0.0.1", None, r#"{"local":"llama3.2:3b"}"#).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
 /// La commande tourne sur une copie ; ses changements reviennent, les secrets ne partent pas, rien ne sort du Space.
 #[test]
 fn tartaros_reporte_les_changements_sans_envoyer_les_secrets() {

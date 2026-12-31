@@ -5,70 +5,243 @@
 <title>ADÈS</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <style>
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 0%, #1a1533 0%, #0B0A12 55%); color: #e8e6f5; font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; }
-  main { width: min(520px, 90vw); padding: 32px 0; }
-  header { text-align: center; margin-bottom: 26px; }
-  header img { width: 72px; height: 72px; }
-  h1 { font: 700 28px Syne, system-ui, sans-serif; margin: 14px 0 4px; }
-  p { color: #9b98ad; margin: 0; font-size: 14.5px; }
-  .tool { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 10px; background: #151423; border: 1px solid transparent; border-radius: 16px; cursor: pointer; }
-  .tool:has(input:checked) { border-color: #7B6EF6; background: #1b1833; }
-  .tool.off { cursor: default; }
-  .mark { width: 40px; height: 40px; flex: 0 0 40px; display: grid; place-items: center; border-radius: 12px; background: #252238; color: #D9D5FF; font: 700 17px Syne, system-ui, sans-serif; }
-  .name { flex: 1; min-width: 0; }
-  .name b { display: block; font-size: 15.5px; }
-  .name small { color: #9b98ad; font-size: 13px; }
-  .on .name small { color: #A79EFA; }
-  a { color: #A79EFA; font-size: 13.5px; text-decoration: none; }
-  input { appearance: none; margin: 0; width: 42px; height: 24px; flex: 0 0 42px; border-radius: 999px; background: #2c2944; position: relative; cursor: pointer; transition: background .15s; }
-  input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
-  input:checked { background: #7B6EF6; } input:checked::after { transform: translateX(18px); }
-  button { font: 600 15px -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; cursor: pointer; border: 0; }
-  #more { width: 100%; text-align: left; padding: 14px 16px; border-radius: 16px; background: transparent; color: #e8e6f5; box-shadow: inset 0 0 0 1px #2c2944; }
-  #more small { display: block; color: #9b98ad; font-weight: 400; font-size: 13px; }
-  #go { width: 100%; margin-top: 18px; padding: 14px; border-radius: 999px; background: #7B6EF6; color: #0B0A12; }
-  .foot { margin-top: 14px; text-align: center; font-size: 12.5px; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body { background: #0B0A12; color: #e8e6f5; font: 16px/1.6 -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; overflow-x: hidden; }
+  body::before, body::after { content: ""; position: fixed; width: 70vmax; height: 70vmax; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(123,110,246,.16), transparent 65%); animation: drift 18s ease-in-out infinite alternate; }
+  body::before { left: -30vmax; top: -35vmax; } body::after { right: -35vmax; bottom: -40vmax; animation-delay: -9s; }
+  @keyframes drift { to { transform: translate(9vmax, 6vmax) scale(1.15); } }
+  #stage { position: relative; z-index: 1; min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 48px 24px; }
+  canvas { width: min(340px, 70vw); aspect-ratio: 1; flex: 0 0 auto; transition: width .7s cubic-bezier(.2,.8,.2,1); }
+  body.small canvas { width: 128px; }
+  section { display: none; width: min(640px, 100%); text-align: center; }
+  section.on { display: block; animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(22px); } }
+  h1 { font: 700 34px/1.25 Syne, system-ui, sans-serif; margin: 0 0 14px; }
+  p.lead { color: #B3B0C9; font-size: 17px; margin: 0 auto 36px; max-width: 520px; }
+  .cards { display: grid; gap: 16px; margin-bottom: 36px; text-align: left; }
+  .cards:empty { display: none; }
+  .card { display: flex; align-items: center; gap: 18px; min-height: 88px; padding: 20px 22px; border-radius: 20px; background: rgba(21,20,35,.86); border: 1px solid #252238; animation: rise .55s cubic-bezier(.2,.8,.2,1) both; transition: border-color .2s, transform .2s, background .2s; }
+  label.card { cursor: pointer; } label.card:hover, button.card:hover { transform: translateY(-2px); border-color: #4a4180; }
+  .card:has(input:checked) { border-color: #7B6EF6; background: #1c1836; }
+  .mark { width: 48px; height: 48px; flex: 0 0 48px; display: grid; place-items: center; border-radius: 14px; background: #252238; color: #D9D5FF; font: 700 19px Syne, system-ui, sans-serif; }
+  .name { flex: 1; min-width: 0; } .name b { display: block; font-size: 17px; } .name small { color: #9b98ad; font-size: 14px; }
+  a { color: #A79EFA; text-decoration: none; font-size: 14.5px; white-space: nowrap; }
+  input[type=checkbox] { appearance: none; margin: 0; width: 48px; height: 28px; flex: 0 0 48px; border-radius: 999px; background: #2c2944; position: relative; cursor: pointer; transition: background .2s; }
+  input[type=checkbox]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  input:checked[type=checkbox] { background: #7B6EF6; } input:checked[type=checkbox]::after { transform: translateX(20px); }
+  button { font: inherit; cursor: pointer; border: 0; color: inherit; background: none; }
+  button.card { width: 100%; text-align: left; border: 1px solid #252238; background: rgba(21,20,35,.86); }
+  .main { display: inline-block; min-width: 260px; padding: 16px 36px; border-radius: 999px; background: #7B6EF6; color: #0B0A12; font-weight: 700; box-shadow: 0 10px 34px rgba(123,110,246,.35); }
+  .quiet { display: block; margin: 18px auto 0; color: #A9A6C6; font-size: 14.5px; }
+  .scan { height: 4px; width: 240px; margin: 0 auto; border-radius: 4px; background: linear-gradient(90deg, #252238 30%, #7B6EF6, #252238 70%) 0 0 / 300% 100%; animation: scan 1s linear infinite; }
+  @keyframes scan { from { background-position: 100% 0 } to { background-position: 0 0 } }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 24px; }
+  .chip { padding: 11px 18px; border-radius: 999px; background: #151423; border: 1px solid #252238; font-size: 15px; }
+  .chip[aria-pressed=true] { border-color: #7B6EF6; background: #1c1836; }
+  .field { display: flex; gap: 10px; margin-bottom: 14px; }
+  .field input { flex: 1; min-width: 0; padding: 14px 18px; border-radius: 14px; border: 1px solid #252238; background: #151423; color: #e8e6f5; font: inherit; }
+  .field button { padding: 0 24px; border-radius: 14px; background: #7B6EF6; color: #0B0A12; font-weight: 700; }
+  .field button:disabled { opacity: .5; }
+  .note { min-height: 26px; margin: 18px 0; color: #D9D5FF; font-size: 14.5px; }
+  .dots { display: flex; justify-content: center; gap: 8px; min-height: 8px; }
+  .dots i { width: 8px; height: 8px; border-radius: 8px; background: #2c2944; transition: all .3s; } .dots i.on { width: 26px; background: #7B6EF6; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
-<main>
-  <header>
-    <img src="/favicon.svg" alt="ADÈS">
-    <h1>Avec quelle IA ?</h1>
-    <p>Active les abonnements qu'ADÈS peut utiliser. Tu pourras changer dans Réglages.</p>
-  </header>
-  <div id="list">Recherche…</div>
-  <button id="more" type="button">+ Ajouter une autre IA<small>Clé API (DeepSeek, Kimi, OpenRouter…) ou modèle sur ton ordinateur</small></button>
-  <button id="go" type="button">Continuer</button>
-  <p class="foot">ADÈS ne lit aucun mot de passe ni jeton. Après avoir installé un outil, relance ADÈS.</p>
-</main>
+<div id="stage">
+  <canvas id="logo" width="720" height="720" role="img" aria-label="ADÈS"></canvas>
+
+  <section id="s1">
+    <h1>Bienvenue sur ADÈS</h1>
+    <p class="lead">Ici, des agents travaillent pour toi. Pour ça, il leur faut au moins un modèle d'IA : connectons-en un.</p>
+    <button class="main" data-go="2">Commencer</button>
+  </section>
+
+  <section id="s2">
+    <h1 id="found" aria-live="polite"></h1>
+    <p class="lead" id="foundLead"></p>
+    <div class="scan" id="scan"></div>
+    <div class="cards" id="list"></div>
+    <div id="s2next" hidden>
+      <button class="main" id="keep">Continuer</button>
+      <button class="quiet" id="again">Vérifier à nouveau</button>
+    </div>
+  </section>
+
+  <section id="s3">
+    <h1>Ajouter une autre IA ?</h1>
+    <p class="lead">Avec une clé API, ou avec un modèle qui tourne sur ton ordinateur. Tu peux aussi le faire plus tard.</p>
+    <div class="chips" id="providers"></div>
+    <div id="keyForm" hidden>
+      <div class="field"><input id="key" type="password" autocomplete="off" aria-label="Clé API"><button id="connect">Connecter</button></div>
+      <a id="where">Où trouver cette clé ↗</a>
+    </div>
+    <p class="note" id="note" role="status"></p>
+    <div class="cards" id="local"></div>
+    <button class="main" data-go="4">Continuer</button>
+    <button class="quiet" data-go="2">Retour</button>
+  </section>
+
+  <section id="s4">
+    <h1 id="endTitle"></h1>
+    <p class="lead" id="endLead"></p>
+    <button class="main" id="enter">Entrer dans ADÈS</button>
+    <button class="quiet" data-go="3">Retour</button>
+  </section>
+
+  <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+</div>
 <script>
-const LABELS = { connected: 'Connecté', not_connected: 'Installé, pas connecté : connecte-toi dans l’outil', not_installed: 'Non installé sur cet ordinateur', unknown: 'Installé, connexion non vérifiable' }
-const SITES = { claude: 'https://docs.claude.com/en/docs/claude-code/overview', codex: 'https://developers.openai.com/codex/cli', antigravity: 'https://antigravity.google' }
-const list = document.getElementById('list')
-fetch('/api/ui/subscriptions').then((r) => r.json()).then(({ tools, allowed }) => {
-  list.textContent = ''
-  for (const t of tools) {
-    const missing = t.state === 'not_installed'
-    const row = document.createElement(missing ? 'div' : 'label')
-    row.className = 'tool' + (missing ? ' off' : '') + (t.state === 'connected' ? ' on' : '')
-    const mark = Object.assign(document.createElement('span'), { className: 'mark', textContent: t.name[0] })
-    const name = Object.assign(document.createElement('span'), { className: 'name' })
-    name.append(Object.assign(document.createElement('b'), { textContent: t.name }), Object.assign(document.createElement('small'), { textContent: LABELS[t.state] }))
-    row.append(mark, name)
-    if (missing) row.append(Object.assign(document.createElement('a'), { href: SITES[t.id], textContent: 'Installer ↗' }))
-    else {
-      const box = Object.assign(document.createElement('input'), { type: 'checkbox', value: t.id })
-      box.setAttribute('aria-label', t.name)
-      box.checked = allowed ? allowed.includes(t.id) : t.state === 'connected'
-      row.append(box)
-    }
-    list.append(row)
-  }
-})
-async function save(then) {
-  const allowed = [...list.querySelectorAll('input:checked')].map((i) => i.value)
-  const r = await fetch('/api/ui/subscriptions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ allowed }) })
-  if (r.ok) location.href = then
+const $ = (id) => document.getElementById(id)
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n }
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// ---- le logo : des points se rassemblent, puis le logo prend son volume et tourne.
+const canvas = $('logo'), ctx = canvas.getContext('2d')
+const shape = new Path2D('M50 0 35.5 8.7V22.5L13.3 67.4 0 75.5V91.2L14 99.6 28.4 91.3 28.7 75.5 20.8 70.7 50 53.2 79 70.7 71.1 75.5V91L85.8 99.6 99.8 91.2V75.5L86.6 67.4 64.3 22.5V8.7ZM85.3 73.1 94.1 78.5V88.2L85.5 93.6 76.8 88.2V78.5ZM14.2 73.1 23 78.5V88.2L14.4 93.6 5.7 88.2V78.5ZM53.2 31.1 60 26.9 78.6 64.1 52.9 48.4ZM46.6 31.1 47 48.4 21.2 64.1 39.8 26.9ZM50 6.3 58.6 11.6V21.5L50 26.7 41.3 21.5V11.6Z')
+const SIZE = 4.6, ease = (t) => 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3)
+const points = []
+for (let y = 1; y < 100; y += 2.6) for (let x = 1; x < 100; x += 2.6) {
+  if (!ctx.isPointInPath(shape, x, y, 'evenodd')) continue
+  const a = Math.random() * 6.283, r = 60 + Math.random() * 90
+  points.push({ x, y, fx: 50 + Math.cos(a) * r, fy: 50 + Math.sin(a) * r, late: Math.random() * .45, turn: (Math.random() - .5) * 3 })
 }
-document.getElementById('go').onclick = () => save('/')
-document.getElementById('more').onclick = () => save('/?ajouter=1')
+function solid(angle, shine, alpha) {
+  const depth = Math.sin(angle) * 15, face = Math.max(Math.cos(angle), .02)
+  ctx.globalAlpha = alpha
+  for (let i = 16; i >= 0; i--) {
+    ctx.save(); ctx.translate(360, 350); ctx.scale(SIZE * face, SIZE); ctx.translate(-50 - depth * i / 16 / face, -50 + i * .22)
+    if (i) ctx.fillStyle = `rgb(${34 + (16 - i) * 2},${24 + (16 - i)},${92 + (16 - i) * 4})`
+    else { const g = ctx.createLinearGradient(0, 0, 100, 100); g.addColorStop(0, '#C3BBFF'); g.addColorStop(.45, '#7B6EF6'); g.addColorStop(1, '#4B30B8'); ctx.fillStyle = g; ctx.shadowColor = 'rgba(123,110,246,.75)'; ctx.shadowBlur = 38 }
+    ctx.fill(shape, 'evenodd')
+    if (!i) {
+      ctx.shadowBlur = 0; ctx.clip(shape, 'evenodd')
+      const s = ctx.createLinearGradient(shine - 30, 0, shine + 30, 40)
+      s.addColorStop(0, 'rgba(255,255,255,0)'); s.addColorStop(.5, 'rgba(255,255,255,.75)'); s.addColorStop(1, 'rgba(255,255,255,0)')
+      ctx.fillStyle = s; ctx.fillRect(-10, -10, 120, 120)
+    }
+    ctx.restore()
+  }
+  ctx.globalAlpha = 1
+}
+let start = performance.now()
+function frame(now) {
+  const t = calm ? 10 : (now - start) / 1000
+  ctx.clearRect(0, 0, 720, 720)
+  const shadow = ctx.createRadialGradient(360, 660, 0, 360, 660, 230)
+  shadow.addColorStop(0, `rgba(123,110,246,${.28 * ease(t - 1.4)})`); shadow.addColorStop(1, 'rgba(123,110,246,0)')
+  ctx.save(); ctx.translate(0, 660); ctx.scale(1, .16); ctx.translate(0, -660); ctx.fillStyle = shadow; ctx.fillRect(0, 300, 720, 720); ctx.restore()
+  if (t < 2.1) {
+    ctx.fillStyle = '#A79EFA'; ctx.globalAlpha = 1 - ease((t - 1.6) * 2)
+    for (const p of points) {
+      const k = ease((t - p.late) / 1.25), swirl = (1 - k) * p.turn, dx = p.fx + (p.x - p.fx) * k - 50, dy = p.fy + (p.y - p.fy) * k - 50
+      const x = 50 + dx * Math.cos(swirl) - dy * Math.sin(swirl), y = 50 + dx * Math.sin(swirl) + dy * Math.cos(swirl)
+      ctx.beginPath(); ctx.arc(360 + (x - 50) * SIZE, 350 + (y - 50) * SIZE, 2 + 3.5 * k, 0, 6.283); ctx.fill()
+    }
+    ctx.globalAlpha = 1
+  }
+  if (t > 1.35) {
+    const settle = ease((t - 1.35) / 1.5)
+    const angle = (1 - settle) * 1.35 + settle * Math.sin((t - 2.85) * .7) * .32
+    solid(angle, (Math.max(t - 2.2, 0) % 5) * 130 - 40, ease((t - 1.35) * 2.2))
+  }
+  if (!calm) requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+
+// ---- les étapes
+let step = 0, data = { tools: [], allowed: null, local: [], keys: [] }
+const added = []
+function go(n) {
+  step = n
+  document.body.classList.toggle('small', n > 1)
+  document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === 's' + n))
+  $('dots').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i === n - 1))
+  if (n === 2) detect()
+  if (n === 3) { $('note').textContent = ''; more() }
+  if (n === 4) end()
+}
+document.addEventListener('click', (e) => { const n = e.target.closest('[data-go]'); if (n) go(+n.dataset.go) })
+
+const LABELS = { connected: 'Connecté', not_connected: 'Installé. Connecte-toi dans cet outil, puis vérifie à nouveau.', not_installed: 'Pas installé sur cet ordinateur', unknown: 'Installé, connexion non vérifiable' }
+const SITES = { claude: 'https://docs.claude.com/en/docs/claude-code/overview', codex: 'https://developers.openai.com/codex/cli', antigravity: 'https://antigravity.google' }
+const load = () => fetch('/api/ui/subscriptions').then((r) => r.json()).then((d) => { data = { ...data, ...d } })
+
+async function detect() {
+  $('found').textContent = 'Je cherche les IA sur ton ordinateur…'; $('foundLead').textContent = 'Abonnements installés et modèles locaux.'
+  $('scan').hidden = false; $('s2next').hidden = true; $('list').textContent = ''
+  await Promise.all([load().catch(() => {}), new Promise((r) => setTimeout(r, calm ? 0 : 900))])
+  if (step !== 2) return
+  const n = data.tools.filter((t) => t.state === 'connected').length + data.local.length + data.keys.length
+  $('scan').hidden = true; $('s2next').hidden = false
+  $('found').textContent = n ? `J'ai trouvé ${n} ${n > 1 ? 'IA prêtes' : 'IA prête'}` : "Je n'ai trouvé aucune IA prête"
+  $('foundLead').textContent = n ? 'Active les abonnements que tes agents ont le droit d’utiliser.' : 'Installe un des outils ci-dessous, ou ajoute une clé API à l’étape suivante.'
+  const rows = data.tools.map((t) => {
+    const missing = t.state === 'not_installed'
+    const row = el(missing ? 'div' : 'label', { className: 'card' }, el('span', { className: 'mark', textContent: t.name[0] }),
+      el('span', { className: 'name' }, el('b', { textContent: t.name }), el('small', { textContent: LABELS[t.state] })))
+    if (missing) row.append(el('a', { href: SITES[t.id], textContent: 'Installer ↗' }))
+    else { const box = el('input', { type: 'checkbox', value: t.id, checked: data.allowed ? data.allowed.includes(t.id) : t.state === 'connected' }); box.setAttribute('aria-label', t.name); row.append(box) }
+    return row
+  })
+  if (data.local.length) rows.push(el('div', { className: 'card' }, el('span', { className: 'mark', textContent: '⌂' }), el('span', { className: 'name' }, el('b', { textContent: `${data.local.length} modèle${data.local.length > 1 ? 's' : ''} sur ton ordinateur` }), el('small', { textContent: data.local.slice(0, 4).join(', ') }))))
+  rows.forEach((r, i) => (r.style.animationDelay = i * .12 + 's'))
+  $('list').append(...rows)
+}
+$('again').onclick = detect
+$('keep').onclick = async () => {
+  const allowed = [...$('list').querySelectorAll('input:checked')].map((i) => i.value)
+  const r = await fetch('/api/ui/subscriptions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ allowed }) })
+  if (r.ok) { data.allowed = allowed; go(3) }
+}
+
+const PROVIDERS = [['deepseek', 'DeepSeek', 'https://platform.deepseek.com/api_keys'], ['openrouter', 'OpenRouter (Kimi et bien d’autres)', 'https://openrouter.ai/keys'], ['openai', 'OpenAI', 'https://platform.openai.com/api-keys'], ['anthropic', 'Anthropic', 'https://console.anthropic.com/settings/keys'], ['mistralai', 'Mistral', 'https://console.mistral.ai/api-keys'], ['google', 'Google', 'https://aistudio.google.com/apikey'], ['x-ai', 'xAI', 'https://console.x.ai']]
+let provider = null
+async function onboard(body, waiting) {
+  $('note').textContent = waiting
+  try {
+    const r = await fetch('/api/ui/onboard', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    const out = await r.json()
+    if (!r.ok) throw new Error(out.detail || out.message || 'Impossible de connecter ce modèle.')
+    added.push(out.model); $('note').textContent = '✓ ' + out.message
+    return true
+  } catch (e) { $('note').textContent = '⚠ ' + e.message; return false }
+}
+function more() {
+  $('providers').replaceChildren(...PROVIDERS.map((p) => {
+    const chip = el('button', { className: 'chip', textContent: (data.keys.includes(p[0]) ? '✓ ' : '') + p[1] })
+    chip.setAttribute('aria-pressed', provider === p)
+    chip.onclick = () => { provider = p; $('keyForm').hidden = false; $('where').href = p[2]; $('key').placeholder = 'Colle ta clé ' + p[1].split(' ')[0]; more(); $('key').focus() }
+    return chip
+  }))
+  const card = (tag, title, text, end) => el(tag, { className: 'card' }, el('span', { className: 'mark', textContent: '⌂' }), el('span', { className: 'name' }, el('b', { textContent: title }), el('small', { textContent: text })), end)
+  $('local').replaceChildren(...(data.local.length ? data.local.slice(0, 6).map((name) => {
+    const c = card('button', name, 'Sur ton ordinateur, gratuit et privé', el('span', { textContent: 'Utiliser' }))
+    c.onclick = () => onboard({ local: name }, `Je teste ${name}…`)
+    return c
+  }) : [card('div', 'Modèles sur ton ordinateur', 'Installe Ollama, télécharge un modèle, puis reviens ici.', el('a', { href: 'https://ollama.com/download', textContent: 'Installer ↗' }))]))
+}
+$('connect').onclick = async () => {
+  const key = $('key').value.trim()
+  if (!key || !provider) return
+  $('connect').disabled = true
+  if (await onboard({ provider: provider[0], key }, 'Je vérifie la clé et je fais répondre le modèle…')) { $('key').value = ''; data.keys = [...new Set([...data.keys, provider[0]])]; more() }
+  $('connect').disabled = false
+}
+$('key').onkeydown = (e) => { if (e.key === 'Enter') $('connect').click() }
+
+function end() {
+  const tools = data.tools.filter((t) => (data.allowed || []).includes(t.id)).map((t) => t.name)
+  const all = [...tools, ...added]
+  const ready = all.length || data.keys.length
+  $('endTitle').textContent = ready ? 'Tout est prêt' : 'Presque prêt'
+  $('endLead').textContent = ready ? `Tes agents peuvent utiliser : ${all.join(', ') || 'tes clés API'}.` : "Aucune IA n'est connectée : tes agents ne pourront pas répondre. Tu peux le faire maintenant ou plus tard dans Réglages."
+}
+$('enter').onclick = () => (location.href = '/')
+
+// Première fois : le logo, puis la bienvenue. Depuis les réglages : directement la liste des IA.
+load().catch(() => {}).then(() => {
+  if (data.allowed) { start -= 3000; go(2) } else setTimeout(() => go(1), calm ? 0 : 2500)
+})
 </script>

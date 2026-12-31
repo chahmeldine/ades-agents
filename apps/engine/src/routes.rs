@@ -890,6 +890,30 @@ async fn post_browsers(State(app): State<Shared>, headers: HeaderMap, Payload(d)
     Ok(Json(work(move || if d.id.is_empty() { app.import_exported() } else { app.import_browser(&d.id) }).await?))
 }
 
+#[derive(Deserialize)]
+struct OnboardIn {
+    #[serde(default)]
+    provider: String,
+    #[serde(default)]
+    key: String,
+    #[serde(default)]
+    local: String,
+}
+
+/// L'écran d'accueil : une clé collée, ou un modèle déjà sur l'ordinateur.
+async fn post_onboard(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<OnboardIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    bounded(&d.key, 4000)?;
+    bounded(&d.local, 200)?;
+    if d.local.is_empty() && (d.provider.is_empty() || d.key.trim().is_empty()) {
+        return Err(refused("Requête invalide"));
+    }
+    work(move || {
+        let (model, message) = if d.local.is_empty() { app.onboard_key(&d.provider, d.key.trim())? } else { app.onboard_local(&d.local)? };
+        Ok(Json(json!({ "model": model, "message": message })))
+    }).await
+}
+
 fn infisical(app: &Shared) -> Result<Json<Value>> {
     let name = app.vault()?.name();
     Ok(Json(json!({ "connected": name == "Infisical", "managed": name == "OpenBao" })))
@@ -1785,6 +1809,7 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/mail/sync", post(post_mail_sync))
         .route("/api/ui/mail/send", post(post_mail_send))
         .route("/api/ui/chat", get(chat).post(post_chat))
+        .route("/api/ui/onboard", post(post_onboard))
         .route("/api/vault", get(get_vault).post(post_vault))
         .route("/api/vault/browsers", get(get_browsers).post(post_browsers))
         .route("/api/vault/infisical", get(get_infisical).post(post_infisical))

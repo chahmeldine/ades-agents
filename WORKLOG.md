@@ -122,3 +122,6 @@ Demande de Cherif : ne rien installer à la main. ADÈS télécharge au lancemen
 
 ## Premier essai installé sur Windows (31 déc. 2026)
 Retours de la personne : pas de logo au démarrage, écran des abonnements peu clair, « OneBot » disgracieux, fausses données. Dans la vraie application : écran de démarrage avec le logo, accueil refait (« Avec quelle IA ? »), Réglages réduits à ce qui marche (les onglets Abonnement, Équipe, Stockage et la Localisation n'enregistraient rien de réel : retirés, la maquette les garde), bouton OneBot remplacé par « Laisser ONE agir » dans le menu du projet.
+
+## Accueil animé et interactif (31 déc. 2026)
+La page unique « Avec quelle IA ? » était jugée trop serrée et sans vie. L'accueil a quatre étapes : logo animé (des points se rassemblent, puis le logo prend son volume), détection réelle (abonnements et modèles Ollama), ajout d'une clé API ou d'un modèle local (`POST /api/ui/onboard` : la clé est contrôlée, rangée au Vault, et un modèle doit répondre), puis récapitulatif. Sans abonnement, le modèle ajouté sert les niveaux ONE à FOURTH ; avec un abonnement, rien ne change (pas de passage à un modèle payant sans choix). Pour essayer l'écran sans compiler : un aperçu à données d'exemple est généré à partir de `welcome.html`.

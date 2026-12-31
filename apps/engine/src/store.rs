@@ -98,6 +98,33 @@ fn auth(who: &str, key: &str) -> Vec<(&'static str, String)> {
     }
 }
 
+/// Les modèles à essayer avec une clé neuve, du plus indiqué au moins indiqué (trois au plus).
+pub(crate) fn candidates(provider: &str, ids: &[String]) -> Vec<String> {
+    let wanted: &[&str] = match provider {
+        "openai" => &["gpt-6.2-sol", "gpt-6.1", "gpt-6", "gpt-5"],
+        "anthropic" => &["sonnet", "haiku"],
+        "deepseek" => &["deepseek-chat", "deepseek"],
+        "mistralai" => &["mistral-medium-latest", "mistral-large-latest", "mistral-small-latest"],
+        "x-ai" => &["grok"],
+        "google" => &["gemini-flash-latest", "flash"],
+        _ => &["moonshotai/kimi", "deepseek/deepseek-chat", "mistralai/mistral-medium"],
+    };
+    const NOT_CHAT: [&str; 10] = ["embed", "audio", "image", "tts", "whisper", "realtime", "transcribe", "moderation", ":free", "live"];
+    let chat: Vec<&String> = ids.iter().filter(|id| !NOT_CHAT.iter().any(|x| id.contains(x))).collect();
+    let mut out: Vec<String> = Vec::new();
+    for want in wanted {
+        let mut matches: Vec<&&String> = chat.iter().filter(|id| id.contains(want)).collect();
+        // Le nom exact d'abord, sinon la version la plus récente.
+        matches.sort_by(|a, b| (b.as_str() == *want).cmp(&(a.as_str() == *want)).then_with(|| b.cmp(a)));
+        out.extend(matches.first().map(|id| (**id).to_string()).filter(|id| !out.contains(id)));
+    }
+    if out.is_empty() {
+        out.extend(chat.first().map(|id| (*id).to_string()));
+    }
+    out.truncate(3);
+    out
+}
+
 fn openrouter_list(data: &Value) -> Vec<Value> {
     let price = |v: &Value| v.as_str().and_then(|s| s.parse::<f64>().ok()).or(v.as_f64()).filter(|p| *p >= 0.0).map(|p| p * 1e6);
     let mut all: Vec<&Value> = data["data"].as_array().into_iter().flatten().filter(|m| !s(m, "id").starts_with("openrouter/") && !s(m, "id").contains(":batch")).collect();
@@ -173,6 +200,66 @@ impl App {
             }
             _ => held.map(|h| h.1).unwrap_or_default(),
         }
+    }
+
+    /// Ce que l'écran d'accueil trouve déjà : les modèles d'Ollama et les fournisseurs dont la clé est au Vault.
+    pub(crate) fn detected(&self) -> (Vec<String>, Vec<&'static str>) {
+        let keys = self.keys();
+        let providers = API_PROVIDERS.iter().map(|p| (p.0, p.1)).chain([("openrouter", "OPENROUTER_API_KEY")]);
+        (self.ollama().unwrap_or_default(), providers.filter(|p| keys.iter().any(|k| k == p.1)).map(|p| p.0).collect())
+    }
+
+    /// Une clé collée à l'accueil : contrôlée chez le fournisseur, rangée au Vault, puis un modèle doit répondre.
+    pub(crate) fn onboard_key(&self, provider: &str, key: &str) -> Result<(String, String)> {
+        let found = API_PROVIDERS.iter().find(|p| p.0 == provider).map(|p| (p.1, p.2, p.2));
+        let (secret, list, check) = found
+            .or_else(|| (provider == "openrouter").then_some(("OPENROUTER_API_KEY", "https://openrouter.ai/api/v1/models", "https://openrouter.ai/api/v1/credits")))
+            .ok_or_else(|| refused("Fournisseur inconnu"))?;
+        let headers = auth(provider, key);
+        let (status, _) = get(check, &headers, &[], 15).ok_or_else(|| refused("Le fournisseur est injoignable"))?;
+        if status != 200 {
+            return Err(refused(format!("Le fournisseur refuse cette clé ({status}).")));
+        }
+        let (_, body) = get(list, &headers, &[], 20).ok_or_else(|| refused("Le fournisseur est injoignable"))?;
+        let ids: Vec<String> = body["data"].as_array().into_iter().flatten().filter_map(|m| m["id"].as_str()).map(|i| i.strip_prefix("models/").unwrap_or(i).to_string()).collect();
+        self.vault()?.put(secret, key, None)?;
+        self.forget_access();
+        let method = if provider == "openrouter" { "openrouter" } else { "api" };
+        let mut last = refused("Aucun modèle de conversation disponible avec cette clé.");
+        for id in candidates(provider, &ids) {
+            // OpenRouter nomme ses modèles « éditeur/modèle ».
+            let (who, slug) = if method == "openrouter" { id.split_once('/').unwrap_or((provider, &id)) } else { (provider, id.as_str()) };
+            let m = json!({ "id": format!("{who}/{slug}"), "name": slug, "publisher": who, "kind": "conversation", "open": false, "hf": "" });
+            match self.activate(&m, method) {
+                Ok(_) => return Ok((slug.to_string(), self.put_to_work(&m, method)?)),
+                Err(e) => last = e,
+            }
+        }
+        Err(last)
+    }
+
+    /// Un modèle déjà téléchargé dans Ollama.
+    pub(crate) fn onboard_local(&self, name: &str) -> Result<(String, String)> {
+        if !self.ollama().unwrap_or_default().iter().any(|n| n == name) {
+            return Err(refused("Ce modèle n'est plus dans Ollama."));
+        }
+        let m = json!({ "id": format!("ollama/{name}"), "name": name, "publisher": "ollama", "kind": "conversation", "open": true, "hf": "" });
+        self.activate(&m, "local")?;
+        Ok((name.to_string(), self.put_to_work(&m, "local")?))
+    }
+
+    /// Sans abonnement, les niveaux encore vides prennent ce modèle. Avec un abonnement, rien ne change :
+    /// personne ne passe à un modèle payant sans l'avoir choisi.
+    fn put_to_work(&self, m: &Value, method: &str) -> Result<String> {
+        let name = s(m, "name");
+        if !self.allowed().is_empty() {
+            return Ok(format!("{name} a répondu. Ton abonnement reste utilisé par défaut ; choisis ce modèle dans le Store pour un niveau."));
+        }
+        let choice = json!({ "id": s(m, "id"), "name": name, "publisher": s(m, "publisher"), "hf": "", "method": method });
+        for level in ["one", "two", "three", "four"] {
+            self.db.run("insert or ignore into levels values(?,?)", params![level, choice.to_string()])?;
+        }
+        Ok(format!("{name} a répondu : tes agents l'utiliseront."))
     }
 
     fn keys(&self) -> Vec<String> {
