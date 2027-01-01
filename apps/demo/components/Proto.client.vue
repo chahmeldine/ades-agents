@@ -13,6 +13,7 @@ import TerminalPane from "./editors/TerminalPane.vue";
 import UrlDialog from "./UrlDialog.vue";
 import SetupBanner from "./SetupBanner.vue";
 import Tour from "./Tour.vue";
+import ProjectStart from "./ProjectStart.vue";
 import { useExplorer } from "~/proto/explorer";
 import { useImporter } from "~/proto/importer";
 import { useProtection } from "~/proto/protection";
@@ -34,6 +35,7 @@ const center = (mode: string) => () => (ws.spaceKey && ws.space ? h(SpaceCenter,
 Object.assign(slots, {
   "acrom-autos": () => h(Automations, { logic, ws }),
       "acrom-fiche": () => h(FicheProjet, { logic, importer }),
+  "acrom-start": () => (logic.state.reel ? h(ProjectStart, { importer }) : null),
   "acrom-ide": center("ide"),
   "acrom-read": center("read"),
   "acrom-design": center("design"),

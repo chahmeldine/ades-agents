@@ -139,6 +139,28 @@ export function useImporter(logic: any) {
   };
   const call = (url: string, body: any) => $fetch<any>(url, { method: "POST", body }).catch((e) => { throw new Error(e.data?.message ?? e.data?.statusMessage ?? e.message); });
 
+  /** Personne n'a rien dit à ONE : la personne fait tout à la main, sans modèle. */
+  const byMyself = () => !(logic.state.draft?.msgs || []).some((m: any) => m.me);
+  /** La fiche vide, à remplir soi-même. */
+  async function byHand() {
+    try {
+      const fiche = await call("/api/ui/sheet", { sheet: {}, value: null });
+      logic.setState({ page: "newproject", draft: { msgs: [], items: [], fiche } });
+    } catch (e: any) { logic.setState({ toast: e.message }); }
+  }
+  /** Un dossier ou un dépôt existant : lu sans modèle, puis la fiche à compléter. */
+  async function fromFolder(path: string) {
+    state.busy = "scan";
+    try {
+      const r = await call("/api/ui/import-scan", { path, manual: true });
+      const c = r.counts;
+      const fiche = await call("/api/ui/sheet", { sheet: {}, id: "nom", value: r.name.slice(0, 60) });
+      const found = `J'ai trouvé ${c.code} fichiers de code, ${c.designs} visuels et ${c.documents + c.legal} documents dans « ${r.name} ».${r.keys.length ? ` Clés attendues (noms seulement) : ${r.keys.join(", ")}.` : ""} Complète la fiche, puis valide.`;
+      logic.setState({ page: "newproject", draft: { msgs: [one(found)], items: [], folder: r.path, name: r.name, fiche } });
+    } catch (e: any) { logic.setState({ toast: `Je ne peux pas lire ce dossier : ${e.message}` }); }
+    state.busy = "";
+  }
+
   async function scan(path: string, text: string) {
     add([me(text)]);
     state.busy = "scan";
@@ -185,14 +207,14 @@ export function useImporter(logic: any) {
     state.busy = "gen";
     try {
       const id = `p${Date.now().toString(36)}`;
-      const conversation = draft.msgs.map((m: any) => `${m.me ? "Personne" : "ONE"} : ${m.text}`);
-      const r = await call("/api/ui/create", { id, sheet: draft.fiche.sheet, validated: true, conversation, files: await attached(draft.items), ...currentModel() });
+      const manual = byMyself(), conversation = draft.msgs.map((m: any) => `${m.me ? "Personne" : "ONE"} : ${m.text}`);
+      const r = await call("/api/ui/create", { id, sheet: draft.fiche.sheet, validated: true, conversation, files: await attached(draft.items), manual, ...currentModel() });
       const ROLES: Record<string, string> = { coding: "Codeur", graphic: "Designer", knowledge: "Documentaliste", write: "Rédacteur", image: "Illustrateur", "3d": "Modeleur", movie: "Monteur", audio: "Ingénieur son", mail: "Communicant" };
       const made: { key: string; name: string; type: string; objective: string; out: string; rules: string }[] = r.spaces;
       // Un second Space du même type (« coding~2 ») rejoint les Spaces ajoutés, que l'interface sait déjà afficher.
       const extra = made.filter((s) => s.key.includes("~")).map((s) => s.key);
       const entry = {
-        id, name: r.name, blurb: r.blurb, brief: r.brief, spaces: made.filter((s) => !s.key.includes("~")).map((s) => s.key), origin: draft.msgs.filter((m: any) => m.me).map((m: any) => m.text), files: [],
+        id, ...(manual ? { imported: false } : {}), name: r.name, blurb: r.blurb, brief: r.brief, spaces: made.filter((s) => !s.key.includes("~")).map((s) => s.key), origin: draft.msgs.filter((m: any) => m.me).map((m: any) => m.text), files: [],
         agents: made.map((s) => [ROLES[s.key.split("~")[0]!] || s.name, s.key, s.objective, ""]),
       };
       // L'objectif de chaque Space devient ses consignes, que ses agents lisent et que tu peux corriger.
@@ -208,12 +230,15 @@ export function useImporter(logic: any) {
     try {
       const id = `imp${Date.now().toString(36)}`;
       const answers = draft.msgs.filter((m: any) => m.me && !PATH.test(m.text)).map((m: any) => m.text);
-      const r = await call("/api/ui/import", { id, sheet: draft.fiche.sheet, validated: true, path: draft.folder, answers });
+      const r = await call("/api/ui/import", { id, sheet: draft.fiche.sheet, validated: true, path: draft.folder, answers, manual: byMyself() });
+      // Les Spaces réellement créés par le serveur.
+      const made: { key: string; name: string; type: string }[] = r.spaces;
+      const ROLES: Record<string, string> = { coding: "Codeur", graphic: "Designer", write: "Rédacteur", legal: "Juriste", knowledge: "Documentaliste" };
       const entry = {
-        id, name, blurb: r.blurb, brief: r.brief, spaces: ["coding", "graphic", "write", "knowledge"], origin: answers, files: [],
-        agents: [["Codeur", "coding", "Écrit et corrige le code.", ""], ["Designer", "graphic", "Dessine les logos et les images.", ""], ["Rédacteur", "write", "Écrit les textes et les documents.", ""], ["Documentaliste", "knowledge", "Tient les infos du projet et sa documentation.", ""]],
+        id, ...(byMyself() ? { imported: false } : {}), name, blurb: r.blurb, brief: r.brief, spaces: made.map((s) => s.key), origin: answers, files: [],
+        agents: made.map((s) => [ROLES[s.key] || s.name, s.key, s.name, ""]),
       };
-      logic.setState({ pNew: [...(logic.state.pNew || []), entry], spNames: { ...(logic.state.spNames || {}), [`${id}|coding`]: "Application web", [`${id}|knowledge`]: "Knowledge" }, draft: null, genOpen: false, brEd: "", page: "project", project: id, sub: "brief", brTab: "obj", toast: `${name} est importé : ${r.counts.map((c: any) => `${c.files} dans ${c.name}`).join(", ")}.` });
+      logic.setState({ pNew: [...(logic.state.pNew || []), entry], spNames: { ...(logic.state.spNames || {}), ...Object.fromEntries(made.map((s) => [`${id}|${s.key}`, s.name])) }, draft: null, genOpen: false, brEd: "", page: "project", project: id, sub: "brief", brTab: "obj", toast: `${name} est importé : ${r.counts.map((c: any) => `${c.files} dans ${c.name}`).join(", ")}.` });
     } catch (e: any) { add([one(`L'import a échoué : ${e.message}`)]); }
     state.busy = "";
   }
@@ -261,5 +286,5 @@ export function useImporter(logic: any) {
     out.pfDelLogo = () => logic.setState({ logos: { ...logos, [logic.state.project]: "" }, toast: "Logo retiré." });
     return out;
   }
-  return { patch, state, edit, confirm };
+  return { patch, state, edit, confirm, byHand, fromFolder };
 }

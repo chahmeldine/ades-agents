@@ -167,3 +167,8 @@ Mise à jour en chaîne (Chérif : « quand un fact est modifié, tout ce qui en
 - **Visite guidée** par un curseur dessiné dans l'application, sur un scénario écrit (`apps/demo/proto/tour.ts`) : sans modèle, donc exacte, gratuite et hors ligne. ONE présente l'application, TWO le projet, THREE le Space. Un clic de la personne la met en pause.
 - Corrigé : tant qu'aucun projet n'existait, l'application ne relisait pas ce que le serveur avait gardé.
 - Reste : guidage des champs difficiles (domaine, RGPD, rentabilité), plan intérieur et règles d'écran par type de Space.
+
+## 2027-01-01 — Créer un projet sans ONE
+
+- La création ne dépend plus de ONE : « Remplir la fiche moi-même » et « Importer un projet existant » n'appellent aucun modèle (vérifié : zéro requête). ONE reste une aide, pas un passage obligé.
+- L'import crée un Space par besoin de la fiche et par sorte de fichiers trouvée, au lieu de cinq Spaces fixes. Un projet fait à la main n'est pas prérempli ensuite par ONE.

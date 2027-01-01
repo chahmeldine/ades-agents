@@ -5,7 +5,7 @@ import { computed, ref } from "vue";
 const props = defineProps<{ logic: any; importer: any }>();
 const fiche = computed(() => props.logic.state.draft?.fiche);
 // Rien à montrer tant que la conversation ne parle pas d'un projet.
-const shown = computed(() => fiche.value && (fiche.value.filled > 0 || props.logic.state.draft?.folder));
+const shown = computed(() => fiche.value && (fiche.value.filled > 0 || props.logic.state.draft?.folder || !props.logic.state.draft?.msgs?.length));
 // Le minimum pour créer d'abord ; le reste est replié.
 const groups = computed(() => {
   const at = (level: number) => (fiche.value?.fields || []).filter((f: any) => f.level === level);
@@ -71,7 +71,7 @@ const SOURCE: Record<string, string> = { toi: "de la conversation", document: "d
     </component>
     <div v-if="fiche.spaces?.length" class="spaces">
       <strong>Spaces qui seront créés</strong>
-      <small>Calculés depuis « Ce que tu veux faire ». ONE les nommera pour ton projet.</small>
+      <small>Calculés depuis « Ce que tu veux faire ». Tu pourras les renommer.</small>
       <ul>
         <li v-for="s in fiche.spaces" :key="s.type">
           <b>{{ s.name }}</b>

@@ -760,6 +760,21 @@ async fn l_accueil_met_au_travail_un_modele_local() {
     assert_eq!(status, StatusCode::OK, "{imported}");
     assert_eq!(imported["blurb"], "Bougies artisanales en ligne");
 
+    // À la main : la fiche remplie sans ONE crée les mêmes Spaces, sans un seul appel au modèle.
+    let mut byhand = one["sheet"].clone();
+    byhand["nom"]["value"] = "Manuel".into();
+    byhand["livrables"]["value"] = serde_json::json!(["website", "newsletter"]);
+    let (status, manual) = post("/api/ui/create", serde_json::json!({ "id": "pmanuel", "sheet": byhand, "validated": true, "conversation": [], "manual": true })).await;
+    assert_eq!(status, StatusCode::OK, "{manual}");
+    let keys: Vec<&str> = manual["spaces"].as_array().unwrap().iter().map(|s| s["key"].as_str().unwrap()).collect();
+    assert_eq!(keys, ["coding", "mail", "knowledge"]);
+    assert!(d.join("workspace/Manuel/Knowledge/FICHE_PROJET.md").exists() && !d.join("workspace/Manuel/Application web/index.html").exists());
+    byhand["nom"]["value"] = "Dossier".into();
+    let (status, from) = post("/api/ui/import", serde_json::json!({ "id": "impdossier", "path": folder.to_string_lossy(), "answers": [], "sheet": byhand, "validated": true, "manual": true })).await;
+    assert_eq!(status, StatusCode::OK, "{from}");
+    let types: Vec<&str> = from["spaces"].as_array().unwrap().iter().map(|s| s["type"].as_str().unwrap()).collect();
+    assert!(types.contains(&"Communication") && !types.contains(&"Design"), "ni Space oublié ni Space vide en trop : {types:?}");
+
     // Les agents lisent ce référentiel, corrections à la main comprises.
     let state = serde_json::json!({ "pNew": [{ "id": "pbougies", "brief": made["brief"] }], "brTxt": { "pbougies:cible": "Les fleuristes" } });
     let harness = crate::referential::harness(&state, &Default::default(), "pbougies");

@@ -564,11 +564,17 @@ Conversation (contexte) :
         Err(refused(format!("ONE n'a pas produit un projet conforme au référentiel : {}", errors.join(" ; "))))
     }
 
-    pub fn create_project(&self, id: &str, sheet: &Value, conversation: &[String], model: Option<Value>) -> Result<Value> {
+    /// `manual` : la personne a rempli la fiche seule ; les Spaces viennent du référentiel, aucun modèle n'est appelé.
+    pub fn create_project(&self, id: &str, sheet: &Value, conversation: &[String], model: Option<Value>, manual: bool) -> Result<Value> {
         let sheet = referential::merge(sheet, &Value::Null);
         complete(&sheet)?;
         let name = plain(&sheet["nom"]["value"]);
-        let manifest = self.draft_manifest(&name, &sheet, &conversation.join("\n"), model.as_ref())?;
+        let manifest = if manual {
+            let spaces = referential::impose(&Value::Null, &referential::needs(&sheet));
+            referential::manifest(&json!({ "project": { "name": name }, "spaces": spaces })).map_err(|e| refused(e.join(" ; ")))?
+        } else {
+            self.draft_manifest(&name, &sheet, &conversation.join("\n"), model.as_ref())?
+        };
         let mut p = manifest["project"].clone();
         p["blurb"] = sheet["resume"]["value"].clone();
         let p = &p;
@@ -845,7 +851,7 @@ impl App {
         }))
     }
 
-    pub fn scan_project(&self, source: &str) -> Result<Value> {
+    pub fn scan_project(&self, source: &str, manual: bool) -> Result<Value> {
         let path = if GITHUB.is_match(source) { self.clone_repo(source)? } else { PathBuf::from(source) };
         let report = self.scan(&path)?;
         let mut all = Vec::new();
@@ -854,7 +860,7 @@ impl App {
         let sorted = sort_files(all);
         let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         let prompt = format!("Dis en deux phrases courtes, sans jargon, ce que tu vois, puis pose 3 questions courtes. Format {{\"intro\":\"...\",\"questions\":[\"...\"]}}.\nScan :\n{report}");
-        let answer = ask_json(self, IMPORTER, &prompt, &[], None).ok().filter(|r| r["intro"].is_string() && r["questions"].is_array());
+        let answer = (!manual).then(|| ask_json(self, IMPORTER, &prompt, &[], None).ok()).flatten().filter(|r| r["intro"].is_string() && r["questions"].is_array());
         let (intro, questions) = match answer {
             Some(r) => (r["intro"].clone(), r["questions"].clone()),
             None => (format!("J'ai lu le dossier « {name} » : {count} fichiers.").into(), json!(["Pour qui est ce projet ?", "Qu'est-ce qui doit marcher en premier ?", "Qu'est-ce qui doit être mis en ligne ?"])),
@@ -869,7 +875,7 @@ impl App {
             "counts": { "code": sorted.code.len(), "designs": sorted.designs.len(), "documents": sorted.documents.len(), "legal": sorted.legal.len() }, "keys": keys }))
     }
 
-    pub fn import_project(&self, id: &str, sheet: &Value, source: &str, answers: &[String]) -> Result<Value> {
+    pub fn import_project(&self, id: &str, sheet: &Value, source: &str, answers: &[String], manual: bool) -> Result<Value> {
         let sheet = referential::merge(sheet, &Value::Null);
         complete(&sheet)?;
         let name = plain(&sheet["nom"]["value"]);
@@ -882,19 +888,33 @@ impl App {
         let spoken = answers.join("\n");
         let rows = referential::brief_rows(&sheet, true);
         let prompt = format!("Rédige l'état du projet « {name} » en markdown (Stack, État, Accès par leurs noms seulement, Prochaines étapes), 20 lignes maximum. Format {{\"brief\":\"...\"}}.\nScan :\n{report}\nRéponses de l'utilisateur :\n{spoken}");
-        let state = ask_json(self, IMPORTER, &prompt, &[], None).ok().filter(|r| r["brief"].is_string()).map(|r| plain(&r["brief"])).unwrap_or_else(|| {
+        let state = (!manual).then(|| ask_json(self, IMPORTER, &prompt, &[], None).ok()).flatten().filter(|r| r["brief"].is_string()).map(|r| plain(&r["brief"])).unwrap_or_else(|| {
             let stack = list(&report["stack"]).iter().map(plain).collect::<Vec<_>>().join(", ");
             format!("Stack : {}\n\n{spoken}", if stack.is_empty() { "non détectée".into() } else { stack })
         });
         let brief = format!("{}\n\n{state}", sheet_markdown(&referential::brief_rows(&sheet, false)));
         let blurb = plain(&sheet["resume"]["value"]);
-        let spaces = [
-            (plan("coding", "Application web", "Coding"), sorted.code),
-            (plan("graphic", "Identité visuelle", "Design"), sorted.designs),
-            (plan("write", "Cahier des charges", "Office"), sorted.documents),
-            (plan("legal", "Conditions d'utilisation", "Office"), sorted.legal),
-            (plan("knowledge", "Knowledge", "Knowledge"), Vec::new()),
-        ];
+        // Un Space pour chaque besoin de la fiche, et pour chaque sorte de fichiers trouvée ; aucun Space vide en plus.
+        let planned: Vec<&str> = referential::planned_spaces(&referential::needs(&sheet)).iter().map(|p| p.0).collect();
+        let has = |kind: &str| planned.contains(&kind);
+        let mut spaces: Vec<(Plan, Vec<String>)> = Vec::new();
+        if has("Coding") || !sorted.code.is_empty() {
+            spaces.push((plan("coding", "Application web", "Coding"), sorted.code));
+        }
+        if has("Design") || !sorted.designs.is_empty() {
+            spaces.push((plan("graphic", "Identité visuelle", "Design"), sorted.designs));
+        }
+        if has("Office") || !sorted.documents.is_empty() {
+            spaces.push((plan("write", if sorted.documents.is_empty() { "Documents" } else { "Cahier des charges" }, "Office"), sorted.documents));
+        }
+        if !sorted.legal.is_empty() {
+            spaces.push((plan("legal", "Conditions d'utilisation", "Office"), sorted.legal));
+        }
+        for kind in planned.iter().filter(|k| !["Coding", "Design", "Office", "Knowledge"].contains(k)) {
+            let key = referential::space_key(kind);
+            spaces.push((plan(key, referential::default_name(kind), kind), Vec::new()));
+        }
+        spaces.push((plan("knowledge", "Knowledge", "Knowledge"), Vec::new()));
         let (plans, files): (Vec<Plan>, Vec<Vec<String>>) = spaces.into_iter().unzip();
         for (plan, wanted) in plans.iter().zip(&files) {
             let folder = self.files().ensure_space(&meta(id, name, plan, &brief, &plans))?;
@@ -910,7 +930,8 @@ impl App {
             }
         }
         let counts: Vec<Value> = plans.iter().zip(&files).map(|(p, f)| json!({ "name": p.name, "files": f.len() })).collect();
-        Ok(json!({ "brief": rows, "blurb": blurb, "counts": counts }))
+        let made: Vec<Value> = plans.iter().map(|p| json!({ "key": p.space, "name": p.name, "type": p.kind })).collect();
+        Ok(json!({ "brief": rows, "blurb": blurb, "counts": counts, "spaces": made }))
     }
 
     /// Le Brief pré-rempli depuis les documents du projet.

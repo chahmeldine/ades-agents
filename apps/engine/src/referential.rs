@@ -32,6 +32,11 @@ fn buildable(name: &str) -> bool {
     types().get(name).is_some_and(|t| t["status"] != "planned")
 }
 
+/// Le nom que le référentiel donne à un type quand personne n'en a choisi un.
+pub fn default_name(kind: &str) -> &'static str {
+    types().get(kind).and_then(|t| t["default_name"].as_str()).unwrap_or("Space")
+}
+
 /// La clé du Space dans l'interface.
 pub fn space_key(kind: &str) -> &'static str {
     match kind {
