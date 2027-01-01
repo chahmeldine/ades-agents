@@ -1,0 +1,104 @@
+# ADÈS — résumé du projet
+
+État au 1er janvier 2027. Écrit à partir du code et du journal (`WORKLOG.md`).
+
+## En une phrase
+
+Tu décris un projet, des agents le découpent en Spaces, produisent, se relisent, et tu valides.
+
+## Niveau de preuve
+
+| Vérifié comment | Ce que ça couvre |
+|---|---|
+| Tests automatiques (64 moteur, 78 interface) et CI GitHub verte | Règles, contrôles, écritures, API |
+| Parcours dans un navigateur avec un **faux modèle** | Accueil, visite guidée, création d'un projet |
+| Essai installé sur Windows (31 déc.) | Premier lancement ; tes retours ont été corrigés ensuite |
+| **Jamais essayé** | Un vrai modèle de bout en bout ; `tester.cmd` et `suivre.cmd` sous Windows |
+
+« Présent dans le code » ne veut donc pas dire « éprouvé par toi ».
+
+## Les agents
+
+| Agent | Rôle | Portée |
+|---|---|---|
+| ONE | Aide à créer un projet | Le compte |
+| TWO | Dirige et répartit le travail | Un projet |
+| THREE | Fixe la mission et surveille | Un Space |
+| FOURTH | Produit | Une tâche |
+| FIVE | Juge, avec preuve | Les critères non mesurables |
+| SIX | Mesure (du code, pas d'IA) | Un contrôle |
+
+## Le parcours
+
+1. **Accueil** : logo animé, choix de l'IA (abonnement, clé API ou modèle local), langue FR/EN sur l'accueil seulement.
+2. **Visite guidée** : ONE présente l'application avec son propre curseur ; TWO présente un nouveau projet ; THREE présente un Space.
+3. **Créer un projet**, deux voies depuis la page Projets :
+   - **Avec ONE** : il remplit la fiche pendant la conversation.
+   - **À la main** : tu remplis la fiche, aucun modèle n'est appelé.
+4. **La fiche** : 5 informations obligatoires (nom, ce que c'est, objectif, ce que tu veux faire, situation). Le reste est facultatif. Les formats sont vérifiés par le serveur, et rien n'est créé sans ta validation.
+5. **Les Spaces** sont calculés par le code depuis « ce que tu veux faire », et annoncés avant la création.
+6. **Ensuite**, TWO relaie les nouvelles et pose une question à la fois.
+
+## Les Spaces
+
+Onze types : Bureautique, Knowledge (toujours créé), Application web, Design, Images, 3D, Vidéo, Audio, Communication, Workflow, Sur mesure.
+
+Dans les Spaces, selon les fichiers : éditeur de documents, tableur, diapositives, PDF, code, terminal, navigateur, Git, canevas de design, image, audio, montage vidéo, 3D, mail, workflow.
+
+## Autres fonctions présentes
+
+- **Missions** : chaque action d'agent est tracée.
+- **Validation** : un agent différent du producteur vérifie, puis toi.
+- **Facts et artefacts** en base, avec les anciennes valeurs. Quand l'un change, les travaux qui en dépendent sont repris.
+- **Space Knowledge** : notes reliées entre elles, publication en ligne.
+- **Vault** à trois niveaux (compte, projet, Space). Les agents utilisent les secrets sans les voir.
+- **Mots de passe du navigateur** : lecture directe sur Mac et Linux ; fichier CSV sur Windows et Firefox.
+- **Store** : agents, compétences, modèles, outils.
+- **Automatisations** : à heure fixe ou quand une page web change, seulement tant qu'ADÈS est ouvert.
+- **Historique** et points de restauration.
+- **Voix**.
+- **ADÈS Connect** : accès depuis un autre appareil, avec des actions limitées.
+
+## Ce qui manque
+
+- Aide quand tu ne sais pas répondre (nom de domaine, droits, RGPD, rentabilité).
+- Des règles d'écran et de fichiers propres à chaque type de Space : les consignes des agents changent, pas les widgets.
+- Une organisation type à l'intérieur de chaque Space.
+- Import d'un projet existant depuis l'écran « à la main » (à reprendre avec l'UX).
+- UX de la page de création à la main.
+- Recherche par le sens (la version bureau cherche des mots exacts).
+- Chiffrement de bout en bout pour ADÈS Connect.
+- Application traduite en anglais.
+
+## Utiliser ADÈS sur ton PC
+
+Il faut Git, Node.js et Rust. Dans le dossier `ades-agents` :
+
+```bash
+git pull
+```
+
+Une fois, pour essayer la version actuelle :
+
+```bash
+.\tester.cmd
+```
+
+Ou pour suivre les changements au fil de l'eau :
+
+```bash
+.\suivre.cmd
+```
+
+La première construction prend plusieurs minutes. L'application s'ouvre sur `http://127.0.0.1:47300`. N'en lance qu'un à la fois. Les données d'essai sont dans le dossier `ades-essai` de ton profil.
+
+**Installateur** : la dernière version construite est la 0.5.2, en brouillon sur GitHub (page Releases). Elle ne contient pas la visite guidée, la création à la main, ni les derniers changements.
+
+## Où est le reste
+
+| Fichier | Contenu |
+|---|---|
+| `WORKLOG.md` | Les décisions et pourquoi |
+| `docs/ECARTS.md` | Différences entre la documentation et l'application |
+| `docs/ACROM_V1.md`, `docs/ACROM_UX_Spec.md` | Périmètre et spécification |
+| `Architecture/` | Agents, installation chez soi, EnginOps |
