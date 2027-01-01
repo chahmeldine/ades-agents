@@ -638,6 +638,11 @@ Conversation (contexte) :
             fs::write(code.join(".gitignore"), "node_modules\n.env*\n.vercel\n")?;
         }
 
+        // Toutes les notes du Knowledge sont reliées dès la création.
+        if let Some(own) = plans.iter().find(|x| x.kind == "Knowledge") {
+            self.write_home(id, &own.space, &docs)?;
+        }
+
         let spaces: Vec<Value> = plans.iter().map(|x| {
             let s = list(&manifest["spaces"]).into_iter().find(|s| plain(&s["name"]) == x.name).unwrap_or_default();
             let lines = |k: &str| list(&s[k]).iter().map(plain).collect::<Vec<_>>().join(" ; ");

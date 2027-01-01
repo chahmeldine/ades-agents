@@ -6,25 +6,47 @@ import StarterKit from "@tiptap/starter-kit";
 import { EditorContent, useEditor } from "@tiptap/vue-3";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { Markdown } from "tiptap-markdown";
+import { fromEditor, toEditor } from "./wiki";
 
 const props = defineProps<{ text: string; html?: boolean; wiki?: boolean }>();
 const emit = defineEmits<{ change: [content: string]; link: [title: string] }>();
-// Les liens [[titre]] d'un Space Knowledge : soulignés, et Ctrl+clic (ou Cmd+clic) pour ouvrir le fichier visé.
-const WIKI = /\[\[([^[\]|\n]{1,120})(?:\|[^[\]\n]{1,120})?\]\]/g;
+// Les liens [[titre]] d'un Space Knowledge : un clic ouvre le fichier visé.
+const WIKI = /\[\[([^[\]|\n]{1,120})(?:\|([^[\]\n]{1,120}))?\]\]/g;
 function wikiAt(text: string, at: number) {
   WIKI.lastIndex = 0;
   for (let m = WIKI.exec(text); m; m = WIKI.exec(text)) if (at >= m.index && at <= m.index + m[0].length) return m[1]!.trim();
   return "";
 }
+// Comme Obsidian : on lit le titre seul ; les crochets réapparaissent quand le curseur est dans le lien.
 const wikiProps = {
   decorations: (state: any) => {
-    const marks: Decoration[] = [];
+    const marks: Decoration[] = [], { from: start, to: end } = state.selection;
     state.doc.descendants((node: any, pos: number) => {
       if (!node.isText) return;
+      if (/^⟦auto:(start|end)⟧$/.test(node.text)) return void marks.push(Decoration.inline(pos, pos + node.text.length, { class: "wiki-hide" }));
       WIKI.lastIndex = 0;
-      for (let m = WIKI.exec(node.text); m; m = WIKI.exec(node.text)) marks.push(Decoration.inline(pos + m.index, pos + m.index + m[0].length, { class: "wiki" }));
+      for (let m = WIKI.exec(node.text); m; m = WIKI.exec(node.text)) {
+        const from = pos + m.index, to = from + m[0].length;
+        if (editing && start <= to && end >= from) { marks.push(Decoration.inline(from, to, { class: "wiki-raw" })); continue; }
+        const label = from + (m[2] ? m[0].indexOf("|") + 1 : 2);
+        marks.push(Decoration.inline(from, label, { class: "wiki-hide" }), Decoration.inline(label, to - 2, { class: "wiki" }), Decoration.inline(to - 2, to, { class: "wiki-hide" }));
+      }
     });
     return DecorationSet.create(state.doc, marks);
+  },
+  handleDOMEvents: {
+    focus: () => ((editing = true), false),
+    blur: () => ((editing = false), false),
+    // Dès l'appui : ensuite le curseur entre dans le lien et son écriture complète prend sa place.
+    mousedown: (view: any, event: MouseEvent) => {
+      const label = (event.target as HTMLElement).closest(".wiki");
+      if (!label || event.button !== 0) return false;
+      const $p = view.state.doc.resolve(view.posAtDOM(label, 0)), title = wikiAt($p.parent.textContent, $p.parentOffset + 1);
+      if (!title) return false;
+      event.preventDefault();
+      emit("link", title);
+      return true;
+    },
   },
   handleClick: (view: any, pos: number, event: MouseEvent) => {
     if (!event.ctrlKey && !event.metaKey) return false;
@@ -33,11 +55,12 @@ const wikiProps = {
     return !!title;
   },
 };
+let editing = false;
 const editor = useEditor({
-  content: props.text,
+  content: props.html ? props.text : toEditor(props.text),
   extensions: [StarterKit, TableKit, Image.configure({ allowBase64: true }), ...(props.html ? [] : [Markdown])],
   editorProps: props.wiki ? wikiProps : {},
-  onUpdate: ({ editor }) => emit("change", props.html ? editor.getHTML() : (editor.storage as any).markdown.getMarkdown()),
+  onUpdate: ({ editor }) => emit("change", props.html ? editor.getHTML() : fromEditor((editor.storage as any).markdown.getMarkdown())),
 });
 const TOOLS = [
   ["G", "Gras", (c: any) => c.toggleBold(), "bold"], ["I", "Italique", (c: any) => c.toggleItalic(), "italic"],
@@ -61,5 +84,6 @@ const apply = (f: (c: any) => any) => f(editor.value!.chain().focus()).run();
 .page { max-width: 780px; margin: 0 auto; min-height: 100%; background: #F3F2FA; color: #1A1830; border-radius: 6px; padding: 40px 52px; line-height: 1.65; }
 .page :deep(table) { border-collapse: collapse; } .page :deep(td), .page :deep(th) { border: 1px solid #B9B6D3; padding: 6px 9px; } .page :deep(img) { max-width: 100%; }
 .page :deep(.ProseMirror) { outline: none; min-height: 360px; }
-.page :deep(.wiki) { color: #5B4BD6; text-decoration: underline; text-decoration-style: dotted; }
+.page :deep(.wiki) { color: #5B4BD6; text-decoration: underline; text-decoration-style: dotted; cursor: pointer; }
+.page :deep(.wiki-raw) { color: #5B4BD6; } .page :deep(.wiki-hide) { display: none; }
 </style>

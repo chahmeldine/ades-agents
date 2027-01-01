@@ -19,6 +19,11 @@ Réponses de Alex aux questions posées par Claude Code (10 déc. 2026). Ce docu
 
 Toute mission a un exécutant et un vérificateur distincts : le FOURTH produit, **THREE vérifie et met la mission à jour** ; TWO vérifie la livraison avant de rapporter à l'humain. L'humain ne parle **jamais** à un FOURTH (TWO, ou THREE dans un Space ; ONE pour construire / vue d'ensemble). Détail et statuts : `ACROM_HARNAIS_ET_DEMO.md` §2 bis. Cette règle précise « Validation » de `CLAUDE.md` : la promotion en `stable` exige une vérification par un agent distinct du producteur (THREE, éventuellement via un FOURTH validateur), puis la validation humaine.
 
+## Documentation, Monitoring, Revue de code (décidé le 1er janv. 2027)
+
+- **La documentation d'un projet, c'est son Space Knowledge** : des notes Markdown reliées par des liens `[[titre]]`, comme Obsidian, publiables. Il n'y a pas de page « Documentation » à part dans le menu du projet.
+- **Monitoring et Revue de code : plus tard**, dans un Space de type Coding. Retirés pour le moment. Remplace les §3 de la spec UX sur ces deux pages.
+
 ## Points ouverts, avec défaut V1
 
 - **Qui crée une mission, à quel niveau** *(défaut V1)* : une mission ne descend que d'**un niveau** (ONE → TWO → THREE → FOURTH), jamais de saut. L'humain crée une mission en parlant à l'agent avec lequel il est en conversation (le plus souvent TWO ou THREE). Un Space ne crée jamais de mission vers un autre Space : il remonte à son THREE, puis TWO, qui délègue.

@@ -15,6 +15,9 @@ const END: &str = "<!-- auto:end -->";
 static SKIP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(^|/)(SPACE\.md|\.[^/]+)(/|$)").expect("expression fixe"));
 static AUTO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?s)<!-- auto:start -->.*?<!-- auto:end -->").expect("expression fixe"));
 
+/// La note qui relie toutes les autres.
+const HOME: &str = "Accueil.md";
+
 /// La fiche du Space et les dossiers cachés ne se publient pas.
 pub fn is_page(path: &str) -> bool {
     path.to_lowercase().ends_with(".md") && !SKIP.is_match(path)
@@ -139,7 +142,7 @@ impl App {
             items.push(Page { path: path.clone(), title: heading, content: redact(&content).replace("{{", "&#123;&#123;") });
         }
         let name = if name.is_empty() { project.to_string() } else { name };
-        let home = items.iter().position(|i| ["index.md", "readme.md"].contains(&i.path.to_lowercase().as_str()));
+        let home = items.iter().position(|i| ["accueil.md", "index.md", "readme.md"].contains(&i.path.to_lowercase().as_str()));
         let home = home.map(|i| items.remove(i));
         let link = |i: &Page| json!({ "text": i.title, "link": format!("/{}", &i.path[..i.path.len() - 3]) });
         let mut menu: Vec<Value> = items.iter().filter(|i| !i.path.contains('/')).map(link).collect();
@@ -314,6 +317,11 @@ impl App {
                 plan.push((path.into(), heading.into(), body));
             }
         }
+        // La note d'accueil relie toutes les autres : sans liens, le graphe n'est qu'un nuage de points.
+        let mut hidden = self.withheld(project, &spaces, &own)?;
+        hidden.extend(["Design/Charte-de-marque.md", "Interfaces/Contrat-d-interface.md"].into_iter().filter(|x| !plan.iter().any(|p| p.0 == *x)).map(String::from));
+        let planned: Vec<(String, String)> = plan.iter().map(|p| (p.0.clone(), p.1.clone())).collect();
+        plan.push((HOME.into(), "Accueil".into(), self.home_links(project, &own, &folder, &planned, &hidden)?));
         // Le texte que chaque page aurait, seulement si elle doit changer.
         let mut todo = Vec::new();
         for (path, heading, body) in &plan {
@@ -371,6 +379,33 @@ impl App {
         let summary: String = written.iter().chain(&removed).cloned().collect::<Vec<_>>().join(", ").chars().take(300).collect();
         self.status(&parent, "waiting", false, Some(&summary))?;
         Ok(json!({ "space": own, "written": written, "removed": removed, "mission": parent }))
+    }
+
+    /// La liste des notes du Space, en liens, rangées par dossier. Une note protégée n'y figure pas.
+    fn home_links(&self, project: &str, own: &str, folder: &Path, planned: &[(String, String)], hidden: &[String]) -> Result<String> {
+        let mut notes: std::collections::BTreeMap<String, String> = planned.iter().cloned().collect();
+        for e in files::listing(folder)? {
+            let path = e["path"].as_str().unwrap_or_default().to_string();
+            if e["folder"] != true && is_page(&path) && path != "SPACE.md" && path != HOME {
+                notes.insert(path.clone(), title(&path, &fs::read_to_string(folder.join(&path)).unwrap_or_default()));
+            }
+        }
+        let mut groups: std::collections::BTreeMap<String, Vec<String>> = std::collections::BTreeMap::new();
+        for (path, heading) in notes {
+            if hidden.contains(&path) || self.locked(project, own, false, &path, "")? {
+                continue;
+            }
+            let group = path.rsplit_once('/').map_or(String::new(), |(dir, _)| dir.to_string());
+            let text = heading.replace(['[', ']', '|'], " ");
+            groups.entry(group).or_default().push(format!("- [[{}|{}]]", &path[..path.len() - 3], text.trim()));
+        }
+        Ok(groups.into_iter().map(|(g, links)| if g.is_empty() { links.join("\n") } else { format!("## {g}\n\n{}", links.join("\n")) }).collect::<Vec<_>>().join("\n\n"))
+    }
+
+    /// La note d'accueil d'un projet qui vient d'être créé.
+    pub(crate) fn write_home(&self, project: &str, own: &str, folder: &Path) -> Result<()> {
+        let links = self.home_links(project, own, folder, &[], &[])?;
+        self.files().save(folder, HOME, format!("# Accueil\n\n{START}\n{links}\n{END}\n").as_bytes())
     }
 
     fn write_pages(&self, folder: &Path, worker: &str, work: &str, todo: &[(String, String)], gone: &[String]) -> Result<(Vec<String>, Vec<String>)> {

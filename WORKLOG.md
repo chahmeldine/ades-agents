@@ -153,3 +153,9 @@ Mise à jour en chaîne (Chérif : « quand un fact est modifié, tout ce qui en
 
 - **Fait** : `required_info` est injecté à chaque mission d'un Space (`required.rs`, par nom, sans recherche approchée) et ses sources vont dans `inputs`, donc dans la reprise en chaîne ; THREE peut en ajouter (`require_info`, table `space_needs`). `mission-types.yaml` donne la limite de reprises, `missions.trigger` et `missions.family`, et une mission finie ne repart plus ; `six-tools.yaml` donne `check_ref`. Liste tenue dans `docs/ECARTS.md`.
 - **Écarté** : imposer toute la machine à états de `mission-types.yaml` d'un coup (les statuts sont lus par l'interface) ; retrouver une information obligatoire par ressemblance (le document la veut déterministe) ; remettre Documentation, Monitoring et Revue de code au menu sans l'accord de Chérif.
+
+## La documentation, c'est le Space Knowledge (1er janvier 2027)
+
+- **Décidé par Chérif** : pas de page Documentation ; Monitoring et Revue de code plus tard, dans le Space Coding. Les trois écrans de la maquette sont retirés.
+- **Fait** : note `Accueil.md` tenue par la collecte (liens vers toutes les notes non protégées) ; `components/editors/wiki.ts` répare ce que TipTap réécrivait (liens, renvois, repères `auto`) ; un clic sur un lien ouvre la note.
+- **Écarté** : ajouter les liens dans chaque note générée (une page d'entrée suffit et reste lisible) ; remplacer TipTap.

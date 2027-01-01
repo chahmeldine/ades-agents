@@ -51,7 +51,7 @@ const placed = computed(() => {
 const short = (t: string) => (t.length > 18 ? `${t.slice(0, 17)}…` : t);
 </script>
 <template>
-  <div class="kp">
+  <div class="kp" :class="{ large: showGraph }">
     <div class="bar">
       <button type="button" :disabled="!!busy" @click="choosing = !choosing">{{ busy === "publish" ? "Je publie…" : "Publier la documentation" }}</button>
       <template v-if="choosing"><span>Où la publier ?</span><button type="button" @click="publish('acrom')">Adresse d'ADÈS</button><button type="button" @click="publish('vercel')">Vercel</button></template>
@@ -74,11 +74,12 @@ const short = (t: string) => (t.length > 18 ? `${t.slice(0, 17)}…` : t);
     </svg>
     <p v-if="showGraph && graph && !graph.nodes.length" class="hint">Aucun fichier pour l'instant.</p>
     <MemoryPanel :ws="ws" />
-    <p class="hint">Écris [[titre]] pour lier un fichier. Ctrl+clic sur un lien l'ouvre.</p>
+    <p class="hint">Écris [[titre]] pour lier un fichier. Un clic sur un lien l'ouvre.</p>
   </div>
 </template>
 <style scoped>
 .kp { border-top: 1px solid rgba(123,110,246,.16); padding: 8px 14px; background: #100F1A; color: #C7C4DE; font-size: 12.5px; max-height: 42%; overflow: auto; }
+.kp.large { flex: 0 0 72%; max-height: 72%; } .kp.large .col { flex-direction: row; flex-wrap: wrap; align-items: center; }
 .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; } .bar button { border: 0; background: #7B6EF6; color: #0B0A12; border-radius: 7px; padding: 4px 10px; cursor: pointer; font-size: 12.5px; font-weight: 600; } .bar button:disabled { opacity: .5; cursor: default; } .bar a { color: #A79EFA; } .bar span { color: #8C89A8; }
 .row { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
 .col { display: flex; flex-direction: column; gap: 3px; min-width: 120px; } .col b { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #8C89A8; } .col i { color: #6F6C8C; }

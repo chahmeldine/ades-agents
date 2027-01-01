@@ -1252,3 +1252,20 @@ fn les_anciennes_valeurs_d_un_fact_restent_lisibles() {
     let past: Vec<String> = app.fact_past(id, "prix").unwrap().iter().map(|r| crate::db::text(r, "value").to_string()).collect();
     assert_eq!(past, ["12", "10"]);
 }
+
+/// Le Space Knowledge se lit comme un wiki : la note d'accueil relie les autres, et le graphe a des traits.
+#[test]
+fn l_accueil_du_knowledge_relie_toutes_les_notes() {
+    let d = temp("accueil");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    fs::write(d.join("projects.json"), r#"{"pNew":[{"id":"p1","name":"Orbite","spaces":["write","knowledge"]}]}"#).unwrap();
+    let own = app.files().space_dir("p1", "knowledge").unwrap();
+    fs::create_dir_all(&own).unwrap();
+    app.files().save_as(&own, "Idees.md", "# Mes idées".as_bytes(), "Toi", None).unwrap();
+    app.collect("p1").unwrap();
+    let home = fs::read_to_string(own.join("Accueil.md")).unwrap();
+    assert!(home.contains("[[Idees|Mes idées]]") && home.contains("[[Historique|Historique]]"), "{home}");
+    let graph = crate::wiki::scan(&app, "p1", "knowledge").unwrap();
+    assert!(graph["edges"].as_array().unwrap().len() >= 3, "{graph}");
+    assert!(graph["nodes"].as_array().unwrap().iter().all(|n| n["broken"].as_array().unwrap().is_empty()), "{graph}");
+}

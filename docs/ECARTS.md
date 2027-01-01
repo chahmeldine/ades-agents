@@ -14,6 +14,7 @@ Relevé du 1er janvier 2027. La documentation de référence n'est pas modifiée
 | `six-tools.yaml` | Fichier copié mais jamais lu | Les 5 contrôles « available » enregistrent leur capacité (`reviews.criteria.check_ref`) ; les renvois `{{…}}` des fichiers livrés sont toujours contrôlés |
 | UX §9 : anciennes valeurs d'un fact | En base (`fact_history`), jamais affichées | Dans le panneau Facts du fichier, « Anciennes valeurs » avec l'auteur et la date |
 | Noms des agents (THREE-<Space>) | Un Space renommé affichait encore le nom de son type | Le titre suit le nom du Space |
+| Space Knowledge « type Obsidian » (31 déc.) | Notes sans liens entre elles ; une retouche échappait les `[[liens]]` et effaçait les repères de mise à jour ; crochets affichés | Note « Accueil » qui relie tout et ouvre la documentation publiée ; liens intacts à l'enregistrement, affichés par leur titre, ouverts d'un clic |
 | `memory.rs` (commentaire) | Disait la recherche par le sens « non portée » | Corrigé |
 
 ## Encore ouverts, à construire
@@ -30,7 +31,7 @@ Relevé du 1er janvier 2027. La documentation de référence n'est pas modifiée
 
 | Document | Application | Origine |
 |---|---|---|
-| UX §3 : Documentation, Monitoring, Revue de code dans le menu du projet | Absents du menu | Retirés quand tu as dit que la page projet était trop chargée (31 déc.). Tu ne les as pas nommés : à confirmer |
+| UX §3 : Documentation, Monitoring, Revue de code | Écrans retirés. La documentation est le Space Knowledge | Ta décision du 1er janvier (voir DECISIONS) |
 | UX §13 et §16 : Réglages Équipe, Stockage, Abonnement, Localisation | Retirés | Ils n'enregistraient rien de réel |
 | V1 : API NestJS, Agents FastAPI | Moteur Rust | Ta demande du 29 déc. |
 | V1 : Spaces Write et Graphic seulement | Dix types | Tes demandes suivantes |
