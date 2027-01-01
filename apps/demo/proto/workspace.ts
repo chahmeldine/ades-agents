@@ -194,7 +194,7 @@ export function useWorkspace(logic: any, toast: (t: string) => void) {
     const keys: string[] = out.acromSpaces?.map((s: any) => s.key) ?? [];
     ws.names.spaces = (out.acromSpaces ?? []).map((s: any) => {
       const f = specs[`${ws.project}|${s.key}`] ?? {};
-      return { key: s.key, name: s.name, type: s.type, agent: s.agent, specs: [f.obj && `Objectif : ${f.obj}`, f.out && `Ce qui est attendu : ${f.out}`, f.rules && `Règles : ${f.rules}`, f.need && `Nécessaire : ${f.need}`].filter(Boolean).join("\n") };
+      return { key: s.key, name: s.name, type: s.type, agent: s.agent, need: f.need ?? "", specs: [f.obj && `Objectif : ${f.obj}`, f.out && `Ce qui est attendu : ${f.out}`, f.rules && `Règles : ${f.rules}`, f.need && `Nécessaire : ${f.need}`].filter(Boolean).join("\n") };
     });
     if (ws.chatSpace && !keys.includes(ws.chatSpace)) ws.names.spaces.push({ key: ws.chatSpace, name: out.spTitle, type: out.spType, specs: "" });
 

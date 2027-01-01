@@ -109,6 +109,7 @@ impl App {
         }
         let listed = steps.iter().map(|s| format!("- {}", s["task"].as_str().unwrap_or_default().split(". Relis la source").next().unwrap_or_default())).collect::<Vec<_>>().join("\n");
         let mission = self.create_mission(&ctx.project, "two", &two, "Automatisation", &format!("Mettre à jour {} fichier(s) après un changement", steps.len()), None, None)?;
+        self.db.run("update missions set trigger='dependency_propagation' where id=?", [&mission])?;
         let count = steps.len();
         let plan = self.create_plan(&ctx, &mission, &Value::from(steps))?;
         mark(&plan)?;

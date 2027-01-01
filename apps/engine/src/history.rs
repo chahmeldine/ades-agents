@@ -89,7 +89,7 @@ fn total(id: &str, seen: &mut HashSet<String>, usage: &HashMap<String, Vec<Row>>
 
 impl App {
     pub fn missions(&self) -> Result<Vec<Value>> {
-        let rows = self.db.all("select id,project_id,parent_id,level,agent_name,executor,verifier,requester,task,status,created_at,ended_at,cost_usd,hours,rework_count from missions order by created_at desc", [])?;
+        let rows = self.db.all("select id,project_id,parent_id,level,agent_name,executor,verifier,requester,task,status,created_at,ended_at,cost_usd,hours,rework_count,trigger,family from missions order by created_at desc", [])?;
         let mut usage: HashMap<String, Vec<Row>> = HashMap::new();
         for mut u in self.db.all("select mission_id,agent,model,tokens_in,tokens_out,tools,cost_usd,ts,attempt,step,ms from mission_usage order by id", [])? {
             let tools: Value = serde_json::from_str(text(&u, "tools")).unwrap_or_else(|_| json!({}));
@@ -125,7 +125,7 @@ impl App {
             }).collect();
             let ended = text(&m, "ended_at");
             let mut out = serde_json::Map::new();
-            for k in ["id", "project_id", "parent_id", "level", "agent_name", "executor", "verifier", "requester", "status", "created_at", "ended_at", "cost_usd", "hours"] {
+            for k in ["id", "project_id", "parent_id", "level", "agent_name", "executor", "verifier", "requester", "status", "created_at", "ended_at", "cost_usd", "hours", "trigger", "family"] {
                 out.insert(k.into(), m[k].clone());
             }
             out.insert("task".into(), demand(text(&m, "task")).into());

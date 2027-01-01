@@ -4,11 +4,56 @@
 use crate::{db::text, error::Result, files, App};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
-use std::{fs, path::Path};
+use std::{fs, path::Path, sync::LazyLock};
 
 const CHECKS: [(&str, bool); 5] = [("exists", false), ("json", false), ("contains", true), ("absent", true), ("max_bytes", true)];
 const KEPT: [(&str, bool); 2] = [("unchanged", false), ("fact", false)];
 const MAX_CRITERIA: usize = 20;
+
+/// Les référentiels des missions et des contrôles, tels que Cherif les a écrits : la source des limites et des noms.
+static MISSIONS: LazyLock<Value> = LazyLock::new(|| serde_yaml_ng::from_str(include_str!("../referentiel/mission-types.yaml")).expect("mission-types.yaml illisible"));
+static CONTROLS: LazyLock<Value> = LazyLock::new(|| serde_yaml_ng::from_str(include_str!("../referentiel/six-tools.yaml")).expect("six-tools.yaml illisible"));
+
+/// Les reprises permises après un refus (limits.max_corrections).
+pub fn max_corrections() -> i64 {
+    MISSIONS["limits"]["max_corrections"].as_i64().unwrap_or(2)
+}
+
+/// La capacité du catalogue qu'un contrôle exécute. Rien pour ceux que le catalogue ne nomme pas.
+fn check_ref(kind: &str) -> Option<&'static str> {
+    let id = match kind {
+        "exists" => "artifact.exists",
+        "json" => "artifact.schema",
+        "unchanged" => "artifact.integrity",
+        "fact" => "fact.equals",
+        _ => return None,
+    };
+    CONTROLS["capabilities"][id].is_object().then_some(id)
+}
+
+/// D'où vient une mission (triggers). Une mission enfant garde l'origine de sa mission parente.
+pub fn trigger(level: &str, requester: &str) -> &'static str {
+    let name = match (level, requester) {
+        (_, "Automatisation") => "planned_objective",
+        ("six", _) => "project_obligation",
+        ("three", _) => "user_request_three",
+        _ => "user_request_two",
+    };
+    debug_assert!(MISSIONS["triggers"].as_array().is_some_and(|l| l.iter().any(|t| t == name)));
+    name
+}
+
+/// La famille d'une mission de Space une fois finie, d'après ce qu'elle a fait.
+pub fn family(trigger: &str, wrote: bool, created: bool) -> &'static str {
+    let name = match (trigger, wrote, created) {
+        ("dependency_propagation", _, _) => "propagate_dependency",
+        (_, false, _) => "evaluate",
+        (_, true, true) => "create_artifact",
+        _ => "update_artifact",
+    };
+    debug_assert!(MISSIONS["families"][name].is_string());
+    name
+}
 
 fn plain(v: &Value) -> String {
     match v {
@@ -92,7 +137,8 @@ pub fn prescribe(args: &Value) -> std::result::Result<Value, String> {
 }
 
 pub fn result(criterion: &Value, verifier: &str, verdict: &str, evidence: &str) -> Value {
-    json!({ "id": criterion["id"], "kind": criterion["kind"], "requirement": criterion["requirement"], "verifier": verifier, "verdict": verdict, "evidence": evidence.chars().take(400).collect::<String>() })
+    let reference = check_ref(criterion["check"]["type"].as_str().unwrap_or_default());
+    json!({ "id": criterion["id"], "check_ref": reference, "kind": criterion["kind"], "requirement": criterion["requirement"], "verifier": verifier, "verdict": verdict, "evidence": evidence.chars().take(400).collect::<String>() })
 }
 
 /// La réponse de FIVE. Tout ce qui manque, est inconnu ou sans preuve est INCONCLUSIVE.

@@ -1189,3 +1189,46 @@ fn un_changement_cree_les_taches_de_ce_qui_en_depend() {
     app.remove_fact("charte", "couleur").unwrap();
     assert!(app.stale_listing("pb", None).unwrap().iter().any(|r| r["why"].as_str().unwrap().contains("(supprimé)")));
 }
+
+/// Une information obligatoire est fournie par son nom, sans dépendre de la recherche ; sa lecture est notée, son absence est dite.
+#[test]
+fn une_information_obligatoire_est_toujours_fournie_ou_signalee() {
+    let d = temp("besoins");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let space = |key: &str, name: &str, need: &str| crate::agents::Space { key: key.into(), name: name.into(), r#type: "Design".into(), need: need.into(), ..Default::default() };
+    let spaces = [space("design", "Identité", ""), space("coding", "Boutique", "- le logo\nIdentité : couleur principale\nhoraires")];
+    let folder = app.files().space_dir("p1", "design").unwrap();
+    app.files().save(&folder, "logo.svg", b"<svg><title>logo</title></svg>").unwrap();
+    let store = app.store("p1", "design");
+    store.record_write("logo.svg", &folder.join("logo.svg"), "THREE-Identité", None, || Ok(())).unwrap();
+    let art = store.find("logo.svg").unwrap().unwrap();
+    let id = crate::db::text(&art, "id").to_string();
+    app.set_fact(&id, "couleur_principale", "#112233", "THREE-Identité").unwrap();
+    let pack = {
+        let _mission = crate::reactive::Reading::new(Some("m1"));
+        app.required_pack("p1", &spaces, &spaces[1]).unwrap()
+    };
+    assert!(pack.contains("<title>logo</title>") && pack.contains("couleur_principale = #112233"), "{pack}");
+    assert!(pack.contains("« horaires » : INTROUVABLE"), "{pack}");
+    let read = app.db.all("select fact from inputs where mission='m1'", []).unwrap();
+    assert!(read.iter().any(|r| crate::db::text(r, "fact") == "couleur_principale"), "{read:?}");
+    app.require_info("p1", "coding", "police", "THREE-Boutique").unwrap();
+    assert!(app.required_pack("p1", &spaces, &spaces[1]).unwrap().contains("« police »"));
+    assert!(app.required_pack("p1", &spaces, &spaces[0]).unwrap().is_empty());
+}
+
+/// mission-types.yaml : la limite de reprises vient du fichier, une mission enfant garde son origine, une mission close ne repart pas.
+#[test]
+fn les_missions_suivent_leur_referentiel() {
+    let d = temp("referentiel-missions");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    assert_eq!(crate::contract::max_corrections(), 2);
+    let parent = app.create_mission("p", "two", "TWO-P", "Automatisation", "x", None, None).unwrap();
+    let child = app.create_mission("p", "three", "THREE-S", "TWO-P", "x", None, Some(&parent)).unwrap();
+    let row = app.db.one("select trigger from missions where id=?", [&child]).unwrap().unwrap();
+    assert_eq!(crate::db::text(&row, "trigger"), "planned_objective");
+    app.status(&child, "done", true, None).unwrap();
+    assert!(app.status(&child, "doing", false, None).is_err());
+    let criterion = serde_json::json!({ "id": "c1", "check": { "type": "exists", "path": "a" } });
+    assert_eq!(crate::contract::result(&criterion, "SIX", "PASS", "")["check_ref"], "artifact.exists");
+}

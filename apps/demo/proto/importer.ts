@@ -193,7 +193,7 @@ export function useImporter(logic: any) {
         agents: made.map((s) => [ROLES[s.key.split("~")[0]!] || s.name, s.key, s.objective, ""]),
       };
       // L'objectif de chaque Space devient ses consignes, que ses agents lisent et que tu peux corriger.
-      const spSpec = { ...logic.state.spSpec, ...Object.fromEntries(made.map((s) => [`${id}|${s.key}`, { obj: s.objective, out: s.out, rules: s.rules }])) };
+      const spSpec = { ...logic.state.spSpec, ...Object.fromEntries(made.map((s) => [`${id}|${s.key}`, { obj: s.objective, out: s.out, rules: s.rules, need: s.need }])) };
       logic.setState({ pNew: [...(logic.state.pNew || []), entry], spSpec, added: { ...logic.state.added, [id]: extra }, spNames: { ...(logic.state.spNames || {}), ...Object.fromEntries(made.map((s) => [`${id}|${s.key}`, s.name])) }, draft: null, genOpen: false, brEd: "", page: "project", project: id, sub: "brief", brTab: "obj", toast: `${r.name} est créé, avec ${made.length} Spaces : ${made.map((s) => s.name).join(", ")}.` });
     } catch (e: any) { add([one(`La création a échoué : ${e.message}`)]); }
     state.busy = "";

@@ -310,6 +310,8 @@ struct ChatSpace {
     r#type: String,
     specs: String,
     #[serde(default)]
+    need: String,
+    #[serde(default)]
     agent: Option<String>,
 }
 
@@ -352,7 +354,7 @@ async fn post_chat(State(app): State<Shared>, Payload(d): Payload<ChatIn>) -> Re
     }
     let turn = Turn {
         model: llm::picked(d.model.as_deref(), d.model_name.as_deref(), d.effort.as_deref()),
-        spaces: d.spaces.into_iter().map(|s| agents::Space { key: s.key, name: s.name, r#type: s.r#type, specs: s.specs, agent: s.agent, protect: (false, false) }).collect(),
+        spaces: d.spaces.into_iter().map(|s| agents::Space { key: s.key, name: s.name, r#type: s.r#type, specs: s.specs, need: s.need, agent: s.agent, protect: (false, false) }).collect(),
         project: d.project, project_name: d.project_name, space: d.space, text: d.text, files: d.files, folder: d.folder.unwrap_or_default(), by: None, parent: None,
     };
     tokio::task::spawn_blocking(move || agents::start(&app, turn)).await.map_err(|_| refused("Erreur interne"))??;
@@ -1335,7 +1337,7 @@ async fn post_say(State(app): State<Shared>, headers: HeaderMap, Payload(d): Pay
         for s in &d.spaces {
             app.files().ensure_space(&json!({ "project": d.project, "projectName": d.project_name, "space": s.key, "spaceName": s.name, "type": s.r#type, "specs": s.specs }))?;
         }
-        let spaces = d.spaces.into_iter().map(|s| agents::Space { key: s.key, name: s.name, r#type: s.r#type, specs: s.specs, agent: s.agent, protect: (false, false) }).collect();
+        let spaces = d.spaces.into_iter().map(|s| agents::Space { key: s.key, name: s.name, r#type: s.r#type, specs: s.specs, need: s.need, agent: s.agent, protect: (false, false) }).collect();
         Ok(Json(onebot::converse(&app, &d.project, &d.project_name, spaces, &d.text, model)?))
     }).await
 }

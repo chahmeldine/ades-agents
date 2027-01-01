@@ -65,6 +65,12 @@ fn upgrade(conn: &Connection) -> Result<()> {
         let names = s.query_map([], |r| r.get::<_, String>("name"))?.collect::<std::result::Result<_, _>>()?;
         Ok(names)
     };
+    let missions = columns("missions")?;
+    for col in ["trigger", "family"] {
+        if !missions.iter().any(|c| c == col) {
+            conn.execute(&format!("alter table missions add column {col} text"), [])?;
+        }
+    }
     let usage = columns("mission_usage")?;
     for (col, kind) in [("ts", "text"), ("attempt", "integer default 0"), ("step", "text"), ("ms", "integer default 0")] {
         if !usage.iter().any(|c| c == col) {

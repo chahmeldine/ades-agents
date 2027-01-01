@@ -33,6 +33,7 @@ mod plans;
 mod publish;
 mod rag;
 mod reactive;
+mod required;
 mod referential;
 mod styx;
 mod tartaros;

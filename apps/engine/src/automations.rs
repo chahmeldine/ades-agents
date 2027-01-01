@@ -115,7 +115,7 @@ fn spaces(specs: &str) -> Result<Vec<Space>> {
     if list.len() > 60 || specs.len() > 200_000 {
         return Err(refused("Trop de Spaces."));
     }
-    Ok(list.iter().map(|s| Space { key: field(s, "key"), name: field(s, "name"), r#type: field(s, "type"), specs: field(s, "specs"), agent: s["agent"].as_str().map(str::to_string), ..Default::default() }).collect())
+    Ok(list.iter().map(|s| Space { key: field(s, "key"), name: field(s, "name"), r#type: field(s, "type"), specs: field(s, "specs"), need: field(s, "need"), agent: s["agent"].as_str().map(str::to_string), ..Default::default() }).collect())
 }
 
 fn launch(app: &Arc<App>, r: &serde_json::Map<String, Value>, files: Vec<String>) -> Result<()> {

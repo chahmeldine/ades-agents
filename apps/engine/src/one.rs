@@ -113,7 +113,7 @@ fn known(app: &App) -> Result<Vec<Known>> {
             };
             let at = format!("{id}|{k}");
             let specs = state["spSpec"][&at].as_object().map(|o| o.values().map(plain).filter(|v| !v.is_empty()).collect::<Vec<_>>().join("\n")).unwrap_or_default();
-            Space { key: k.into(), name: or(&state["spNames"][&at], default), r#type: kind.into(), specs: cut(&specs, 6000), agent: None, protect: (false, false) }
+            Space { key: k.into(), name: or(&state["spNames"][&at], default), r#type: kind.into(), specs: cut(&specs, 6000), need: cut(&plain(&state["spSpec"][&at]["need"]), 2000), agent: None, protect: (false, false) }
         }).collect();
         let name = or(&state["pEdit"][&id]["name"], &or(&p["name"], &id));
         out.push(Known { name, blurb: plain(&p["blurb"]), spaces, id });
@@ -539,7 +539,7 @@ Conversation (contexte) :
 "design":{{"colors":{{"primary":"#RRGGBB","secondary":"#RRGGBB","background":"#RRGGBB","surface":"#RRGGBB","text":"#RRGGBB","muted":"#RRGGBB"}},"fonts":{{"title":"police Google Fonts","body":"police Google Fonts"}},"radius":12,"voice":"ton en une phrase"}},
 "pages":[{{"name":"Accueil","title":"titre fort","subtitle":"une phrase","cta":"bouton","sections":[{{"title":"...","text":"1 à 2 phrases"}}]}}],
 "api":[{{"method":"GET","path":"/api/...","description":"..."}}]}},
-"spaces":[{{"type":"un type du référentiel","name":"nom court","objective":"ce que ce Space doit obtenir","deliverables":["…"],"rules":["…"]}}]}}
+"spaces":[{{"type":"un type du référentiel","name":"nom court","objective":"ce que ce Space doit obtenir","deliverables":["…"],"rules":["…"],"required_info":["information à obtenir d'un autre Space, ex. logo"]}}]}}
 "stack", "pages" et "api" seulement si le projet a du code (sinon omets-les) ; 3 pages au maximum, 3 sections par page. "design" seulement s'il y a une identité visuelle. Contraste lisible entre text et background. Aucune valeur secrète. Aucun champ en plus."##, referential::catalogue(), wanted.join(", "));
         let system = format!("{ONE} Réponds UNIQUEMENT en JSON valide.");
         let mut errors = Vec::new();
@@ -641,7 +641,7 @@ Conversation (contexte) :
         let spaces: Vec<Value> = plans.iter().map(|x| {
             let s = list(&manifest["spaces"]).into_iter().find(|s| plain(&s["name"]) == x.name).unwrap_or_default();
             let lines = |k: &str| list(&s[k]).iter().map(plain).collect::<Vec<_>>().join(" ; ");
-            json!({ "key": x.space, "name": x.name, "type": x.kind, "objective": plain(&s["objective"]), "out": lines("deliverables"), "rules": lines("rules") })
+            json!({ "key": x.space, "name": x.name, "type": x.kind, "objective": plain(&s["objective"]), "out": lines("deliverables"), "rules": lines("rules"), "need": lines("required_info") })
         }).collect();
         Ok(json!({ "name": name, "blurb": plain(&p["blurb"]), "brief": rows, "stack": p["stack"], "pages": pages.iter().map(|x| x["name"].clone()).collect::<Vec<_>>(), "slug": slug(&name), "spaces": spaces }))
     }

@@ -71,6 +71,8 @@ create table if not exists automation_seen(rule text, path text, primary key(rul
 -- TWO prend le relais : ce qu'il a appris depuis la création (valeur vide : la personne ne sait pas), et son dernier message spontané.
 create table if not exists project_info(project text, key text, value text, ts text, unique(project, key));
 create table if not exists checkins(project text primary key, field text, posted text, paused integer default 0);
+-- Informations obligatoires ajoutées en route par THREE (required_info évolutif).
+create table if not exists space_needs(project text, space text, item text, by_who text, ts text, primary key(project, space, item));
 -- Mise à jour en chaîne : les Spaces de chaque projet, et les changements pour lesquels une tâche est déjà créée.
 create table if not exists project_spaces(project text primary key, name text, spaces text);
 create table if not exists stale_planned(stale integer primary key, artefact text, plan text, ts text);

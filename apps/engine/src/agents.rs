@@ -20,7 +20,6 @@ use sha2::{Digest, Sha256};
 use std::{cell::RefCell, collections::BTreeSet, fs, path::{Path, PathBuf}, sync::{Arc, LazyLock}, time::Instant};
 
 const FOUR: &str = "FOURTH-Producteur";
-const MAX_RETRIES: i64 = 2;
 const HUMAN: &str = crate::artefacts::HUMAN;
 
 /// La personne demande à voir avant que ce soit validé.
@@ -36,6 +35,9 @@ pub struct Space {
     pub r#type: String,
     #[serde(default)]
     pub specs: String,
+    /// « Ce dont il a besoin » : les informations obligatoires venues des autres Spaces.
+    #[serde(default)]
+    pub need: String,
     #[serde(default)]
     pub agent: Option<String>,
     /// (lecture protégée, écriture protégée), posés au lancement.
@@ -192,11 +194,22 @@ impl App {
         let id = uid();
         self.db.run("insert into missions(id,project_id,parent_id,level,agent_name,executor,verifier,requester,task,status,created_at) values(?,?,?,?,?,?,?,?,?,?,?)",
             params![id, project, parent, level, agent, agent, verifier, requester, task, "doing", now()])?;
+        let inherited = match parent {
+            Some(p) => self.db.one("select trigger from missions where id=?", [p])?.map(|r| text(&r, "trigger").to_string()).filter(|t| !t.is_empty()),
+            None => None,
+        };
+        let origin = inherited.unwrap_or_else(|| contract::trigger(level, requester).to_string());
+        self.db.run("update missions set trigger=?, family=? where id=?", params![origin, (level == "two").then_some("aggregate"), id])?;
         self.event(&id, "created", requester, None)?;
         Ok(id)
     }
 
     pub(crate) fn status(&self, mission: &str, status: &str, ended: bool, summary: Option<&str>) -> Result<()> {
+        // mission-types.yaml : une mission terminée ou annulée ne revient pas en cours ; une modification donne une mission liée.
+        let done = self.db.one("select 1 from missions where id=? and status in ('done','cancelled')", [mission])?.is_some();
+        if done && !["done", "cancelled"].contains(&status) {
+            return Err(refused("Une mission terminée ne repart pas : demande une nouvelle mission"));
+        }
         self.db.run("update missions set status=?, ended_at=coalesce(?, ended_at), summary=coalesce(?, summary) where id=?",
             params![status, ended.then(now), summary, mission])?;
         if status == "done" {
@@ -287,6 +300,10 @@ impl App {
         tools.push(Tool::new("ask_human", "Pose UNE question précise à l'utilisateur et termine ton tour : seulement si une information indispensable manque et ne se trouve dans aucun fichier. La mission reprend dès qu'il répond.", &[("question", "texte")], |a| {
             if arg(a, "question").trim().is_empty() { Err("« question » est vide".into()) } else { Ok("ok".into()) }
         }).last());
+        let (need_project, need_space, need_by) = (m.project.clone(), m.space.key.clone(), name.clone());
+        tools.push(Tool::new("require_info", "Déclare une information d'un autre Space dont ce Space aura toujours besoin (ex. logo, couleur). Elle sera fournie à chaque mission. « Nom du Space : information » pour préciser la source.", &[("item", "texte")], move |a| {
+            app.require_info(&need_project, &need_space, &arg(a, "item"), &need_by).map(|()| "Notée.".into()).map_err(said)
+        }));
         tools.push(tools::fetch_tool());
         let (skill_tool, skill_names) = self.skill_tool();
         tools.push(skill_tool);
@@ -299,7 +316,7 @@ impl App {
             });
         let asked = demand(&m.task);
         let system = format!("{system}\nMes skills (lis-les avec read_skill avant de t'en servir) :\n{skill_names}{}{}", self.recalled(&m.project, &m.spaces, &asked, &m.space.key), self.known(m, &asked));
-        let system = format!("{system}{}", self.prescriptions(&m.project));
+        let system = format!("{system}{}{}", self.required_pack(&m.project, &m.spaces, &m.space)?, self.prescriptions(&m.project));
         let t0 = Instant::now();
         let (key, who) = (m.key.clone(), name.clone());
         let r = self.think("three", m.model.as_ref(), &name, &system, &m.task, &mut tools, &m.images, &mut |tool| {
@@ -363,7 +380,7 @@ impl App {
         let system = format!("Tu es {FOUR} du Space « {} » ({}). Réalise la mission en lisant et écrivant les fichiers du Space. Fais seulement ce qui est demandé. Une valeur précise que d'autres Spaces réutiliseront s'enregistre avec set_fact ; ce qui vient d'un autre Space se relie avec link_artefact. Les liens de ce Space (list_artefacts) pointent vers ce que les autres Spaces lui ont remis : lis-les avec read_link avant de produire. Une valeur déjà fixée comme fact ne se recopie pas : écris {{{{chemin#nom}}}} (ou {{{{space:chemin#nom}}}} pour un autre Space) et elle restera à jour. Un fichier d'un autre Space (logo, mentions légales) ne se recopie pas non plus : écris {{{{space:chemin}}}}, par exemple {{{{design:logo.svg}}}} dans une image ou une signature, et il suivra ses changements. Termine par un résumé court. Si une information indispensable manque, remonte-la avec need_info au lieu de l'inventer.{}{}\n{}\nSpecs du Space (consignes de l'utilisateur) :\n{specs}",
             m.space.name, m.space.r#type, reach(&others), focus(m), kind_rules(&m.space.r#type));
         let system = format!("{system}\nMes skills (lis-les avec read_skill avant de t'en servir) :\n{skill_names}{}{}", self.known(m, &order.task), installed_agents(&self.data, &m.space.name));
-        let system = format!("{system}{}", self.prescriptions(&m.project));
+        let system = format!("{system}{}{}", self.required_pack(&m.project, &m.spaces, &m.space)?, self.prescriptions(&m.project));
         let mut prompt = format!("{}\n\nFichiers attendus : {}", order.task, order.expected.join(", "));
         for (title, key) in [("État de départ", "state_a"), ("État visé", "state_b")] {
             if let Some(d) = order.contract[key]["description"].as_str().filter(|d| !d.is_empty()) {
@@ -483,9 +500,9 @@ impl App {
             self.event(&m.mission, "verification_failed", &name, Some(&refused_why))?;
             self.say(&m.key, &name, &format!("{name} refuse : {}", cut(&refused_why, 250)), "event")?;
             m.attempt += 1;
-            if m.attempt > MAX_RETRIES {
+            if m.attempt > contract::max_corrections() {
                 // Ça bloque : on demande à la personne plutôt que d'abandonner.
-                m.ask = format!("Après {MAX_RETRIES} reprises, le travail ne passe pas ma vérification : {refused_why}. Que dois-je changer, ou que veux-tu préciser ?");
+                m.ask = format!("Après {} reprises, le travail ne passe pas ma vérification : {refused_why}. Que dois-je changer, ou que veux-tu préciser ?", contract::max_corrections());
                 m.ask_from = "four".into();
             }
         } else {
@@ -533,6 +550,9 @@ impl App {
             }
         }
         self.status(&m.mission, status, true, Some(&cut(answer, 600)))?;
+        let origin = self.db.one("select trigger from missions where id=?", [&m.mission])?.map(|r| text(&r, "trigger").to_string()).unwrap_or_default();
+        let created = self.db.one("select 1 from artefacts a join artefact_versions v on v.artefact_id=a.id where v.mission_id=? and v.version=1", [&m.mission])?.is_some();
+        self.db.run("update missions set family=? where id=?", params![contract::family(&origin, !m.written.is_empty(), created), m.mission])?;
         self.settle(&m.mission)?;
         self.observe(&m.project, &m.spaces)?;
         self.consolidate(&m.project)?;

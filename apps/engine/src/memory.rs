@@ -2,7 +2,7 @@
 //!
 //! La recherche est bornée par le niveau de celui qui demande, avant toute recherche : TWO voit les Spaces lisibles,
 //! THREE le sien en plus. Index lexical dans SQLite, dérivé : il se reconstruit depuis les fichiers, facts et missions.
-//! La recherche par le sens (Qdrant, Meilisearch) n'est pas portée.
+//! La recherche par le sens s'ajoute quand Qdrant et Meilisearch sont configurés (rag.rs) ; l'application de bureau ne les fournit pas encore.
 //!
 //! Un apprentissage naît « en-cours » et n'est appliqué qu'après une relecture par un autre agent puis la validation
 //! de la personne. Chaque version est gardée.
