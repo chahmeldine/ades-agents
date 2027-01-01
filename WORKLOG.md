@@ -172,3 +172,8 @@ Mise à jour en chaîne (Chérif : « quand un fact est modifié, tout ce qui en
 
 - La création ne dépend plus de ONE : « Remplir la fiche moi-même » et « Importer un projet existant » n'appellent aucun modèle (vérifié : zéro requête). ONE reste une aide, pas un passage obligé.
 - L'import crée un Space par besoin de la fiche et par sorte de fichiers trouvée, au lieu de cinq Spaces fixes. Un projet fait à la main n'est pas prérempli ensuite par ONE.
+
+## 2027-01-01 — La création à la main a sa page
+
+- Décision de Chérif : la création sans ONE ne se fait pas dans la conversation avec ONE. Page Projets : « Créer avec ONE » ou « Créer à la main », chacune avec sa propre fiche.
+- L'import manuel est retiré de l'écran pour l'instant (le moteur le permet toujours). L'apparence de la page sera travaillée plus tard.
