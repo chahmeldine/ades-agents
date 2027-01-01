@@ -252,8 +252,8 @@ fn global(ip: std::net::IpAddr) -> bool {
     }
 }
 
-/// Une page publique en https : son code et son texte. L'adresse est vérifiée à chaque redirection.
-pub(crate) fn fetch(url: &str, limit: usize, redirects: u8) -> std::result::Result<(u16, String), String> {
+/// Une page publique en https, telle quelle : code, adresse finale, contenu. L'adresse est vérifiée à chaque redirection.
+pub(crate) fn download(url: &str, redirects: u8) -> std::result::Result<(u16, reqwest::Url, Vec<u8>), String> {
     let refused = || "URL refusée.".to_string();
     let parsed = reqwest::Url::parse(url).map_err(|_| refused())?;
     let host = parsed.host_str().filter(|_| parsed.scheme() == "https").ok_or_else(refused)?.trim_matches(['[', ']']).to_string();
@@ -266,23 +266,31 @@ pub(crate) fn fetch(url: &str, limit: usize, redirects: u8) -> std::result::Resu
     let response = client.get(parsed.clone()).send().map_err(|e| e.to_string())?;
     let status = response.status().as_u16();
     if let Some(next) = response.headers().get("location").and_then(|v| v.to_str().ok()).filter(|_| redirects > 0 && (300..400).contains(&status)) {
-        return fetch(parsed.join(next).map_err(|_| refused())?.as_str(), limit, redirects - 1);
+        return download(parsed.join(next).map_err(|_| refused())?.as_str(), redirects - 1);
     }
     if response.content_length().is_some_and(|n| n > 8_000_000) {
         return Err("Page trop lourde.".into());
     }
-    let body = response.bytes().map_err(|e| e.to_string())?;
-    let text = match ["pdf", "docx"].into_iter().find(|ext| parsed.path().to_lowercase().ends_with(&format!(".{ext}"))) {
+    Ok((status, parsed, response.bytes().map_err(|e| e.to_string())?.to_vec()))
+}
+
+/// Le texte lisible d'une page ou d'un document.
+pub(crate) fn readable(url: &reqwest::Url, body: &[u8]) -> std::result::Result<String, String> {
+    Ok(match ["pdf", "docx"].into_iter().find(|ext| url.path().to_lowercase().ends_with(&format!(".{ext}"))) {
         Some(ext) => {
             let file = std::env::temp_dir().join(format!("ades-lien-{}.{ext}", crate::db::uid()));
-            std::fs::write(&file, &body).map_err(|e| e.to_string())?;
+            std::fs::write(&file, body).map_err(|e| e.to_string())?;
             let text = crate::office::extract(&file).map_err(|_| "Document illisible.".to_string());
             let _ = std::fs::remove_file(&file);
             text?
         }
-        None => regex::Regex::new(r"(?is)<script[\s\S]*?</script>|<style[\s\S]*?</style>|<[^>]+>").expect("expression fixe").replace_all(&String::from_utf8_lossy(&body), " ").split_whitespace().collect::<Vec<_>>().join(" "),
-    };
-    Ok((status, text.chars().take(limit).collect()))
+        None => regex::Regex::new(r"(?is)<script[\s\S]*?</script>|<style[\s\S]*?</style>|<[^>]+>").expect("expression fixe").replace_all(&String::from_utf8_lossy(body), " ").split_whitespace().collect::<Vec<_>>().join(" "),
+    })
+}
+
+pub(crate) fn fetch(url: &str, limit: usize, redirects: u8) -> std::result::Result<(u16, String), String> {
+    let (status, found, body) = download(url, redirects)?;
+    Ok((status, readable(&found, &body)?.chars().take(limit).collect()))
 }
 
 pub(crate) fn check_url(url: &str) -> std::result::Result<String, String> {

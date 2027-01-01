@@ -579,6 +579,9 @@ async fn post_one(State(app): State<Shared>, Payload(d): Payload<OneIn>) -> Resu
         if links.contains("[Lien illisible") {
             next.push_str(" Dis aussi qu'un lien n'a pas pu être lu.");
         }
+        if links.contains("[Page du site") || links.contains("[Annuaire officiel") {
+            next.push_str(" Dis en une phrase ce que tu as trouvé sur le site ou la société, et invite à le vérifier dans la fiche.");
+        }
         out["reply"] = one::reply(&app, &d.messages, &d.files, &next, model)?.into();
         Ok(out)
     }).await?))

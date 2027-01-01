@@ -221,9 +221,12 @@ impl App {
     }
 
     /// Le référentiel du projet, corrections à la main comprises.
+    fn saved_state(&self) -> Value {
+        fs::read_to_string(self.data.join("projects.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+    }
+
     fn prescriptions(&self, project: &str) -> String {
-        let state: Value = fs::read_to_string(self.data.join("projects.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
-        crate::referential::harness(&state, project)
+        crate::referential::harness(&self.saved_state(), project)
     }
 
     fn meta(&self, project: &str, project_name: &str, s: &Space) -> Value {
@@ -316,7 +319,7 @@ impl App {
             }
             Some((_, args)) => {
                 let asked = ["oui", "true", "vrai", "yes"].contains(&arg(args, "human_validation").to_lowercase().as_str());
-                m.manual = VALIDATE.is_match(&format!("{}\n{}", m.task, m.space.specs)) || asked;
+                m.manual = VALIDATE.is_match(&format!("{}\n{}", m.task, m.space.specs)) || asked || crate::referential::cautious(&self.saved_state(), &m.project);
                 let contract = contract::prescribe(args).map_err(Error::Refused)?;
                 let expected = args["expected"].as_array().into_iter().flatten().map(|p| p.as_str().map_or_else(|| p.to_string(), str::to_string)).collect();
                 let before = self.baseline(&m.project, &m.space.key, &folder, &contract).map_err(Error::Refused)?;

@@ -237,16 +237,26 @@ fn label_of(need: &str) -> &str {
     SHEET["besoins"][need].as_str().unwrap_or(need)
 }
 
+/// La valeur d'une clé n'entre jamais dans la fiche : seul son nom.
+static SECRET: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY)").expect("expression fixe"));
+
 /// Une valeur recevable pour ce champ : ni vide, ni trop courte, ni un « à préciser ».
 fn accept(field: &Value, value: &Value) -> Option<Value> {
     let min = field["min"].as_u64().unwrap_or(0) as usize;
     let max = field["max"].as_u64().unwrap_or(2000) as usize;
     let real = |s: &str| {
         let s = s.trim();
+        if SECRET.is_match(s) {
+            return None;
+        }
         let low = s.to_lowercase();
         (!s.is_empty() && !["?", "...", "à préciser", "a preciser", "à renseigner", "inconnu", "non précisé", "non renseigné", "n/a"].contains(&low.as_str())).then(|| s.chars().take(max).collect::<String>())
     };
     match field["type"].as_str() {
+        Some("choice") => {
+            let said = value.as_str()?.trim().to_lowercase();
+            items(&field["options"]).iter().find(|o| text(o).to_lowercase() == said).cloned()
+        }
         Some("needs") => {
             let mut known: Vec<&str> = items(value).iter().map(text).filter(|n| SHEET["besoins"].get(*n).is_some()).collect();
             known.dedup();
@@ -302,30 +312,53 @@ fn shown(value: &Value) -> String {
     }
 }
 
-/// La fiche telle que l'écran la montre : les champs qui comptent pour ce projet, et ceux qui manquent.
+/// Niveau 1 : obligatoire pour créer (toujours, ou selon une réponse précédente).
+fn essential(field: &Value, sheet: &Value) -> bool {
+    field["required"] == true || field["si"]["champ"].as_str().is_some_and(|c| sheet[c]["value"] == field["si"]["vaut"])
+}
+
+/// Le champ concerne-t-il ce projet ?
+fn relevant(field: &Value, wanted: &[String]) -> bool {
+    if field.get("si").is_some() {
+        return false;
+    }
+    let when = items(&field["when"]);
+    when.is_empty() || when.iter().any(|w| wanted.iter().any(|n| n == text(w)))
+}
+
+/// La fiche telle que l'écran la montre : le minimum pour créer, puis ce qui peut attendre.
 pub fn view(sheet: &Value) -> Value {
     let wanted = needs(sheet);
     let mut fields = Vec::new();
     let mut missing = Vec::new();
+    let (mut total, mut later) = (0, 0);
     for field in fields_of_sheet() {
         let id = text(&field["id"]);
-        let required = field["required"] == true || items(&field["when"]).iter().any(|w| wanted.iter().any(|n| n == text(w)));
+        let level = if essential(field, sheet) { 1 } else { 2 };
         let value = accept(field, &sheet[id]["value"]);
-        if !required && value.is_none() {
+        if level == 2 && !relevant(field, &wanted) && value.is_none() {
             continue;
         }
-        if value.is_none() {
-            missing.push(json!({ "id": id, "label": field["label"], "ask": field["ask"] }));
+        if level == 1 {
+            total += 1;
+            if value.is_none() {
+                missing.push(json!({ "id": id, "label": field["label"], "ask": field["ask"] }));
+            }
+        } else if value.is_none() {
+            later += 1;
         }
-        let mut row = json!({ "id": id, "label": field["label"], "ask": field["ask"], "type": field["type"].as_str().unwrap_or("text"),
+        let mut row = json!({ "id": id, "label": field["label"], "ask": field["ask"], "type": field["type"].as_str().unwrap_or("text"), "level": level, "sert": field["sert"],
             "filled": value.is_some(), "text": value.as_ref().map(shown).unwrap_or_default(), "value": value.unwrap_or(Value::Null), "source": sheet[id]["source"] });
+        if field["type"] == "choice" {
+            row["options"] = items(&field["options"]).iter().map(|o| json!({ "id": o, "label": o })).collect();
+        }
         if field["type"] == "needs" {
             row["options"] = SHEET["besoins"].as_object().into_iter().flatten().filter(|(k, _)| types().values().any(|t| t["status"] != "planned" && items(&t["creation_criteria"]).iter().any(|c| text(c) == *k))).map(|(k, v)| json!({ "id": k, "label": v })).collect();
         }
         fields.push(row);
     }
-    let filled = fields.len() - missing.len();
-    json!({ "sheet": sheet, "fields": fields, "missing": missing, "filled": filled, "total": fields.len(), "ready": missing.is_empty() })
+    let filled = total - missing.len();
+    json!({ "sheet": sheet, "fields": fields, "missing": missing, "filled": filled, "total": total, "later": later, "ready": missing.is_empty() })
 }
 
 /// La définition des champs, telle que ONE la lit pour remplir la fiche.
@@ -334,6 +367,7 @@ pub fn questionnaire() -> String {
         let shape = match f["type"].as_str() {
             Some("needs") => " (liste d'identifiants de besoins)",
             Some("list") => " (liste de textes)",
+            Some("choice") => " (une des valeurs proposées, exactement)",
             _ => "",
         };
         format!("- {} : {}{shape}. {}", text(&f["id"]), text(&f["label"]), text(&f["ask"]))
@@ -342,15 +376,23 @@ pub fn questionnaire() -> String {
     format!("Champs de la fiche :\n{fields}\nBesoins possibles : {needs}")
 }
 
-/// La fiche validée, en lignes `[clé, libellé, texte, onglet]` : le référentiel du projet.
-pub fn brief_rows(sheet: &Value) -> Vec<Value> {
+/// Ce qu'on écrit à la place d'une information pas encore donnée.
+pub const PENDING: &str = "À compléter";
+
+/// La fiche en lignes `[clé, libellé, texte, onglet, à quoi ça sert]`. Avec `pending`, les informations qui pourront être données plus tard aussi.
+pub fn brief_rows(sheet: &Value, pending: bool) -> Vec<Value> {
+    let wanted = needs(sheet);
     fields_of_sheet().iter().filter_map(|f| {
-        let value = accept(f, &sheet[text(&f["id"])]["value"])?;
-        let shown = match value.as_array() {
-            Some(list) if f["type"] == "list" => list.iter().map(|v| format!("- {}", text(v))).collect::<Vec<_>>().join("\n"),
-            _ => shown(&value),
+        let value = accept(f, &sheet[text(&f["id"])]["value"]);
+        let said = match value {
+            Some(value) => match value.as_array() {
+                Some(list) if f["type"] == "list" => list.iter().map(|v| format!("- {}", text(v))).collect::<Vec<_>>().join("\n"),
+                _ => shown(&value),
+            },
+            None if pending && f["required"] != true && relevant(f, &wanted) => PENDING.to_string(),
+            None => return None,
         };
-        Some(json!([f["brief"].as_str().unwrap_or_else(|| text(&f["id"])), f["label"], shown, f["tab"]]))
+        Some(json!([f["brief"].as_str().unwrap_or_else(|| text(&f["id"])), f["label"], said, f["tab"], f["sert"]]))
     }).collect()
 }
 
@@ -371,16 +413,67 @@ pub fn covers(manifest: &Value, wanted: &[String]) -> Vec<String> {
     errors
 }
 
+/// « Prudent » : la personne valide chaque travail avant qu'il soit stable. Appliqué par le moteur, pas laissé à l'agent.
+pub fn cautious(state: &Value, project: &str) -> bool {
+    let rows = items(&state["pNew"]).iter().find(|p| p["id"] == project).map(|p| items(&p["brief"])).unwrap_or_default();
+    rows.iter().any(|r| r[0] == "autonomie" && state["brTxt"][format!("{project}:autonomie")].as_str().unwrap_or_else(|| text(&r[2])).trim().eq_ignore_ascii_case("prudent"))
+}
+
 /// Le référentiel d'un projet (fiche validée, corrections à la main comprises), tel que ses agents le lisent.
 pub fn harness(state: &Value, project: &str) -> String {
     let Some(rows) = items(&state["pNew"]).iter().find(|p| p["id"] == project).map(|p| items(&p["brief"])) else { return String::new() };
-    let lines = rows.iter().filter_map(|r| {
-        let key = r[0].as_str()?;
+    let (mut known, mut unknown) = (Vec::new(), Vec::new());
+    for r in rows {
+        let Some(key) = r[0].as_str() else { continue };
         let now = state["brTxt"][format!("{project}:{key}")].as_str().unwrap_or_else(|| text(&r[2]));
-        Some(format!("- {} : {}", text(&r[1]), now.replace('\n', " ; ")))
-    }).collect::<Vec<_>>();
-    if lines.is_empty() {
-        return String::new();
+        if now == PENDING {
+            unknown.push(format!("- {} (pour {})", text(&r[1]), text(&r[4])));
+        } else {
+            known.push(format!("- {} : {}", text(&r[1]), now.replace('\n', " ; ")));
+        }
     }
-    format!("\n\nRéférentiel du projet, validé par la personne : respecte-le.\n{}", lines.join("\n"))
+    let mut out = String::new();
+    if !known.is_empty() {
+        out.push_str(&format!("\n\nRéférentiel du projet, validé par la personne : respecte-le.\n{}", known.join("\n")));
+    }
+    if !unknown.is_empty() {
+        out.push_str(&format!("\n\nPas encore renseigné. N'invente rien ; demande-le à la personne seulement quand la mission en a besoin :\n{}", unknown.join("\n")));
+    }
+    out
+}
+
+// ---- la recherche : le site et la société de la personne
+
+/// Les pages du même site qui disent qui il est, depuis sa page d'accueil.
+pub fn about_pages(html: &str, base: &reqwest::Url) -> Vec<String> {
+    let link = Regex::new(r#"(?i)href\s*=\s*["']([^"'#]+)"#).expect("expression fixe");
+    let wanted = Regex::new(r"(?i)(about|propos|qui-sommes|entreprise|societe|contact|mention|legal|service|offre|produit|tarif|pricing)").expect("expression fixe");
+    let mut out: Vec<String> = Vec::new();
+    for found in link.captures_iter(html) {
+        let Ok(url) = base.join(&found[1]) else { continue };
+        let asset = [".css", ".js", ".png", ".jpg", ".svg", ".ico", ".woff2"].iter().any(|e| url.path().to_lowercase().ends_with(e));
+        if url.scheme() == "https" && url.host_str() == base.host_str() && url.path() != base.path() && !asset && wanted.is_match(url.path()) && !out.contains(&url.to_string()) {
+            out.push(url.to_string());
+        }
+        if out.len() == 4 {
+            break;
+        }
+    }
+    out
+}
+
+/// L'adresse officielle qui répond sur une société française (annuaire des entreprises de l'État, sans clé).
+pub fn company_url(name: &str) -> Option<reqwest::Url> {
+    let name = name.trim();
+    if name.chars().count() < 3 || ["aucun", "aucune", "non", "pas encore"].contains(&name.to_lowercase().as_str()) {
+        return None;
+    }
+    reqwest::Url::parse_with_params("https://recherche-entreprises.api.gouv.fr/search", &[("q", name), ("per_page", "3")]).ok()
+}
+
+/// L'adresse d'un site tel que la personne l'écrit (« monsite.fr »).
+pub fn site_url(said: &str) -> Option<String> {
+    let word = said.split_whitespace().find(|w| w.contains('.'))?.trim_end_matches(['.', ',', ';', ')']);
+    let rest = word.trim_start_matches("http://").trim_start_matches("https://");
+    (rest.len() > 3 && !rest.starts_with('.') && !rest.contains('@')).then(|| format!("https://{rest}"))
 }

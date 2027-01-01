@@ -1,7 +1,9 @@
-# Ce que ONE doit savoir avant de créer un projet. Tant qu'un champ obligatoire manque, rien n'est créé.
-# required: toujours obligatoire · when: obligatoire (et affiché) seulement si l'un de ces besoins est demandé.
-# tab: onglet des Réglages > Brief où le champ apparaît (soc, obj, leg). brief: clé historique du Brief.
-version: "0.1.0"
+# La fiche d'un projet, en deux niveaux.
+# Niveau 1 (required, ou « si ») : le minimum pour créer. Tant qu'il manque, rien n'est créé.
+# Niveau 2 (tous les autres) : jamais bloquant. ONE et les agents les demandent quand ils servent (« sert »).
+# when: le champ ne concerne le projet que si l'un de ces besoins est demandé.
+# tab: onglet des Réglages > Brief (soc, obj, leg, cfg). brief: clé historique du Brief.
+version: "0.3.0"
 
 besoins:   # libellé de chaque critère de création de space-types.yaml
   website: Site web
@@ -67,22 +69,44 @@ besoins:   # libellé de chaque critère de création de space-types.yaml
   customer_communication: Relation client
 
 fields:
-  - { id: nom, label: Nom du projet, tab: soc, brief: nom, required: true, max: 60, ask: Comment s'appelle le projet ? }
-  - { id: resume, label: En une phrase, tab: soc, required: true, max: 90, ask: Comment le résumer en une phrase ? }
-  - { id: societe, label: Forme juridique et immatriculation, tab: soc, brief: forme, when: [legal_documents, contracts], ask: Quelle structure porte le projet (société, association, particulier) ? }
-  - { id: objectif, label: Objectif, tab: obj, brief: obj, required: true, min: 20, ask: Quel est l'objectif du projet ? }
-  - { id: probleme, label: Besoin auquel le projet répond, tab: obj, required: true, ask: À quel besoin ou problème répond-il ? }
-  - { id: public, label: Public visé, tab: obj, brief: cible, required: true, ask: Pour qui est-il fait ? }
-  - { id: livrables, label: Ce qu'il faut produire, tab: obj, type: needs, required: true, ask: Que faut-il produire (site, application, logo, documents, vidéo, e-mails...) ? }
-  - { id: fonctions, label: Fonctions et contenus attendus, tab: obj, type: list, required: true, min: 2, ask: Qu'est-ce que le projet doit faire ou contenir ? (au moins deux choses) }
-  - { id: reussite, label: Critères de réussite, tab: obj, required: true, ask: À quoi verra-t-on que c'est réussi ? }
-  - { id: limites, label: Limites et hors périmètre, tab: obj, brief: limites, required: true, ask: Qu'est-ce qui est hors sujet ou impossible ? (« aucune » si rien) }
-  - { id: budget, label: Budget, tab: obj, required: true, ask: Quel budget ? (« gratuit » ou « pas de contrainte » sont des réponses) }
-  - { id: delai, label: Délai, tab: obj, required: true, ask: Pour quand ? (« pas de date » est une réponse) }
-  - { id: langues, label: Langues, tab: obj, required: true, ask: Dans quelles langues ? }
-  - { id: regles, label: Règles pour les agents, tab: obj, brief: regles, required: true, ask: Qu'est-ce que les agents ne doivent jamais faire sans toi ? }
-  - { id: ton, label: Ton et identité, tab: obj, brief: ton, when: [website, web_application, mobile_application, branding, logo, graphic_charter, user_interface, email, newsletter, social_media, marketing_campaign, advertising_video], ask: Quel ton et quel style visuel ? }
-  - { id: technique, label: Contraintes techniques et hébergement, tab: obj, when: [website, web_application, mobile_application, desktop_application, api, infrastructure, devops, software_maintenance], ask: Des technologies ou un hébergeur imposés ? (« au choix de ONE » est une réponse) }
-  - { id: existant, label: Existant (dépôt, site, documents), tab: obj, when: [software_maintenance], ask: Où est l'existant (dépôt, adresse, documents) ? }
-  - { id: pays, label: Pays et juridiction, tab: leg, brief: jur, when: [legal_documents, contracts, finance, human_resources, website, web_application, mobile_application], ask: Quel pays (quel droit) s'applique ? }
-  - { id: donnees, label: Données personnelles, tab: leg, brief: rgpd, when: [website, web_application, mobile_application, api, email, mailing, newsletter, customer_communication], ask: Quelles données personnelles seront traitées ? (« aucune » si aucune) }
+  # ---- niveau 1 : le minimum
+  - { id: nom, label: Nom du projet, tab: soc, brief: nom, required: true, max: 60, ask: "Comment s'appelle le projet ?" }
+  - { id: resume, label: Ce que c'est, tab: soc, required: true, max: 200, ask: "En une phrase, qu'est-ce que c'est ?" }
+  - { id: objectif, label: Objectif, tab: obj, brief: obj, required: true, min: 12, ask: "Quel est ton objectif ?" }
+  - { id: livrables, label: Ce que tu veux faire, tab: obj, type: needs, required: true, ask: "Que veux-tu faire (site, application, logo, documents, vidéo, e-mails...) ?" }
+  - { id: situation, label: Situation, tab: soc, type: choice, options: [Nouveau projet, Activité existante], required: true, ask: "Est-ce un nouveau projet ou une activité qui existe déjà ?" }
+  - { id: site, label: Site web actuel, tab: soc, si: { champ: situation, vaut: Activité existante }, ask: "Quelle est l'adresse de ton site ? ONE ira le lire (« aucun » si tu n'en as pas)." }
+  - { id: societe_nom, label: Société (nom ou SIREN), tab: soc, si: { champ: situation, vaut: Activité existante }, ask: "Quel est le nom ou le SIREN de la société ? ONE la cherchera (« aucune » s'il n'y en a pas). Un document qui la présente peut aussi être joint." }
+
+  # ---- niveau 2 : au fil du projet
+  - { id: probleme, label: Besoin auquel le projet répond, tab: obj, sert: "cadrer les textes et les priorités", ask: "À quel besoin ou problème répond-il ?" }
+  - { id: public, label: Public visé, tab: obj, brief: cible, sert: "écrire et dessiner pour les bonnes personnes", ask: "Pour qui est-il fait ?" }
+  - { id: fonctions, label: Fonctions et contenus attendus, tab: obj, type: list, sert: "construire le produit", ask: "Qu'est-ce que le projet doit faire ou contenir ?" }
+  - { id: reussite, label: Critères de réussite, tab: obj, sert: "vérifier le travail des agents", ask: "À quoi verra-t-on que c'est réussi ?" }
+  - { id: limites, label: Limites et hors périmètre, tab: obj, brief: limites, sert: "ne pas partir dans la mauvaise direction", ask: "Qu'est-ce qui est hors sujet ou impossible ?" }
+  - { id: budget, label: Budget, tab: obj, sert: "choisir les services et les modèles", ask: "Quel budget ?" }
+  - { id: delai, label: Délai, tab: obj, sert: "ordonner les missions", ask: "Pour quand ?" }
+  - { id: langues, label: Langues, tab: obj, sert: "produire les textes", ask: "Dans quelles langues ?" }
+  - { id: ton, label: Ton et identité, tab: obj, brief: ton, when: [website, web_application, mobile_application, branding, logo, graphic_charter, user_interface, email, newsletter, social_media, marketing_campaign, advertising_video], sert: "les textes et les visuels", ask: "Quel ton et quel style visuel ?" }
+  - { id: regles, label: Règles pour les agents, tab: obj, brief: regles, sert: "interdire ce qui ne doit jamais arriver", ask: "Qu'est-ce que les agents ne doivent jamais faire sans toi ?" }
+  - { id: consignes, label: Consignes générales aux agents, tab: obj, sert: "régler la façon de travailler", ask: "Comment les agents doivent-ils travailler ?" }
+  - { id: accord, label: Ce qui demande ton accord, tab: obj, sert: "les mises en ligne, envois et dépenses", ask: "Qu'est-ce qui doit attendre ton accord ?" }
+  - { id: autonomie, label: Niveau d'autonomie, tab: obj, type: choice, options: [Prudent, Équilibré, Autonome], sert: "décider ce que tu valides", ask: "Prudent (tu valides chaque travail), Équilibré ou Autonome ?" }
+  - { id: vocabulaire, label: Vocabulaire du projet, tab: obj, sert: "les textes", ask: "Des mots à employer ou à bannir ?" }
+  - { id: modele_eco, label: Modèle économique, tab: soc, sert: "les offres et les prix", ask: "Comment le projet gagne-t-il de l'argent ?" }
+  - { id: references, label: Concurrents et références, tab: soc, sert: "se situer", ask: "Des concurrents ou des exemples à suivre ?" }
+  - { id: equipe, label: Équipe et rôles, tab: soc, brief: equipe, sert: "savoir qui valide quoi", ask: "Qui travaille sur le projet, avec quel rôle ?" }
+  - { id: societe, label: Forme juridique et immatriculation, tab: soc, brief: forme, sert: "les documents juridiques", ask: "Quelle structure porte le projet ?" }
+  - { id: siege, label: Siège et contact, tab: soc, brief: siege, sert: "les mentions légales", ask: "Où est le siège et comment vous joindre ?" }
+  - { id: resp, label: Représentant légal, tab: soc, brief: resp, sert: "les mentions légales et contrats", ask: "Qui représente la société ?" }
+  - { id: marque, label: Marque et existant graphique, tab: leg, brief: marque, sert: "respecter la marque", ask: "Une marque, un logo ou une charte existent-ils ?" }
+  - { id: pays, label: Pays et juridiction, tab: leg, brief: jur, when: [legal_documents, contracts, finance, human_resources, website, web_application, mobile_application], sert: "appliquer le bon droit", ask: "Quel pays s'applique ?" }
+  - { id: donnees, label: Données personnelles, tab: leg, brief: rgpd, when: [website, web_application, mobile_application, api, email, mailing, newsletter, customer_communication], sert: "la politique de confidentialité", ask: "Quelles données personnelles seront traitées ?" }
+  - { id: technique, label: Contraintes techniques, tab: cfg, when: [website, web_application, mobile_application, desktop_application, api, infrastructure, devops, software_maintenance], sert: "choisir les technologies", ask: "Des technologies imposées ?" }
+  - { id: existant, label: "Existant (dépôt, documents)", tab: cfg, when: [software_maintenance], sert: "reprendre le code", ask: "Où est l'existant ?" }
+  - { id: comptes, label: Comptes et clés nécessaires (noms seulement), tab: cfg, sert: "brancher les services", ask: "De quels comptes ou clés le projet a-t-il besoin ? Les noms seulement." }
+  - { id: modeles, label: Modèles autorisés, tab: cfg, sert: "choisir les modèles des agents", ask: "Quels modèles d'IA les agents peuvent-ils utiliser ?" }
+  - { id: depot, label: Dépôt Git, tab: cfg, when: [website, web_application, mobile_application, desktop_application, api, infrastructure, devops, software_maintenance], sert: "versionner le code", ask: "Quel dépôt Git ?" }
+  - { id: domaine, label: Nom de domaine, tab: cfg, when: [website, web_application, api, email, mailing, newsletter], sert: "la mise en ligne et les e-mails", ask: "Quel nom de domaine ?" }
+  - { id: hebergeur, label: Hébergeur, tab: cfg, when: [website, web_application, mobile_application, api, infrastructure, devops], sert: "la mise en ligne", ask: "Où héberger ?" }
+  - { id: base, label: Base de données, tab: cfg, when: [web_application, mobile_application, desktop_application, api], sert: "enregistrer les données", ask: "Quelle base de données ?" }

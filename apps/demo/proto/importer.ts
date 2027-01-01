@@ -42,7 +42,7 @@ export function useImporter(logic: any) {
         const s = logic.state, brTxt = { ...s.brTxt }, brAuto = { ...s.brAuto }, spSpec = { ...s.spSpec };
         let n = 0;
         // La fiche validée par la personne ne se réécrit pas toute seule.
-        const fixed = new Set(((s.pNew || []).find((p: any) => p.id === id)?.brief || []).map((row: any) => row[0]));
+        const fixed = new Set(((s.pNew || []).find((p: any) => p.id === id)?.brief || []).filter((row: any) => row[2] !== "À compléter").map((row: any) => row[0]));
         for (const [k, v] of Object.entries<any>(r.brief)) {
           if (fixed.has(k)) continue;
           const key = `${id}:${k}`;
@@ -227,7 +227,9 @@ export function useImporter(logic: any) {
       const path = PATH.exec(text)?.[0].trim().replace(/[\\.\s]+$/, "");
       if (!path && !draft?.folder) { el!.value = ""; return void talk(text); }
       el!.value = "";
-      if (path) return void scan(path, text);
+      // Une adresse donnée en réponse à une question (le dépôt, par exemple) n'est pas une demande d'import.
+      if (path && (!draft?.fiche?.filled || /import/i.test(text))) return void scan(path, text);
+      if (path) return void talk(text);
       void talk(text);
     };
     // Historique : un clic ouvre ce que la tâche a produit (artefact ou fact), dans son Space.

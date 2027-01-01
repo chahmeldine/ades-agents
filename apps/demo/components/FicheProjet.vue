@@ -6,6 +6,12 @@ const props = defineProps<{ logic: any; importer: any }>();
 const fiche = computed(() => props.logic.state.draft?.fiche);
 // Rien à montrer tant que la conversation ne parle pas d'un projet.
 const shown = computed(() => fiche.value && (fiche.value.filled > 0 || props.logic.state.draft?.folder));
+// Le minimum pour créer d'abord ; le reste est replié.
+const groups = computed(() => {
+  const at = (level: number) => (fiche.value?.fields || []).filter((f: any) => f.level === level);
+  const later = at(2), filled = later.filter((f: any) => f.filled).length;
+  return [{ title: "minimum", later: false, rows: at(1) }, { title: `Pour plus tard, sans obligation : ${filled} sur ${later.length} déjà connus`, later: true, rows: later }].filter((g) => g.rows.length);
+});
 const busy = computed(() => props.importer.state.busy !== "");
 const editing = ref(""), text = ref(""), picked = ref<string[]>([]);
 
@@ -19,38 +25,45 @@ async function save(f: any) {
   editing.value = "";
   await props.importer.edit(f.id, value);
 }
-const SOURCE: Record<string, string> = { toi: "de la conversation", document: "d'un document", lien: "d'un lien", ONE: "proposé par ONE", main: "écrit par toi" };
+const SOURCE: Record<string, string> = { toi: "de la conversation", document: "d'un document", lien: "d'un lien", ONE: "proposé par ONE", main: "écrit par toi", recherche: "trouvé par ONE" };
 </script>
 <template>
   <section v-if="shown" class="fiche" aria-label="Fiche du projet">
     <header>
       <h2>Fiche du projet</h2>
-      <span>{{ fiche.filled }} sur {{ fiche.total }} remplis</span>
+      <span>Minimum pour créer : {{ fiche.filled }} sur {{ fiche.total }}</span>
     </header>
     <progress :value="fiche.filled" :max="fiche.total" />
-    <ul>
-      <li v-for="f in fiche.fields" :key="f.id" :class="{ vide: !f.filled }">
-        <div class="tete">
-          <strong>{{ f.label }}</strong>
-          <small v-if="f.filled">{{ SOURCE[f.source] || "" }}</small>
-          <small v-else class="manque">à remplir</small>
-          <button v-if="editing !== f.id" type="button" :aria-label="`${f.filled ? 'Modifier' : 'Remplir'} : ${f.label}`" @click="open(f)">{{ f.filled ? "Modifier" : "Remplir" }}</button>
-        </div>
-        <template v-if="editing === f.id">
-          <div v-if="f.type === 'needs'" class="choix">
-            <label v-for="o in f.options" :key="o.id"><input v-model="picked" type="checkbox" :value="o.id"> {{ o.label }}</label>
+    <component :is="g.later ? 'details' : 'div'" v-for="g in groups" :key="g.title">
+      <summary v-if="g.later">{{ g.title }}</summary>
+      <ul>
+        <li v-for="f in g.rows" :key="f.id" :class="{ vide: !f.filled }">
+          <div class="tete">
+            <strong>{{ f.label }}</strong>
+            <small v-if="f.filled">{{ SOURCE[f.source] || "" }}</small>
+            <small v-else-if="f.level === 1" class="manque">à remplir</small>
+            <small v-else>sert à {{ f.sert }}</small>
+            <button v-if="editing !== f.id" type="button" :aria-label="`${f.filled ? 'Modifier' : 'Remplir'} : ${f.label}`" @click="open(f)">{{ f.filled ? "Modifier" : "Remplir" }}</button>
           </div>
-          <textarea v-else v-model="text" rows="3" :aria-label="f.label" :placeholder="f.type === 'list' ? 'Une ligne par élément' : f.ask" />
-          <div class="actions">
-            <button type="button" class="plein" @click="save(f)">Enregistrer</button>
-            <button type="button" @click="editing = ''">Annuler</button>
-          </div>
-        </template>
-        <p v-else>{{ f.filled ? f.text : f.ask }}</p>
-      </li>
-    </ul>
-    <p v-if="!fiche.ready" class="note">ONE ne peut pas créer le projet : il manque {{ fiche.missing.length }} information{{ fiche.missing.length > 1 ? "s" : "" }}. Réponds dans la conversation, colle un lien, joins un document, ou remplis ici.</p>
-    <p v-else class="note">La fiche est complète. Relis-la : elle deviendra le référentiel que tous les agents du projet respectent.</p>
+          <template v-if="editing === f.id">
+            <div v-if="f.type === 'needs'" class="choix">
+              <label v-for="o in f.options" :key="o.id"><input v-model="picked" type="checkbox" :value="o.id"> {{ o.label }}</label>
+            </div>
+            <select v-else-if="f.type === 'choice'" v-model="text" :aria-label="f.label">
+              <option v-for="o in f.options" :key="o.id" :value="o.id">{{ o.label }}</option>
+            </select>
+            <textarea v-else v-model="text" rows="3" :aria-label="f.label" :placeholder="f.type === 'list' ? 'Une ligne par élément' : f.ask" />
+            <div class="actions">
+              <button type="button" class="plein" @click="save(f)">Enregistrer</button>
+              <button type="button" @click="editing = ''">Annuler</button>
+            </div>
+          </template>
+          <p v-else-if="f.filled || f.level === 1">{{ f.filled ? f.text : f.ask }}</p>
+        </li>
+      </ul>
+    </component>
+    <p v-if="!fiche.ready" class="note">Il manque {{ fiche.missing.length }} information{{ fiche.missing.length > 1 ? "s" : "" }} pour créer le projet. Réponds dans la conversation, colle un lien, joins un document, ou remplis ici.</p>
+    <p v-else class="note">Le minimum est là. Le reste se complète au fil du projet : les agents le demanderont quand ils en auront besoin.</p>
     <button type="button" class="creer" :disabled="!fiche.ready || busy" @click="importer.confirm()">Je valide cette fiche : créer le projet</button>
   </section>
 </template>
@@ -74,6 +87,8 @@ p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; white-space: pre-wrap; o
 li.vide p, .note { color: #a9a6c6; }
 button { font: inherit; font-size: 13px; padding: 4px 10px; border: 0; border-radius: 8px; background: transparent; color: #a79efa; cursor: pointer; }
 textarea { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 10px; border: 0; border-radius: 10px; background: #0b0a12; color: #e8e6f5; font: inherit; font-size: 14px; resize: vertical; }
+select { margin-top: 8px; padding: 8px 10px; border: 0; border-radius: 10px; background: #0b0a12; color: #e8e6f5; font: inherit; font-size: 14px; }
+summary { cursor: pointer; font-size: 13.5px; color: #a79efa; margin-bottom: 8px; }
 .choix { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 13.5px; }
 .actions { display: flex; gap: 8px; margin-top: 8px; }
 .plein { background: #7b6ef6; color: #0b0a12; font-weight: 700; }

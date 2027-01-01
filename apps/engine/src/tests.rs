@@ -715,10 +715,11 @@ async fn l_accueil_met_au_travail_un_modele_local() {
     assert_eq!(one["ready"], false);
     assert_eq!(one["reply"], "Très bien.");
     assert_eq!(one["filled"], 1, "ni « à préciser » ni champ inconnu : {one}");
+    assert_eq!(one["total"], 5, "le minimum pour créer : {one}");
     let create = |sheet: &serde_json::Value, validated: bool| serde_json::json!({ "id": "pbougies", "sheet": sheet, "validated": validated, "conversation": ["Personne : un site de bougies"] });
     let (status, refused) = post("/api/ui/create", create(&one["sheet"], true)).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert!(refused["message"].as_str().unwrap().contains("Public visé"), "{refused}");
+    assert!(refused["message"].as_str().unwrap().contains("Ce que tu veux faire") && !refused["message"].as_str().unwrap().contains("Budget"), "{refused}");
     assert!(!d.join("workspace/Bougies").exists());
 
     let (_, one) = post("/api/ui/one", serde_json::json!({ "messages": [{ "me": true, "text": "Voici tout le reste" }], "sheet": one["sheet"] })).await;
@@ -733,6 +734,9 @@ async fn l_accueil_met_au_travail_un_modele_local() {
     assert!(d.join("workspace/Bougies/Boutique en ligne/index.html").exists());
     let kept = fs::read_to_string(d.join("workspace/Bougies/Knowledge/FICHE_PROJET.md")).unwrap();
     assert!(kept.contains("Les passionnés de décoration") && kept.contains("Site web"), "{kept}");
+
+    let prudent = serde_json::json!({ "pNew": [{ "id": "pbougies", "brief": made["brief"] }] });
+    assert!(crate::referential::cautious(&prudent, "pbougies"), "« Prudent » impose la validation");
 
     // Importer un dossier passe par la même barrière.
     let folder = d.join("ancien");
@@ -752,6 +756,8 @@ async fn l_accueil_met_au_travail_un_modele_local() {
     let state = serde_json::json!({ "pNew": [{ "id": "pbougies", "brief": made["brief"] }], "brTxt": { "pbougies:cible": "Les fleuristes" } });
     let harness = crate::referential::harness(&state, "pbougies");
     assert!(harness.contains("Public visé : Les fleuristes") && harness.contains("Aucun envoi sans moi"), "{harness}");
+    let pending = serde_json::json!({ "pNew": [{ "id": "p2", "brief": [["budget", "Budget", "À compléter", "obj", "choisir les services"]] }] });
+    assert!(crate::referential::harness(&pending, "p2").contains("Pas encore renseigné") && !crate::referential::cautious(&pending, "p2"));
 }
 
 /// La commande tourne sur une copie ; ses changements reviennent, les secrets ne partent pas, rien ne sort du Space.
@@ -1042,25 +1048,61 @@ fn le_referentiel_refuse_tout_ce_qu_il_ne_connait_pas() {
     let errors = crate::referential::covers(&made, &["logo".into()]).join(" | ");
     assert!(errors.contains("n'a aucun Space") && errors.contains("aucun besoin"), "{errors}");
 
+    // Une valeur de clé n'entre pas dans la fiche ; une autonomie inventée non plus.
+    let key = format!("ghp_{}", "a1".repeat(18));
+    let refused = crate::referential::merge(&serde_json::Value::Null, &serde_json::json!({ "comptes": { "value": key }, "autonomie": { "value": "totale" } }));
+    assert_eq!(refused, serde_json::json!({}));
+
     // Un champ écrit à la main l'emporte sur le modèle ; vidé, il redevient manquant.
     let sheet = crate::referential::edit(&serde_json::Value::Null, "public", &"Les étudiants".into());
     let merged = crate::referential::merge(&sheet, &serde_json::json!({ "public": { "value": "Tout le monde", "source": "toi" } }));
     assert_eq!(merged["public"]["value"], "Les étudiants");
     assert_eq!(crate::referential::edit(&merged, "public", &"".into()), serde_json::json!({}));
-    // Un besoin demandé rend ses champs obligatoires.
+    // Le minimum seul bloque ; le reste se propose selon les besoins, et attend.
     let view = crate::referential::view(&crate::referential::edit(&sheet, "livrables", &serde_json::json!(["website", "n'existe pas"])));
     let missing = view["missing"].to_string();
-    assert!(missing.contains("technique") && missing.contains("donnees") && !missing.contains("societe"), "{missing}");
+    assert!(missing.contains("objectif") && !missing.contains("budget") && !missing.contains("technique") && !missing.contains("site"), "{missing}");
+    let fields = view["fields"].to_string();
+    let has = |id: &str| view["fields"].as_array().unwrap().iter().any(|f| f["id"] == id);
+    assert!(has("technique") && has("donnees") && !has("existant"), "{fields}");
+    let running = crate::referential::edit(&sheet, "situation", &"Activité existante".into());
+    let missing = crate::referential::view(&running)["missing"].to_string();
+    assert!(missing.contains("societe_nom") && missing.contains("\"site\""), "{missing}");
+
+    // La recherche : adresses du site et de l'annuaire officiel, rien d'autre.
+    let base = reqwest::Url::parse("https://exemple.fr/").unwrap();
+    let pages = crate::referential::about_pages(r#"<a href="/a-propos">x</a><a href="https://ailleurs.com/contact">y</a><a href="/blog">z</a><link href="/contact.css"><a href="mentions-legales">m</a>"#, &base);
+    assert_eq!(pages, ["https://exemple.fr/a-propos", "https://exemple.fr/mentions-legales"]);
+    assert_eq!(crate::referential::site_url("mon site : exemple.fr.").unwrap(), "https://exemple.fr");
+    assert!(crate::referential::site_url("aucun").is_none() && crate::referential::company_url("aucune").is_none());
+    assert!(crate::referential::company_url("Bougies & Co").unwrap().as_str().contains("q=Bougies+%26+Co&per_page=3"));
 }
 
 /// Une fiche complète pour un site, telle que ONE la remplirait.
 fn full_sheet() -> serde_json::Value {
     let v = |value: serde_json::Value| serde_json::json!({ "value": value, "source": "toi" });
     serde_json::json!({
-        "nom": v("Bougies".into()), "resume": v("Bougies artisanales en ligne".into()), "probleme": v("Vendre sans boutique".into()),
+        "situation": v("Nouveau projet".into()), "nom": v("Bougies".into()), "resume": v("Bougies artisanales en ligne".into()), "probleme": v("Vendre sans boutique".into()),
         "public": v("Les passionnés de décoration".into()), "livrables": v(serde_json::json!(["website"])), "fonctions": v(serde_json::json!(["Catalogue", "Commande"])),
         "reussite": v("Dix ventes par mois".into()), "limites": v("aucune".into()), "budget": v("gratuit".into()), "delai": v("pas de date".into()),
         "langues": v("français".into()), "regles": v("Aucun envoi sans moi".into()), "ton": v("chaleureux".into()), "technique": v("au choix de ONE".into()),
         "pays": v("France".into()), "donnees": v("adresse de livraison".into()),
+        "consignes": v("Tutoyer".into()), "accord": v("La mise en ligne".into()), "autonomie": v("prudent".into()), "vocabulaire": v("aucun".into()),
+        "modele_eco": v("Vente directe".into()), "references": v("aucun".into()), "equipe": v("moi seul".into()), "marque": v("pas encore".into()),
+        "comptes": v("aucun".into()), "modeles": v("ceux que j'ai connectés".into()), "depot": v("à créer".into()), "domaine": v("pas encore".into()),
+        "hebergeur": v("au choix de ONE".into()),
     })
+}
+
+/// Une virgule non protégée dans le YAML coupe une question en deux : on le voit ici.
+#[test]
+fn la_fiche_projet_n_a_ni_cle_inconnue_ni_texte_coupe() {
+    let sheet: serde_json::Value = serde_yaml_ng::from_str(include_str!("../referentiel/fiche-projet.yaml")).unwrap();
+    let known = ["id", "label", "tab", "brief", "required", "max", "min", "ask", "type", "options", "si", "sert", "when"];
+    for field in sheet["fields"].as_array().unwrap() {
+        for key in field.as_object().unwrap().keys() {
+            assert!(known.contains(&key.as_str()), "{} : clé « {key} »", field["id"]);
+        }
+        assert!(field["required"] == true || field["si"].is_object() || field["sert"].is_string(), "{} : à quoi sert-il ?", field["id"]);
+    }
 }
