@@ -22,7 +22,6 @@ Relevé du 1er janvier 2027. La documentation de référence n'est pas modifiée
 |---|---|
 | DECISIONS §5 : RAG Qdrant + Meilisearch dès la V1 | L'application de bureau ne les fournit pas : recherche par mots exacts dans SQLite seulement |
 | FONCTIONS §6 : chiffrement de bout en bout et passkey, dès la V1 | Ni l'un ni l'autre : le chiffrement s'arrête chez Cloudflare |
-| UX §12, vault-et-auth : Vault Compte, Projet, Space | Pas de niveau Space |
 | `mission-types.yaml` | Les statuts et les transitions de l'application restent les siens (pas `created`, `not_started`, `in_review`…) ; pas de contrat figé, de décisions de THREE nommées ni d'approbation par critère. L'en-tête du fichier, qui dit « ÉTAT : branché », en dit plus que l'application |
 | Modèle de données (matrice > Space > artefact > fact) | Projets et Spaces sont dans `data/projects.json`, pas dans des tables ; artefacts et facts sont en base |
 | HARNAIS : tâches de fond | Automatisations et mises à jour en chaîne ne tournent que pendant qu'ADÈS est ouverte |
@@ -37,6 +36,10 @@ Relevé du 1er janvier 2027. La documentation de référence n'est pas modifiée
 | V1 : Spaces Write et Graphic seulement | Dix types | Tes demandes suivantes |
 | onboarding : TWO rédige l'ontologie | Pas d'ontologie | DECISIONS : hors V1 |
 | Bridges, Tool Store, crédits | Non construits | Hors V1 |
+
+## Vérifié et conforme (corrige un écart annoncé à tort)
+
+- UX §12, vault-et-auth : les trois niveaux du Vault existent ; une clé de Space est rangée sous « projet--space » et seul ce Space s'en sert.
 
 ## Non vérifié
 
