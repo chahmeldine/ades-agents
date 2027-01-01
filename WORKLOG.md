@@ -177,3 +177,7 @@ Mise à jour en chaîne (Chérif : « quand un fact est modifié, tout ce qui en
 
 - Décision de Chérif : la création sans ONE ne se fait pas dans la conversation avec ONE. Page Projets : « Créer avec ONE » ou « Créer à la main », chacune avec sa propre fiche.
 - L'import manuel est retiré de l'écran pour l'instant (le moteur le permet toujours). L'apparence de la page sera travaillée plus tard.
+
+## 2027-01-01 — Suivre les changements en direct
+
+- Chérif doit voir et essayer ce qui change, pas seulement le lire. `suivre.cmd` (scripts/suivre.ps1) affiche les nouveautés poussées, reconstruit et relance ADÈS tout seul ; il reste à recharger la page. Testé avec PowerShell 7 sous Linux, pas encore sous Windows.
