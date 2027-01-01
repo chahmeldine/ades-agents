@@ -70,6 +70,19 @@ Dans les Spaces, selon les fichiers : éditeur de documents, tableur, diapositiv
 - Chiffrement de bout en bout pour ADÈS Connect.
 - Application traduite en anglais.
 
+## Où est le référentiel
+
+Dossier `apps/engine/referentiel/` :
+
+| Fichier | Contenu |
+|---|---|
+| `space-types.yaml` | Les types de Space : nom, résumé, besoins qui les créent, règles, moteurs, capacités |
+| `fiche-projet.yaml` | Les champs de la fiche projet et leurs formats |
+| `mission-types.yaml` | Les types de missions et la limite de reprises |
+| `six-tools.yaml` | Les contrôles automatiques |
+
+Limite actuelle : les spécificités d'un Space sont écrites à **trois endroits**. `space-types.yaml` sert à choisir les Spaces ; les consignes des agents sont dans `apps/engine/src/agents.rs` (`kind_rules`) ; les widgets affichés sont dans `design/Acrom.dc.html` (`ALLOW`). Les moteurs et capacités du YAML sont déclarés mais ne changent pas l'écran.
+
 ## Utiliser ADÈS sur ton PC
 
 Il faut Git, Node.js et Rust. Dans le dossier `ades-agents` :
