@@ -438,6 +438,11 @@ impl App {
         let mut results: Vec<Value> = criteria.iter().filter(|c| c["phase"] == "lookout").map(|c| contract::result(c, "lookout", "PENDING", "à observer après mise en service")).collect();
         // Les contrôles sans modèle d'abord. Un seul échec suffit, aucun juge ne peut le contredire.
         results.extend(self.measured(&m.project, &m.space.key, &folder, &order.contract, &order.before)?);
+        if !m.written.is_empty() {
+            // Toujours contrôlé, contrat ou pas : les renvois {{…}} des fichiers livrés mènent quelque part.
+            let criterion = json!({ "id": "references", "kind": "invariant", "requirement": "Chaque renvoi mène à un fichier ou à un fact", "check": { "type": "references" } });
+            results.push(contract::result(&criterion, "SIX", if broken.is_empty() { "PASS" } else { "FAIL" }, &broken.join("; ")));
+        }
         let evidence = |rs: &[Value], verdict: &str| cut(&rs.iter().filter(|r| r["verdict"] == verdict).map(|r| format!("{} : {}", arg(r, "id"), arg(r, "evidence"))).collect::<Vec<_>>().join("; "), 300);
         let delivered = m.written.keys().cloned().collect::<Vec<_>>().join("\n");
         let mut verdict = "FAIL";

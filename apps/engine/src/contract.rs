@@ -26,6 +26,7 @@ fn check_ref(kind: &str) -> Option<&'static str> {
         "json" => "artifact.schema",
         "unchanged" => "artifact.integrity",
         "fact" => "fact.equals",
+        "references" => "references.resolve",
         _ => return None,
     };
     CONTROLS["capabilities"][id].is_object().then_some(id)

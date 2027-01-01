@@ -11,7 +11,7 @@ Relevé du 1er janvier 2027. La documentation de référence n'est pas modifiée
 | architecture-complete, « Déterminisme aux points critiques » ; HARNAIS §7 | `required_info` n'était injecté nulle part : le champ « Ce dont il a besoin » restait une phrase parmi les consignes | Chaque mission reçoit les facts et fichiers demandés, retrouvés par leur nom (`required.rs`). Introuvable, c'est écrit. Les sources lues vont dans `inputs` : si elles changent, le travail est repris |
 | architecture-complete, « required_info évolutif » | Un Space ne pouvait pas déclarer une dépendance découverte en route | Outil `require_info` pour THREE, table `space_needs` |
 | `mission-types.yaml` | Fichier copié mais jamais lu | La limite de reprises en vient ; `missions.trigger` et `missions.family` sont remplis ; une mission `done` ne repart plus |
-| `six-tools.yaml` | Fichier copié mais jamais lu | Chaque contrôle enregistre sa capacité (`reviews.criteria.check_ref`) |
+| `six-tools.yaml` | Fichier copié mais jamais lu | Les 5 contrôles « available » enregistrent leur capacité (`reviews.criteria.check_ref`) ; les renvois `{{…}}` des fichiers livrés sont toujours contrôlés |
 | UX §9 : anciennes valeurs d'un fact | En base (`fact_history`), jamais affichées | Dans le panneau Facts du fichier, « Anciennes valeurs » avec l'auteur et la date |
 | Noms des agents (THREE-<Space>) | Un Space renommé affichait encore le nom de son type | Le titre suit le nom du Space |
 | `memory.rs` (commentaire) | Disait la recherche par le sens « non portée » | Corrigé |
@@ -24,7 +24,6 @@ Relevé du 1er janvier 2027. La documentation de référence n'est pas modifiée
 | FONCTIONS §6 : chiffrement de bout en bout et passkey, dès la V1 | Ni l'un ni l'autre : le chiffrement s'arrête chez Cloudflare |
 | UX §12, vault-et-auth : Vault Compte, Projet, Space | Pas de niveau Space |
 | `mission-types.yaml` | Les statuts et les transitions de l'application restent les siens (pas `created`, `not_started`, `in_review`…) ; pas de contrat figé, de décisions de THREE nommées ni d'approbation par critère. L'en-tête du fichier, qui dit « ÉTAT : branché », en dit plus que l'application |
-| `six-tools.yaml` | 4 contrôles exécutés sur les 5 marqués « available » (`references.resolve` n'est pas rattaché) |
 | Modèle de données (matrice > Space > artefact > fact) | Projets et Spaces sont dans `data/projects.json`, pas dans des tables ; artefacts et facts sont en base |
 | HARNAIS : tâches de fond | Automatisations et mises à jour en chaîne ne tournent que pendant qu'ADÈS est ouverte |
 

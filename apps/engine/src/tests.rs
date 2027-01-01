@@ -1231,6 +1231,10 @@ fn les_missions_suivent_leur_referentiel() {
     assert!(app.status(&child, "doing", false, None).is_err());
     let criterion = serde_json::json!({ "id": "c1", "check": { "type": "exists", "path": "a" } });
     assert_eq!(crate::contract::result(&criterion, "SIX", "PASS", "")["check_ref"], "artifact.exists");
+    for (kind, capability) in [("json", "artifact.schema"), ("unchanged", "artifact.integrity"), ("fact", "fact.equals"), ("references", "references.resolve")] {
+        let criterion = serde_json::json!({ "id": "c", "check": { "type": kind } });
+        assert_eq!(crate::contract::result(&criterion, "SIX", "PASS", "")["check_ref"], capability);
+    }
 }
 
 #[test]
