@@ -217,6 +217,11 @@ impl App {
         self.db.all(&format!("select name,value,author,human,ts,status,confirmed_by,proposal,proposal_by,note from facts where artefact_id=? {filter} order by name"), [id])
     }
 
+    /// Les valeurs successives d'un fact, la plus récente d'abord.
+    pub fn fact_past(&self, id: &str, name: &str) -> Result<Vec<Row>> {
+        self.db.all("select value,author,ts from fact_history where artefact_id=? and name=? order by id desc limit 30", params![id, name])
+    }
+
     pub fn set_fact(&self, id: &str, name: &str, value: &str, author: &str) -> Result<()> {
         let a = self.artefact(id)?.ok_or_else(|| refused("Artefact inconnu"))?;
         if !fact_name_ok(name) {

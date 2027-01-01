@@ -1232,3 +1232,19 @@ fn les_missions_suivent_leur_referentiel() {
     let criterion = serde_json::json!({ "id": "c1", "check": { "type": "exists", "path": "a" } });
     assert_eq!(crate::contract::result(&criterion, "SIX", "PASS", "")["check_ref"], "artifact.exists");
 }
+
+#[test]
+fn les_anciennes_valeurs_d_un_fact_restent_lisibles() {
+    let d = temp("passe-des-facts");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let folder = app.files().space_dir("p", "s").unwrap();
+    app.files().save(&folder, "a.md", b"x").unwrap();
+    let store = app.store("p", "s");
+    store.record_write("a.md", &folder.join("a.md"), "Toi", None, || Ok(())).unwrap();
+    let art = store.find("a.md").unwrap().unwrap();
+    let id = crate::db::text(&art, "id");
+    app.set_fact(id, "prix", "10", "Toi").unwrap();
+    app.set_fact(id, "prix", "12", "Toi").unwrap();
+    let past: Vec<String> = app.fact_past(id, "prix").unwrap().iter().map(|r| crate::db::text(r, "value").to_string()).collect();
+    assert_eq!(past, ["12", "10"]);
+}

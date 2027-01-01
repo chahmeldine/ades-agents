@@ -393,7 +393,12 @@ async fn get_artefact(State(app): State<Shared>, Query(q): Query<InSpace>) -> Re
     let mut out = a.clone();
     out.insert("stable".into(), (a.get("stable_version").and_then(Value::as_i64) == a.get("version").and_then(Value::as_i64)).into());
     out.insert("versions".into(), json!(app.versions(&id)?));
-    out.insert("facts".into(), json!(app.facts(&id, false)?));
+    let mut facts = app.facts(&id, false)?;
+    for f in &mut facts {
+        let past = app.fact_past(&id, text_of(f, "name"))?;
+        f.insert("history".into(), json!(past));
+    }
+    out.insert("facts".into(), json!(facts));
     out.insert("links".into(), links.into());
     out.insert("usedBy".into(), used.into());
     out.insert("others".into(), json!(others));

@@ -1534,7 +1534,7 @@ class Component extends DCLogic {
     const XA = (m, empty) => { Object.keys(LOOK).forEach((k) => { if (m[k] === undefined) { if (empty) m[k] = []; else if (m[LOOK[k]] !== undefined) m[k] = m[LOOK[k]]; } }); extra.forEach((id) => { const b = m[base(id)] !== undefined ? base(id) : LOOK[base(id)]; if (empty) m[id] = []; else if (m[b] !== undefined) m[id] = m[b]; }); return m; };
     CN.admin = 'Nouveau document';
     extra.forEach((id) => { const b = base(id), name = (s.spNames || {})[s.project + '|' + id] || TYPES[b] || 'Office'; SP[id] = Object.assign({}, SP[b], { name: name, files: [] }); CN[id] = TYPES[b] ? 'Nouveau ' + TYPES[b] : 'Nouveau Space'; });
-    Object.keys(s.spNames || {}).forEach((key) => { const cut = key.indexOf('|'); if (key.slice(0, cut) === s.project && s.spNames[key].trim()) CN[key.slice(cut + 1)] = s.spNames[key]; });
+    Object.keys(s.spNames || {}).forEach((key) => { const cut = key.indexOf('|'); if (key.slice(0, cut) === s.project && s.spNames[key].trim()) { const k = key.slice(cut + 1); CN[k] = s.spNames[key]; if (SP[k]) SP[k] = Object.assign({}, SP[k], { name: s.spNames[key] }); } });
     const proj = P[s.project];
     const NAMES = { overview: 'Vue d’ensemble', files: 'Fichiers', vault: 'Vault', store: 'Store', autos: 'Automatisations', history: 'Historique', settings: 'Réglages' };
     const crumbs = [NAMES[s.page] ? { label: NAMES[s.page], sep: '', on: true, go: go({}) } : { label: 'Accueil', sep: '', on: s.page === 'projects', go: go({ page: 'projects' }) }];

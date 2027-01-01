@@ -98,7 +98,8 @@ const show = (t: string) => { tab.value = tab.value === t ? "" : t; if (tab.valu
         <p v-if="!art.facts.length">Aucune valeur enregistrée. Par exemple : siren, couleur_principale.</p>
         <div v-for="f in art.facts" :key="f.name" class="line">
           <span><b>{{ f.name }}</b> {{ f.value }} <i>· {{ f.human ? "fixé par toi" : f.author }}</i> <em v-if="f.status !== 'stable'" class="tag">à confirmer</em>
-            <template v-if="f.proposal"><br /><em class="tag">proposé</em> {{ f.proposal }} <i>· {{ f.proposal_by }}</i></template></span>
+            <template v-if="f.proposal"><br /><em class="tag">proposé</em> {{ f.proposal }} <i>· {{ f.proposal_by }}</i></template>
+            <details v-if="f.history?.length > 1"><summary>Anciennes valeurs ({{ f.history.length - 1 }})</summary><div v-for="(h, i) in f.history.slice(1)" :key="i">{{ h.value }} <i>· {{ h.author === "Toi" ? "toi" : h.author }} · {{ when(h.ts) }}</i></div></details></span>
           <span class="acts">
             <template v-if="f.status !== 'stable' || f.proposal"><button type="button" @click="factAct(ws.open, f.name, 'confirm')">Confirmer</button><button type="button" @click="factAct(ws.open, f.name, 'reject')">Refuser</button></template>
             <button v-else type="button" :aria-label="`Retirer ${f.name}`" @click="act({ action: 'unfact', name: f.name })">✕</button>
@@ -132,7 +133,7 @@ button.due { color: #D9D5FF; background: rgba(123,110,246,0.25); } .acts { displ
 label { display: flex; align-items: center; gap: 4px; color: #D9D5FF; cursor: pointer; } input[type="checkbox"] { flex: none; accent-color: #7B6EF6; }
 button.ok { background: #7B6EF6; color: #0B0A12; font-weight: 600; }
 .pop { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 30; width: min(440px, 80vw); max-height: 300px; overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 12px; background: #252238; color: #E8E6F5; font-size: 12.5px; }
-.line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; } .line b { font-weight: 600; } i { color: #9A97B5; font-style: normal; }
+.line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; } .line b { font-weight: 600; } summary { color: #A79EFA; cursor: pointer; } i { color: #9A97B5; font-style: normal; }
 p { margin: 2px 0 6px; color: #A9A6C6; }
 form { display: flex; gap: 6px; margin-top: 4px; } input, select { min-width: 0; flex: 1; border: 0; border-radius: 8px; background: #0B0A12; color: #E8E6F5; padding: 6px 8px; font: inherit; }
 form select:last-of-type { flex: 0 0 auto; }
