@@ -12,6 +12,7 @@ import BrowserPane from "./editors/BrowserPane.vue";
 import TerminalPane from "./editors/TerminalPane.vue";
 import UrlDialog from "./UrlDialog.vue";
 import SetupBanner from "./SetupBanner.vue";
+import Tour from "./Tour.vue";
 import { useExplorer } from "~/proto/explorer";
 import { useImporter } from "~/proto/importer";
 import { useProtection } from "~/proto/protection";
@@ -70,6 +71,7 @@ function connected(message: string) { live.tool = ""; logic.setState({ toast: me
   <UrlDialog v-if="live.url" :kind="live.url" @close="live.url = ''" @done="added" />
   <Sheet v-if="live.sheet" :sheet="live.sheet" @close="live.sheet = null" />
   <SetupBanner />
+  <Tour :logic="logic" :ws="ws" :ready="importer.state.loaded" />
   <DevicesDialog v-if="live.devices" @close="live.devices = false" />
   <PasswordsDialog v-if="live.passwords" @close="live.passwords = false" @done="loadVault()" />
   <ConnectDialog v-if="live.tool" :tool="live.tool" :kind="live.toolKind" @close="live.tool = ''" @done="connected" />

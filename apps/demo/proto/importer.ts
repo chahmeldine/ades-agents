@@ -3,8 +3,8 @@ import { currentModel } from "./models";
 import { reactive, watch } from "vue";
 
 const PATH = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+|[A-Za-z]:\\[^\n"<>|?*]+/;
-const KEPT = ["pNew", "pSeq", "pGone", "spNames", "spSpec", "brTxt", "brUpd", "brAuto", "brSig", "logos", "onExtra", "onGone", "pEdit", "lnkExtra", "added", "inst", "ovGoals", "goals"];
-const MAPS = ["added", "inst", "goals", "lnkExtra", "spNames", "spSpec", "brTxt", "brUpd", "brAuto", "brSig", "logos", "onExtra", "onGone", "pEdit"];
+const KEPT = ["pNew", "pSeq", "pGone", "spNames", "spSpec", "brTxt", "brUpd", "brAuto", "brSig", "logos", "onExtra", "onGone", "pEdit", "lnkExtra", "added", "inst", "ovGoals", "goals", "tour"];
+const MAPS = ["added", "inst", "goals", "lnkExtra", "spNames", "spSpec", "brTxt", "brUpd", "brAuto", "brSig", "logos", "onExtra", "onGone", "pEdit", "tour"];
 const SPEC_KEYS = ["obj", "out", "rules", "need"];
 
 /** Réduit une image choisie à une vignette carrée. */
@@ -16,19 +16,22 @@ async function thumbnail(file: File) {
 }
 
 export function useImporter(logic: any) {
-  const state = reactive({ busy: "" });
+  const state = reactive({ busy: "", loaded: !!(window as any).__acromPorte });
   // Les projets créés sont mémorisés par le serveur : ils sont là dans tous les navigateurs.
   const kept = () => JSON.stringify(Object.fromEntries(KEPT.map((k) => [k, logic.state[k]])));
   const save = (v: string) => $fetch("/api/ui/projects", { method: "POST", body: JSON.parse(v) }).catch((e) => console.error("[projets]", e));
   if (!(window as any).__acromPorte) $fetch<any>("/api/ui/projects").then((server) => {
     const local = JSON.parse(localStorage.getItem("acrom.projects") || "{}");
-    const from = server.pNew ? server : local;
+    // Le serveur fait foi dès qu'il a gardé quelque chose, même sans projet créé.
+    const kepthere = Object.keys(server || {}).length > 0;
+    const from = kepthere ? server : local;
     // Les objectifs saisis avant qu'ils soient gardés par le serveur sont repris une fois.
     const goals = from.ovGoals ?? JSON.parse(localStorage.getItem("ades.goals") || "null");
     if (goals) logic.setState({ ovGoals: goals });
     logic.setState({ ...from, ...(goals ? { ovGoals: goals } : {}), ...Object.fromEntries(MAPS.map((k) => [k, { ...logic.state[k], ...from[k] }])) });
-    if (!server.pNew && local.pNew) save(kept());
+    if (!kepthere && local.pNew) save(kept());
     watch(kept, save);
+    state.loaded = true;
   }).catch((e) => console.error("[projets]", e));
 
   /** Pré-remplit le Brief et les Specs quand les documents du projet ont changé. Ce que tu as écrit reste. */

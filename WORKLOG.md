@@ -159,3 +159,11 @@ Mise à jour en chaîne (Chérif : « quand un fact est modifié, tout ce qui en
 - **Décidé par Chérif** : pas de page Documentation ; Monitoring et Revue de code plus tard, dans le Space Coding. Les trois écrans de la maquette sont retirés.
 - **Fait** : note `Accueil.md` tenue par la collecte (liens vers toutes les notes non protégées) ; `components/editors/wiki.ts` répare ce que TipTap réécrivait (liens, renvois, repères `auto`) ; un clic sur un lien ouvre la note.
 - **Écarté** : ajouter les liens dans chaque note générée (une page d'entrée suffit et reste lisible) ; remplacer TipTap.
+
+## 2027-01-01 — Colonne vertébrale de la création et visite guidée
+
+- **Spaces calculés par le code** depuis les besoins de la fiche (`creation_criteria`), annoncés avant la création ; le modèle les nomme, il n'en ajoute ni n'en retire. Écarté : le laisser composer la liste puis la contrôler (il pouvait échouer deux fois et bloquer la création).
+- **Fiche** : formats vérifiés par le serveur (site, SIREN, domaine), définition JSON Schema par champ partagée avec le formulaire, historique `sheet_log` avec statut (dit, trouvé, conseillé, inconnu).
+- **Visite guidée** par un curseur dessiné dans l'application, sur un scénario écrit (`apps/demo/proto/tour.ts`) : sans modèle, donc exacte, gratuite et hors ligne. ONE présente l'application, TWO le projet, THREE le Space. Un clic de la personne la met en pause.
+- Corrigé : tant qu'aucun projet n'existait, l'application ne relisait pas ce que le serveur avait gardé.
+- Reste : guidage des champs difficiles (domaine, RGPD, rentabilité), plan intérieur et règles d'écran par type de Space.
