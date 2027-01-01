@@ -736,7 +736,7 @@ async fn l_accueil_met_au_travail_un_modele_local() {
     assert!(kept.contains("Les passionnés de décoration") && kept.contains("Site web"), "{kept}");
 
     let prudent = serde_json::json!({ "pNew": [{ "id": "pbougies", "brief": made["brief"] }] });
-    assert!(crate::referential::cautious(&prudent, "pbougies"), "« Prudent » impose la validation");
+    assert!(crate::referential::cautious(&prudent, &Default::default(), "pbougies"), "« Prudent » impose la validation");
 
     // Importer un dossier passe par la même barrière.
     let folder = d.join("ancien");
@@ -754,10 +754,10 @@ async fn l_accueil_met_au_travail_un_modele_local() {
 
     // Les agents lisent ce référentiel, corrections à la main comprises.
     let state = serde_json::json!({ "pNew": [{ "id": "pbougies", "brief": made["brief"] }], "brTxt": { "pbougies:cible": "Les fleuristes" } });
-    let harness = crate::referential::harness(&state, "pbougies");
+    let harness = crate::referential::harness(&state, &Default::default(), "pbougies");
     assert!(harness.contains("Public visé : Les fleuristes") && harness.contains("Aucun envoi sans moi"), "{harness}");
     let pending = serde_json::json!({ "pNew": [{ "id": "p2", "brief": [["budget", "Budget", "À compléter", "obj", "choisir les services"]] }] });
-    assert!(crate::referential::harness(&pending, "p2").contains("Pas encore renseigné") && !crate::referential::cautious(&pending, "p2"));
+    assert!(crate::referential::harness(&pending, &Default::default(), "p2").contains("Pas encore renseigné") && !crate::referential::cautious(&pending, &Default::default(), "p2"));
 }
 
 /// La commande tourne sur une copie ; ses changements reviennent, les secrets ne partent pas, rien ne sort du Space.
@@ -1105,4 +1105,40 @@ fn la_fiche_projet_n_a_ni_cle_inconnue_ni_texte_coupe() {
         }
         assert!(field["required"] == true || field["si"].is_object() || field["sert"].is_string(), "{} : à quoi sert-il ?", field["id"]);
     }
+}
+
+/// TWO accueille, attend la réponse, donne des nouvelles, et se tait quand on le lui demande.
+#[test]
+fn two_prend_le_relais_sans_harceler() {
+    use chrono::{Duration, Utc};
+    let d = temp("releve");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let rows = serde_json::json!([["nom", "Nom du projet", "Bougies", "soc", null], ["cible", "Public visé", "À compléter", "obj", "écrire pour les bonnes personnes"], ["budget", "Budget", "À compléter", "obj", "choisir les services"]]);
+    fs::write(d.join("projects.json"), serde_json::json!({ "pNew": [{ "id": "pb", "name": "Bougies", "brief": rows }], "spNames": { "pb|coding": "Boutique" } }).to_string()).unwrap();
+    let said = || app.db.all("select role,text from chat where project_id='ui:pb:two' order by id", []).unwrap().iter().map(|r| format!("{} : {}", crate::db::text(r, "role"), crate::db::text(r, "text"))).collect::<Vec<_>>();
+    let start = Utc::now();
+    assert_eq!(app.check_in(start).unwrap(), 1);
+    assert!(said()[0].starts_with("TWO-Bougies : Je prends le relais") && said()[0].contains("Boutique") && said()[0].contains("Pour qui est-il fait ?"), "{:?}", said());
+    // Sans réponse, pas de relance, même le lendemain.
+    assert_eq!(app.check_in(start + Duration::hours(30)).unwrap(), 0);
+
+    // La personne répond : TWO note, puis passe à la question suivante le lendemain.
+    app.say("ui:pb:two", "Toi", "Les passionnés de déco", "message").unwrap();
+    assert!(app.note_info("pb", "public", Some("Les passionnés de déco")).is_ok());
+    assert!(app.note_info("pb", "comptes", Some(&format!("ghp_{}", "a1".repeat(18)))).is_err(), "jamais un secret");
+    let harness = crate::referential::harness(&app.saved_state(), &app.learned("pb").unwrap(), "pb");
+    assert!(harness.contains("Public visé : Les passionnés de déco"), "{harness}");
+    assert_eq!(app.check_in(Utc::now() + Duration::hours(1)).unwrap(), 0, "une question par jour au plus");
+
+    // Une mission finie donne des nouvelles, avec la question.
+    let mission = app.create_mission("pb", "three", "THREE-Boutique", "Toi", "Créer la page d'accueil", None, None).unwrap();
+    app.status(&mission, "done", true, None).unwrap();
+    assert_eq!(app.check_in(Utc::now() + Duration::hours(1)).unwrap(), 1);
+    let last = said().pop().unwrap();
+    assert!(last.contains("terminé : Créer la page d'accueil") && last.contains("Quel budget ?"), "{last}");
+
+    // « Plus tard », puis « arrête » : plus rien à demander.
+    app.note_info("pb", "budget", None).unwrap();
+    app.pause_questions("pb", true).unwrap();
+    assert_eq!(app.check_in(Utc::now() + Duration::days(3)).unwrap(), 0);
 }

@@ -75,6 +75,8 @@ export function useWorkspace(logic: any, toast: (t: string) => void) {
 
   // ---- conversation
   let timer: any;
+  // Une seule boucle, même si deux chargements se croisent.
+  const again = (ms: number) => { clearTimeout(timer); timer = setTimeout(loadChat, ms); };
   async function loadChat() {
     clearTimeout(timer);
     const project = ws.project, space = ws.chatSpace;
@@ -82,12 +84,25 @@ export function useWorkspace(logic: any, toast: (t: string) => void) {
     try {
       const r = await call("/api/ui/chat", { query: { project, space } });
       if (project !== ws.project || space !== ws.chatSpace) return;
-      const changed = r.messages.length !== ws.messages.length;
+      const changed = r.messages.length !== ws.messages.length, finished = ws.busy && !r.busy;
       ws.messages = r.messages; ws.busy = r.busy;
-      if (changed || !r.busy) await refresh();
+      if (changed || finished) { await refresh(); await learned(project); }
       if (changed) { ws.version++; scrollChat(); }
-      if (r.busy) timer = setTimeout(loadChat, 2000);
-    } catch (e) { fail(e); }
+      // TWO écrit aussi de lui-même : on revient voir, plus vite pendant qu'il travaille.
+      again(r.busy ? 2000 : 15000);
+    } catch (e) { fail(e); again(15000); }
+  }
+  /** Ce que TWO a noté dans la fiche apparaît dans le Brief ; ce que tu as écrit reste. */
+  async function learned(project: string) {
+    const info: Record<string, string> = await call("/api/ui/info", { query: { project, space: "" } }).catch(() => ({}));
+    const brTxt = { ...logic.state.brTxt }, brAuto = { ...logic.state.brAuto };
+    let n = 0;
+    for (const [k, v] of Object.entries(info)) {
+      const key = `${project}:${k}`;
+      if (brTxt[key] === v || (brTxt[key] !== undefined && brTxt[key] !== brAuto[key])) continue;
+      brTxt[key] = brAuto[key] = v; n++;
+    }
+    if (n) logic.setState({ brTxt, brAuto, brUpd: { ...logic.state.brUpd, [project]: "par TWO · à l'instant" } });
   }
   const scrollChat = () => setTimeout(() => {
     const box = document.querySelector('textarea[aria-label^="Message à T"]')?.closest("aside");

@@ -290,6 +290,11 @@ async fn chat(State(app): State<Shared>, Query(q): Query<ChatQuery>) -> Result<J
     Ok(Json(json!({ "busy": app.is_busy(&key), "messages": messages })))
 }
 
+/// Ce que TWO a appris depuis la création, pour que la fiche à l'écran suive.
+async fn get_info(State(app): State<Shared>, Query(q): Query<ChatQuery>) -> Result<Json<Value>> {
+    Ok(Json(Value::Object(app.learned(&q.project)?)))
+}
+
 async fn health() -> Json<Value> {
     Json(json!({ "ok": true }))
 }
@@ -1871,6 +1876,7 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/mail/sync", post(post_mail_sync))
         .route("/api/ui/mail/send", post(post_mail_send))
         .route("/api/ui/chat", get(chat).post(post_chat))
+        .route("/api/ui/info", get(get_info))
         .route("/api/ui/onboard", post(post_onboard))
         .route("/api/ui/pull", get(get_pull).post(post_pull))
         .route("/api/vault", get(get_vault).post(post_vault))

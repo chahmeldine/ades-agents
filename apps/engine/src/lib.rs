@@ -23,6 +23,7 @@ mod mail;
 mod studio;
 mod actions;
 mod automations;
+mod checkin;
 mod papers;
 mod memory;
 mod one;
@@ -225,7 +226,14 @@ fn write_json(file: PathBuf, value: &Value) -> io::Result<()> {
 
 async fn save_projects(State(app): State<Shared>, Json(state): Json<serde_json::Map<String, Value>>) -> Response {
     match write_json(app.data.join("projects.json"), &Value::Object(state)) {
-        Ok(()) => Json(json!({ "ok": true })).into_response(),
+        Ok(()) => {
+            tokio::task::spawn_blocking(move || {
+                if let Err(e) = app.check_in(chrono::Utc::now()) {
+                    eprintln!("relève par TWO : {e:?}");
+                }
+            });
+            Json(json!({ "ok": true })).into_response()
+        }
         Err(e) => fail(StatusCode::BAD_REQUEST, &e.to_string()),
     }
 }
@@ -342,6 +350,9 @@ pub async fn serve(app: App, preferred: u16) -> io::Result<(SocketAddr, impl std
             std::thread::sleep(std::time::Duration::from_secs(60));
             if let Err(e) = automations::tick(&watched) {
                 eprintln!("automatisations : {e:?}");
+            }
+            if let Err(e) = watched.check_in(chrono::Utc::now()) {
+                eprintln!("relève par TWO : {e:?}");
             }
         });
     }

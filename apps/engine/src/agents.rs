@@ -221,12 +221,13 @@ impl App {
     }
 
     /// Le référentiel du projet, corrections à la main comprises.
-    fn saved_state(&self) -> Value {
-        fs::read_to_string(self.data.join("projects.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+    fn prescriptions(&self, project: &str) -> String {
+        crate::referential::harness(&self.saved_state(), &self.learned(project).unwrap_or_default(), project)
     }
 
-    fn prescriptions(&self, project: &str) -> String {
-        crate::referential::harness(&self.saved_state(), project)
+    /// Vrai si la personne a choisi l'autonomie « Prudent ».
+    fn cautious(&self, project: &str) -> bool {
+        crate::referential::cautious(&self.saved_state(), &self.learned(project).unwrap_or_default(), project)
     }
 
     fn meta(&self, project: &str, project_name: &str, s: &Space) -> Value {
@@ -319,7 +320,7 @@ impl App {
             }
             Some((_, args)) => {
                 let asked = ["oui", "true", "vrai", "yes"].contains(&arg(args, "human_validation").to_lowercase().as_str());
-                m.manual = VALIDATE.is_match(&format!("{}\n{}", m.task, m.space.specs)) || asked || crate::referential::cautious(&self.saved_state(), &m.project);
+                m.manual = VALIDATE.is_match(&format!("{}\n{}", m.task, m.space.specs)) || asked || self.cautious(&m.project);
                 let contract = contract::prescribe(args).map_err(Error::Refused)?;
                 let expected = args["expected"].as_array().into_iter().flatten().map(|p| p.as_str().map_or_else(|| p.to_string(), str::to_string)).collect();
                 let before = self.baseline(&m.project, &m.space.key, &folder, &contract).map_err(Error::Refused)?;
@@ -813,12 +814,26 @@ impl App {
         tools.extend(self.lookout_tools(&t.project, key));
         tools.extend(self.memory_tools(&t.project, &t.spaces, &two, ""));
         tools.extend(self.plan_tools(&plan_context, &mission));
+        // TWO complète la fiche au fil de la conversation.
+        let open = self.open_questions(&t.project)?;
+        let save = |a: &Value| -> Result<String> { Ok(format!("Noté dans la fiche : {}", self.note_info(&t.project, &arg(a, "field"), Some(&arg(a, "value")))?)) };
+        let skip = |a: &Value| -> Result<String> { Ok(format!("Je ne le redemanderai pas : {}", self.note_info(&t.project, &arg(a, "field"), None)?)) };
+        let pause = |a: &Value| -> Result<String> {
+            let on = !arg(a, "resume").trim().eq_ignore_ascii_case("oui");
+            self.pause_questions(&t.project, on)?;
+            Ok(if on { "Questions spontanées arrêtées." } else { "Questions spontanées reprises." }.into())
+        };
+        tools.push(Tool::new("save_project_info", "Enregistre dans la fiche du projet une information que la personne vient de donner. « field » : l'identifiant du champ.", &[("field", "texte"), ("value", "texte")], |a| save(a).map_err(said)));
+        tools.push(Tool::new("skip_project_info", "La personne ne sait pas ou répond « plus tard » : ne plus poser cette question.", &[("field", "texte")], |a| skip(a).map_err(said)));
+        tools.push(Tool::new("pause_questions", "La personne demande d'arrêter les questions (ou de les reprendre avec resume = oui).", &[("resume?", "oui pour reprendre")], |a| pause(a).map_err(said)));
         let spaces = t.spaces.iter().map(|s| {
             let specs = if s.specs.is_empty() { String::new() } else { format!(" — {}", cut(&s.specs, 400)) };
             format!("- {} : « {} » ({}){specs}", s.key, s.name, s.r#type)
         }).collect::<Vec<_>>().join("\n");
         let system = format!("Tu es {two}, le CEO du projet « {} ». Tu ne produis rien toi-même : tu lis, tu délègues au bon Space, tu rends compte. Quand des documents sont déposés, lis ceux qui comptent, range-les TOUS avec file_into_space dans le bon Space, puis résume ce que tu as compris du projet et pose à la personne les questions qui restent, ne devine rien. Réponds en français, simplement. N'affirme jamais avoir fait ce que tu n'as pas fait. Si l'utilisateur demande à valider avant que ce soit en stable, écris-le dans la tâche confiée. Si un THREE dit qu'il a besoin d'une précision, transmets la question à l'utilisateur avec ses mots. Cherche dans la mémoire du projet avec search_project avant de répondre sur ce qui existe déjà. memory_inbox liste les apprentissages proposés : relis-les avec review_memory, jamais ceux que tu as proposés toi-même ; c'est la personne qui les valide.\nSpaces du projet :\n{spaces}", t.project_name);
-        let system = format!("{system}{}{}", self.prescriptions(&t.project), self.recalled(&t.project, &t.spaces, &t.text, ""));
+        let open = open.iter().map(|q| format!("- {} : {}", q.field, q.ask)).collect::<Vec<_>>().join("\n");
+        let asking = if open.is_empty() { String::new() } else { format!("\n\nInformations encore inconnues (champ : question). Dès que la personne en donne une, même en passant, enregistre-la avec save_project_info. Fais d'abord ce qu'elle demande ; ensuite seulement, tu peux poser UNE question utile, jamais plus.\n{open}") };
+        let system = format!("{system}{}{asking}{}", self.prescriptions(&t.project), self.recalled(&t.project, &t.spaces, &t.text, ""));
         let t0 = Instant::now();
         let r = self.think("two", t.model.as_ref(), &two, &system, task, &mut tools, images, &mut |_| {});
         drop(tools);

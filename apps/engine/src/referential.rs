@@ -413,33 +413,85 @@ pub fn covers(manifest: &Value, wanted: &[String]) -> Vec<String> {
     errors
 }
 
-/// « Prudent » : la personne valide chaque travail avant qu'il soit stable. Appliqué par le moteur, pas laissé à l'agent.
-pub fn cautious(state: &Value, project: &str) -> bool {
-    let rows = items(&state["pNew"]).iter().find(|p| p["id"] == project).map(|p| items(&p["brief"])).unwrap_or_default();
-    rows.iter().any(|r| r[0] == "autonomie" && state["brTxt"][format!("{project}:autonomie")].as_str().unwrap_or_else(|| text(&r[2])).trim().eq_ignore_ascii_case("prudent"))
+/// Une ligne de la fiche d'un projet créé, telle qu'elle vaut aujourd'hui.
+struct Line {
+    key: String,
+    label: String,
+    now: String,
+    sert: String,
 }
 
-/// Le référentiel d'un projet (fiche validée, corrections à la main comprises), tel que ses agents le lisent.
-pub fn harness(state: &Value, project: &str) -> String {
-    let Some(rows) = items(&state["pNew"]).iter().find(|p| p["id"] == project).map(|p| items(&p["brief"])) else { return String::new() };
-    let (mut known, mut unknown) = (Vec::new(), Vec::new());
-    for r in rows {
-        let Some(key) = r[0].as_str() else { continue };
-        let now = state["brTxt"][format!("{project}:{key}")].as_str().unwrap_or_else(|| text(&r[2]));
-        if now == PENDING {
-            unknown.push(format!("- {} (pour {})", text(&r[1]), text(&r[4])));
-        } else {
-            known.push(format!("- {} : {}", text(&r[1]), now.replace('\n', " ; ")));
-        }
-    }
+/// Ce que la personne a écrit à la main prime ; puis ce que TWO a appris ; puis la fiche de départ.
+fn lines(state: &Value, learned: &Map<String, Value>, project: &str) -> Vec<Line> {
+    let rows = items(&state["pNew"]).iter().find(|p| p["id"] == project).map(|p| items(&p["brief"])).unwrap_or_default();
+    rows.iter().filter_map(|r| {
+        let key = r[0].as_str()?;
+        let at = format!("{project}:{key}");
+        let typed = state["brTxt"][&at].as_str();
+        let by_hand = typed.filter(|v| state["brAuto"][&at].as_str() != Some(v));
+        let now = by_hand.or_else(|| learned.get(key).and_then(Value::as_str)).or(typed).unwrap_or_else(|| text(&r[2]));
+        Some(Line { key: key.into(), label: text(&r[1]).into(), now: now.into(), sert: text(&r[4]).into() })
+    }).collect()
+}
+
+/// « Prudent » : la personne valide chaque travail avant qu'il soit stable. Appliqué par le moteur, pas laissé à l'agent.
+pub fn cautious(state: &Value, learned: &Map<String, Value>, project: &str) -> bool {
+    lines(state, learned, project).iter().any(|l| l.key == "autonomie" && l.now.trim().eq_ignore_ascii_case("prudent"))
+}
+
+/// Le référentiel d'un projet, tel que ses agents le lisent.
+pub fn harness(state: &Value, learned: &Map<String, Value>, project: &str) -> String {
+    let (unknown, known): (Vec<Line>, Vec<Line>) = lines(state, learned, project).into_iter().partition(|l| l.now == PENDING);
     let mut out = String::new();
     if !known.is_empty() {
-        out.push_str(&format!("\n\nRéférentiel du projet, validé par la personne : respecte-le.\n{}", known.join("\n")));
+        let said = known.iter().map(|l| format!("- {} : {}", l.label, l.now.replace('\n', " ; "))).collect::<Vec<_>>().join("\n");
+        out.push_str(&format!("\n\nRéférentiel du projet, validé par la personne : respecte-le.\n{said}"));
     }
     if !unknown.is_empty() {
-        out.push_str(&format!("\n\nPas encore renseigné. N'invente rien ; demande-le à la personne seulement quand la mission en a besoin :\n{}", unknown.join("\n")));
+        let asked = unknown.iter().map(|l| format!("- {} (pour {})", l.label, l.sert)).collect::<Vec<_>>().join("\n");
+        out.push_str(&format!("\n\nPas encore renseigné. N'invente rien ; demande-le à la personne seulement quand la mission en a besoin :\n{asked}"));
     }
     out
+}
+
+fn field_key(field: &Value) -> &str {
+    field["brief"].as_str().unwrap_or_else(|| text(&field["id"]))
+}
+
+/// Une information qui manque encore, et la question à poser.
+pub struct Question {
+    pub field: String,
+    pub key: String,
+    pub ask: String,
+    pub sert: String,
+}
+
+pub fn open_questions(state: &Value, learned: &Map<String, Value>, project: &str) -> Vec<Question> {
+    lines(state, learned, project).into_iter().filter(|l| l.now == PENDING).filter_map(|l| {
+        let field = fields_of_sheet().iter().find(|f| field_key(f) == l.key)?;
+        Some(Question { field: text(&field["id"]).into(), key: l.key, ask: text(&field["ask"]).into(), sert: l.sert })
+    }).collect()
+}
+
+/// `(clé, libellé, texte)` d'une information donnée après la création, vérifiée comme à la création. Sans valeur : écartée.
+pub fn record(id: &str, value: Option<&str>) -> Option<(String, String, String)> {
+    let field = fields_of_sheet().iter().find(|f| f["id"] == id)?;
+    let said = match value {
+        None => String::new(),
+        Some(v) => {
+            let given = match field["type"].as_str() {
+                Some("needs") => return None, // les Spaces en découlent : la personne les ajoute elle-même
+                Some("list") => json!(v.split(['\n', ';']).map(str::trim).collect::<Vec<_>>()),
+                _ => v.into(),
+            };
+            let kept = accept(field, &given)?;
+            match kept.as_array() {
+                Some(list) => list.iter().map(|x| format!("- {}", text(x))).collect::<Vec<_>>().join("\n"),
+                None => shown(&kept),
+            }
+        }
+    };
+    Some((field_key(field).into(), text(&field["label"]).into(), said))
 }
 
 // ---- la recherche : le site et la société de la personne
