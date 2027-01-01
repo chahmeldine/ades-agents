@@ -240,6 +240,46 @@ fn label_of(need: &str) -> &str {
 /// La valeur d'une clé n'entre jamais dans la fiche : seul son nom.
 static SECRET: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY)").expect("expression fixe"));
 
+/// La définition d'un champ en JSON Schema : la même pour le serveur et pour le formulaire.
+pub fn field_schema(field: &Value) -> Value {
+    let mut one = Map::new();
+    one.insert("type".into(), "string".into());
+    for (from, to) in [("min", "minLength"), ("max", "maxLength"), ("pattern", "pattern"), ("format", "description")] {
+        if let Some(v) = field.get(from) {
+            one.insert(to.into(), v.clone());
+        }
+    }
+    match field["type"].as_str() {
+        Some("choice") => {
+            one.insert("enum".into(), field["options"].clone());
+            Value::Object(one)
+        }
+        Some("needs") => json!({ "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": SHEET["besoins"].as_object().map(|b| b.keys().collect::<Vec<_>>()) } }),
+        Some("list") => json!({ "type": "array", "minItems": field["min"].as_u64().unwrap_or(1).max(1), "maxItems": 30, "items": { "type": "string" } }),
+        _ => Value::Object(one),
+    }
+}
+
+/// Le champ existe-t-il, et cette valeur est-elle recevable ? Sinon, ce qu'il faut écrire.
+pub fn refusal(id: &str, value: &Value) -> Option<String> {
+    let field = fields_of_sheet().iter().find(|f| f["id"] == id)?;
+    let empty = value.is_null() || value.as_str().is_some_and(|s| s.trim().is_empty()) || value.as_array().is_some_and(Vec::is_empty);
+    (!empty && accept(field, value).is_none()).then(|| format!("« {} » : valeur refusée. Attendu : {}.", text(&field["label"]),
+        field["format"].as_str().map(str::to_string).unwrap_or_else(|| match field["min"].as_u64() {
+            Some(n) => format!("une réponse d'au moins {n} caractères"),
+            None => "une vraie réponse, sans secret".into(),
+        })))
+}
+
+/// Ce que vaut une information selon d'où elle vient.
+pub fn status_of(source: &str) -> &'static str {
+    match source {
+        "document" | "lien" | "recherche" => "trouvé",
+        "ONE" => "conseillé",
+        _ => "dit",
+    }
+}
+
 /// Une valeur recevable pour ce champ : ni vide, ni trop courte, ni un « à préciser ».
 fn accept(field: &Value, value: &Value) -> Option<Value> {
     let min = field["min"].as_u64().unwrap_or(0) as usize;
@@ -250,7 +290,8 @@ fn accept(field: &Value, value: &Value) -> Option<Value> {
             return None;
         }
         let low = s.to_lowercase();
-        (!s.is_empty() && !["?", "...", "à préciser", "a preciser", "à renseigner", "inconnu", "non précisé", "non renseigné", "n/a"].contains(&low.as_str())).then(|| s.chars().take(max).collect::<String>())
+        let shaped = field["pattern"].as_str().is_none_or(|p| Regex::new(p).is_ok_and(|r| r.is_match(s)));
+        (shaped && !s.is_empty() && !["?", "...", "à préciser", "a preciser", "à renseigner", "inconnu", "non précisé", "non renseigné", "n/a"].contains(&low.as_str())).then(|| s.chars().take(max).collect::<String>())
     };
     match field["type"].as_str() {
         Some("choice") => {
@@ -326,6 +367,39 @@ fn relevant(field: &Value, wanted: &[String]) -> bool {
     when.is_empty() || when.iter().any(|w| wanted.iter().any(|n| n == text(w)))
 }
 
+/// Les Spaces d'un projet, calculés depuis ses besoins : un type par besoin (`creation_criteria`), Knowledge toujours.
+/// Le modèle n'en ajoute ni n'en retire : il les nomme et écrit leurs objectifs.
+pub fn planned_spaces(wanted: &[String]) -> Vec<(&'static str, Vec<String>)> {
+    let mut out: Vec<(&'static str, Vec<String>)> = Vec::new();
+    for need in wanted {
+        let Some((name, _)) = types().iter().find(|(n, t)| buildable(n) && items(&t["creation_criteria"]).iter().any(|c| text(c) == need.as_str())) else { continue };
+        match out.iter_mut().find(|(t, _)| *t == name.as_str()) {
+            Some((_, served)) => served.push(label_of(need).to_string()),
+            None => out.push((name, vec![label_of(need).to_string()])),
+        }
+    }
+    for unique in items(&SPACES["limits"]["one_per_project"]).iter().filter_map(|u| canon(text(u))) {
+        if !out.iter().any(|(t, _)| *t == unique) {
+            out.push((unique, Vec::new()));
+        }
+    }
+    out
+}
+
+/// Les Spaces du manifeste remis à la liste calculée : ce que le modèle a écrit pour un type est gardé,
+/// un type oublié reçoit les valeurs du référentiel, un type en trop disparaît.
+pub fn impose(given: &Value, wanted: &[String]) -> Value {
+    planned_spaces(wanted).into_iter().map(|(name, served)| {
+        let mut space = items(given).iter().find(|s| canon(text(&s["type"])) == Some(name)).cloned()
+            .unwrap_or_else(|| json!({ "name": types()[name]["default_name"], "objective": types()[name]["summary"] }));
+        space["type"] = name.into();
+        if !served.is_empty() && items(&space["deliverables"]).is_empty() {
+            space["deliverables"] = json!(served);
+        }
+        space
+    }).collect()
+}
+
 /// La fiche telle que l'écran la montre : le minimum pour créer, puis ce qui peut attendre.
 pub fn view(sheet: &Value) -> Value {
     let wanted = needs(sheet);
@@ -347,7 +421,7 @@ pub fn view(sheet: &Value) -> Value {
         } else if value.is_none() {
             later += 1;
         }
-        let mut row = json!({ "id": id, "label": field["label"], "ask": field["ask"], "type": field["type"].as_str().unwrap_or("text"), "level": level, "sert": field["sert"],
+        let mut row = json!({ "schema": field_schema(field), "id": id, "label": field["label"], "ask": field["ask"], "type": field["type"].as_str().unwrap_or("text"), "level": level, "sert": field["sert"],
             "filled": value.is_some(), "text": value.as_ref().map(shown).unwrap_or_default(), "value": value.unwrap_or(Value::Null), "source": sheet[id]["source"] });
         if field["type"] == "choice" {
             row["options"] = items(&field["options"]).iter().map(|o| json!({ "id": o, "label": o })).collect();
@@ -358,7 +432,10 @@ pub fn view(sheet: &Value) -> Value {
         fields.push(row);
     }
     let filled = total - missing.len();
-    json!({ "sheet": sheet, "fields": fields, "missing": missing, "filled": filled, "total": total, "later": later, "ready": missing.is_empty() })
+    let spaces: Vec<Value> = if wanted.is_empty() { Vec::new() } else {
+        planned_spaces(&wanted).into_iter().map(|(name, served)| json!({ "type": name, "name": types()[name]["default_name"], "summary": types()[name]["summary"], "needs": served })).collect()
+    };
+    json!({ "spaces": spaces, "sheet": sheet, "fields": fields, "missing": missing, "filled": filled, "total": total, "later": later, "ready": missing.is_empty() })
 }
 
 /// La définition des champs, telle que ONE la lit pour remplir la fiche.
@@ -392,7 +469,7 @@ pub fn brief_rows(sheet: &Value, pending: bool) -> Vec<Value> {
             None if pending && f["required"] != true && relevant(f, &wanted) => PENDING.to_string(),
             None => return None,
         };
-        Some(json!([f["brief"].as_str().unwrap_or_else(|| text(&f["id"])), f["label"], said, f["tab"], f["sert"]]))
+        Some(json!([f["brief"].as_str().unwrap_or_else(|| text(&f["id"])), f["label"], said, f["tab"], f["sert"], sheet[text(&f["id"])]["source"]]))
     }).collect()
 }
 
@@ -419,6 +496,8 @@ struct Line {
     label: String,
     now: String,
     sert: String,
+    /// D'où vient la valeur de départ, tant qu'elle n'a pas changé.
+    from: String,
 }
 
 /// Ce que la personne a écrit à la main prime ; puis ce que TWO a appris ; puis la fiche de départ.
@@ -430,7 +509,8 @@ fn lines(state: &Value, learned: &Map<String, Value>, project: &str) -> Vec<Line
         let typed = state["brTxt"][&at].as_str();
         let by_hand = typed.filter(|v| state["brAuto"][&at].as_str() != Some(v));
         let now = by_hand.or_else(|| learned.get(key).and_then(Value::as_str)).or(typed).unwrap_or_else(|| text(&r[2]));
-        Some(Line { key: key.into(), label: text(&r[1]).into(), now: now.into(), sert: text(&r[4]).into() })
+        let from = if now == text(&r[2]) { text(&r[5]).into() } else { String::new() };
+        Some(Line { key: key.into(), label: text(&r[1]).into(), now: now.into(), sert: text(&r[4]).into(), from })
     }).collect()
 }
 
@@ -444,7 +524,14 @@ pub fn harness(state: &Value, learned: &Map<String, Value>, project: &str) -> St
     let (unknown, known): (Vec<Line>, Vec<Line>) = lines(state, learned, project).into_iter().partition(|l| l.now == PENDING);
     let mut out = String::new();
     if !known.is_empty() {
-        let said = known.iter().map(|l| format!("- {} : {}", l.label, l.now.replace('\n', " ; "))).collect::<Vec<_>>().join("\n");
+        let said = known.iter().map(|l| {
+            let how = match status_of(&l.from) {
+                "trouvé" => " (trouvé dans un document ou par recherche, accepté)",
+                "conseillé" => " (choix conseillé par ONE, accepté)",
+                _ => "",
+            };
+            format!("- {} : {}{how}", l.label, l.now.replace('\n', " ; "))
+        }).collect::<Vec<_>>().join("\n");
         out.push_str(&format!("\n\nRéférentiel du projet, validé par la personne : respecte-le.\n{said}"));
     }
     if !unknown.is_empty() {

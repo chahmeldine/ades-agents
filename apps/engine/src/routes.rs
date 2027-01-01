@@ -610,7 +610,12 @@ struct SheetIn {
 /// Correction à la main d'un champ de la fiche : aucun modèle, seulement les règles.
 async fn post_sheet(Payload(d): Payload<SheetIn>) -> Result<Json<Value>> {
     let sheet = match &d.id {
-        Some(id) => referential::edit(&d.sheet, id, &d.value),
+        Some(id) => {
+            if let Some(why) = referential::refusal(id, &d.value) {
+                return Err(refused(why));
+            }
+            referential::edit(&d.sheet, id, &d.value)
+        }
         None => referential::merge(&d.sheet, &Value::Null),
     };
     Ok(Json(referential::view(&sheet)))

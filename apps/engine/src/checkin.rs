@@ -27,7 +27,14 @@ impl App {
     pub(crate) fn note_info(&self, project: &str, field: &str, value: Option<&str>) -> Result<String> {
         let (key, label, said) = referential::record(field, value).ok_or_else(|| refused("Champ inconnu ou valeur irrecevable (jamais la valeur d'un secret ; « autonomie » : Prudent, Équilibré ou Autonome)"))?;
         self.db.run("insert into project_info values(?,?,?,?) on conflict(project,key) do update set value=excluded.value, ts=excluded.ts", params![project, key, said, now()])?;
+        let status = if said.is_empty() { "inconnu" } else { "dit" };
+        self.log_sheet(project, &key, &said, status, "toi", "TWO")?;
         Ok(label)
+    }
+
+    /// Une ligne de plus à l'historique de la fiche.
+    pub(crate) fn log_sheet(&self, project: &str, key: &str, value: &str, status: &str, source: &str, author: &str) -> Result<()> {
+        self.db.run("insert into sheet_log(project,key,value,status,source,author,ts) values(?,?,?,?,?,?,?)", params![project, key, value, status, source, author, now()])
     }
 
     /// Les questions encore ouvertes, sans celles que la personne a écartées.

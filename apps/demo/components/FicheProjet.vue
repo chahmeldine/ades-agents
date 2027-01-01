@@ -21,6 +21,12 @@ function open(f: any) {
   picked.value = f.type === "needs" ? [...(f.value || [])] : [];
 }
 async function save(f: any) {
+  // La même définition que le serveur, pour le dire avant d'envoyer ; le serveur reste juge.
+  const s = f.schema || {}, typed = text.value.trim();
+  if (f.type === "text" && typed && ((s.minLength && typed.length < s.minLength) || (s.pattern && !new RegExp(s.pattern).test(typed)))) {
+    props.logic.setState({ toast: `${f.label} : attendu ${s.description || `au moins ${s.minLength} caractères`}.` });
+    return;
+  }
   const value = f.type === "needs" ? picked.value : f.type === "list" ? text.value.split("\n").map((l) => l.trim()).filter(Boolean) : text.value.trim();
   editing.value = "";
   await props.importer.edit(f.id, value);
@@ -52,7 +58,8 @@ const SOURCE: Record<string, string> = { toi: "de la conversation", document: "d
             <select v-else-if="f.type === 'choice'" v-model="text" :aria-label="f.label">
               <option v-for="o in f.options" :key="o.id" :value="o.id">{{ o.label }}</option>
             </select>
-            <textarea v-else v-model="text" rows="3" :aria-label="f.label" :placeholder="f.type === 'list' ? 'Une ligne par élément' : f.ask" />
+            <textarea v-else v-model="text" rows="3" :aria-label="f.label" :placeholder="f.type === 'list' ? 'Une ligne par élément' : f.ask" :minlength="f.schema?.minLength" :maxlength="f.schema?.maxLength" />
+            <small v-if="f.schema?.description" class="attendu">Attendu : {{ f.schema.description }}.</small>
             <div class="actions">
               <button type="button" class="plein" @click="save(f)">Enregistrer</button>
               <button type="button" @click="editing = ''">Annuler</button>
@@ -62,6 +69,16 @@ const SOURCE: Record<string, string> = { toi: "de la conversation", document: "d
         </li>
       </ul>
     </component>
+    <div v-if="fiche.spaces?.length" class="spaces">
+      <strong>Spaces qui seront créés</strong>
+      <small>Calculés depuis « Ce que tu veux faire ». ONE les nommera pour ton projet.</small>
+      <ul>
+        <li v-for="s in fiche.spaces" :key="s.type">
+          <b>{{ s.name }}</b>
+          <p>{{ s.needs.length ? s.needs.join(", ") : "La mémoire du projet, toujours créée" }}</p>
+        </li>
+      </ul>
+    </div>
     <p v-if="!fiche.ready" class="note">Il manque {{ fiche.missing.length }} information{{ fiche.missing.length > 1 ? "s" : "" }} pour créer le projet. Réponds dans la conversation, colle un lien, joins un document, ou remplis ici.</p>
     <p v-else class="note">Le minimum est là. Le reste se complète au fil du projet : les agents le demanderont quand ils en auront besoin.</p>
     <button type="button" class="creer" :disabled="!fiche.ready || busy" @click="importer.confirm()">Je valide cette fiche : créer le projet</button>
@@ -88,6 +105,10 @@ li.vide p, .note { color: #a9a6c6; }
 button { font: inherit; font-size: 13px; padding: 4px 10px; border: 0; border-radius: 8px; background: transparent; color: #a79efa; cursor: pointer; }
 textarea { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 10px; border: 0; border-radius: 10px; background: #0b0a12; color: #e8e6f5; font: inherit; font-size: 14px; resize: vertical; }
 select { margin-top: 8px; padding: 8px 10px; border: 0; border-radius: 10px; background: #0b0a12; color: #e8e6f5; font: inherit; font-size: 14px; }
+.spaces { display: flex; flex-direction: column; gap: 6px; }
+.spaces ul { flex-direction: row; flex-wrap: wrap; }
+.spaces li { flex: 1 1 200px; }
+.attendu { display: block; margin-top: 4px; }
 summary { cursor: pointer; font-size: 13.5px; color: #a79efa; margin-bottom: 8px; }
 .choix { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 13.5px; }
 .actions { display: flex; gap: 8px; margin-top: 8px; }

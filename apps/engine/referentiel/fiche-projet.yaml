@@ -75,8 +75,8 @@ fields:
   - { id: objectif, label: Objectif, tab: obj, brief: obj, required: true, min: 12, ask: "Quel est ton objectif ?" }
   - { id: livrables, label: Ce que tu veux faire, tab: obj, type: needs, required: true, ask: "Que veux-tu faire (site, application, logo, documents, vidéo, e-mails...) ?" }
   - { id: situation, label: Situation, tab: soc, type: choice, options: [Nouveau projet, Activité existante], required: true, ask: "Est-ce un nouveau projet ou une activité qui existe déjà ?" }
-  - { id: site, label: Site web actuel, tab: soc, si: { champ: situation, vaut: Activité existante }, ask: "Quelle est l'adresse de ton site ? ONE ira le lire (« aucun » si tu n'en as pas)." }
-  - { id: societe_nom, label: Société (nom ou SIREN), tab: soc, si: { champ: situation, vaut: Activité existante }, ask: "Quel est le nom ou le SIREN de la société ? ONE la cherchera (« aucune » s'il n'y en a pas). Un document qui la présente peut aussi être joint." }
+  - { id: site, label: Site web actuel, tab: soc, pattern: '^([Aa]ucune?|(https?:\/\/)?[^\s\/]+\.[A-Za-z]{2,}(\/\S*)?)$', format: "une adresse comme exemple.fr, ou « aucun »", si: { champ: situation, vaut: Activité existante }, ask: "Quelle est l'adresse de ton site ? ONE ira le lire (« aucun » si tu n'en as pas)." }
+  - { id: societe_nom, label: Société (nom ou SIREN), tab: soc, pattern: '^(.*[^\d\s].*|(\d\s*){9}((\d\s*){5})?)$', format: "un nom, un SIREN (9 chiffres) ou un SIRET (14 chiffres)", si: { champ: situation, vaut: Activité existante }, ask: "Quel est le nom ou le SIREN de la société ? ONE la cherchera (« aucune » s'il n'y en a pas). Un document qui la présente peut aussi être joint." }
 
   # ---- niveau 2 : au fil du projet
   - { id: probleme, label: Besoin auquel le projet répond, tab: obj, sert: "cadrer les textes et les priorités", ask: "À quel besoin ou problème répond-il ?" }
@@ -107,6 +107,6 @@ fields:
   - { id: comptes, label: Comptes et clés nécessaires (noms seulement), tab: cfg, sert: "brancher les services", ask: "De quels comptes ou clés le projet a-t-il besoin ? Les noms seulement." }
   - { id: modeles, label: Modèles autorisés, tab: cfg, sert: "choisir les modèles des agents", ask: "Quels modèles d'IA les agents peuvent-ils utiliser ?" }
   - { id: depot, label: Dépôt Git, tab: cfg, when: [website, web_application, mobile_application, desktop_application, api, infrastructure, devops, software_maintenance], sert: "versionner le code", ask: "Quel dépôt Git ?" }
-  - { id: domaine, label: Nom de domaine, tab: cfg, when: [website, web_application, api, email, mailing, newsletter], sert: "la mise en ligne et les e-mails", ask: "Quel nom de domaine ?" }
+  - { id: domaine, label: Nom de domaine, tab: cfg, pattern: '^([Aa]ucun|([A-Za-z0-9\-]+\.)+[A-Za-z]{2,})$', format: "un domaine comme exemple.fr, sans http, ou « aucun »", when: [website, web_application, api, email, mailing, newsletter], sert: "la mise en ligne et les e-mails", ask: "Quel nom de domaine ?" }
   - { id: hebergeur, label: Hébergeur, tab: cfg, when: [website, web_application, mobile_application, api, infrastructure, devops], sert: "la mise en ligne", ask: "Où héberger ?" }
   - { id: base, label: Base de données, tab: cfg, when: [web_application, mobile_application, desktop_application, api], sert: "enregistrer les données", ask: "Quelle base de données ?" }

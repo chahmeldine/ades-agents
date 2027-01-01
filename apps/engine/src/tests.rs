@@ -673,9 +673,12 @@ async fn l_accueil_met_au_travail_un_modele_local() {
             said(serde_json::json!({ "fields": fields }))
         } else if asked.contains("Écris le manifeste") {
             // La première réponse sort du référentiel ; la seconde, après le refus du serveur, le respecte.
-            let kind = if asked.contains("Le serveur a refusé") { "Coding" } else { "Boutique" };
+            let mut shop = serde_json::json!({ "type": "Coding", "name": "Boutique en ligne", "objective": "Présenter les bougies", "deliverables": ["Le site de vente"] });
+            if !asked.contains("Le serveur a refusé") {
+                shop["vault"] = serde_json::json!([]);
+            }
             said(serde_json::json!({ "project": { "name": "Bougies", "blurb": "Bougies en ligne", "pages": [{ "name": "Accueil", "title": "Bougies", "subtitle": "Faites main", "cta": "Voir", "sections": [] }] },
-                "spaces": [{ "type": kind, "name": "Boutique en ligne", "objective": "Présenter les bougies", "deliverables": ["Le site de vente"] }] }))
+                "spaces": [shop, { "type": "Audio", "name": "En trop", "objective": "Personne ne l'a demandé" }] }))
         } else if asked.contains("Réponds au dernier message") {
             said(serde_json::json!({ "reply": "Très bien." }))
         } else if first.contains("/api/tags") { br#"{"models":[{"name":"llama3.2:3b"}]}"#.to_vec() } else if first.contains("/api/pull") { b"{\"status\":\"success\"}\n".to_vec() } else { br#"{"choices":[{"message":{"content":"OK"}}]}"#.to_vec() }
@@ -724,12 +727,17 @@ async fn l_accueil_met_au_travail_un_modele_local() {
 
     let (_, one) = post("/api/ui/one", serde_json::json!({ "messages": [{ "me": true, "text": "Voici tout le reste" }], "sheet": one["sheet"] })).await;
     assert_eq!(one["ready"], true, "{one}");
+    let shown: Vec<&str> = one["spaces"].as_array().unwrap().iter().map(|s| s["type"].as_str().unwrap()).collect();
+    assert_eq!(shown, ["Coding", "Knowledge"], "les Spaces sont annoncés avant la création");
     let (status, _) = post("/api/ui/create", create(&one["sheet"], false)).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "sans validation de la personne, rien");
     let (status, made) = post("/api/ui/create", create(&one["sheet"], true)).await;
     assert_eq!(status, StatusCode::OK, "{made}");
     let keys: Vec<&str> = made["spaces"].as_array().unwrap().iter().map(|s| s["key"].as_str().unwrap()).collect();
     assert_eq!(keys, ["coding", "knowledge"]);
+    let db = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap().db;
+    let logged = db.all("select key,status from sheet_log where project='pbougies'", []).unwrap();
+    assert!(logged.iter().any(|r| crate::db::text(r, "status") == "dit") && logged.iter().any(|r| crate::db::text(r, "status") == "inconnu"), "chaque information a un statut : {logged:?}");
     assert_eq!(made["spaces"][0]["out"], "Le site de vente");
     assert!(d.join("workspace/Bougies/Boutique en ligne/index.html").exists());
     let kept = fs::read_to_string(d.join("workspace/Bougies/Knowledge/FICHE_PROJET.md")).unwrap();
@@ -1020,6 +1028,42 @@ fn les_outils_des_agents_fabriquent_de_vrais_fichiers() {
 }
 
 #[test]
+fn les_spaces_sont_calcules_depuis_les_besoins() {
+    let wanted: Vec<String> = ["website", "long_form_writing", "branding", "newsletter", "social_media"].map(String::from).into();
+    let planned: Vec<&str> = crate::referential::planned_spaces(&wanted).iter().map(|p| p.0).collect();
+    assert_eq!(planned, ["Coding", "Office", "Design", "Communication", "Knowledge"]);
+    // Chaque besoin proposé dans la fiche a un type, et un seul.
+    let all = crate::referential::view(&serde_json::json!({}));
+    let needs = all["fields"].as_array().unwrap().iter().find(|f| f["id"] == "livrables").unwrap()["options"].as_array().unwrap().clone();
+    for need in needs {
+        let planned = crate::referential::planned_spaces(&[need["id"].as_str().unwrap().to_string()]);
+        // Un besoin de savoir (recherche, documentation...) reste dans le seul Knowledge.
+        assert!(planned.iter().any(|p| p.0 == "Knowledge") && (1..=2).contains(&planned.len()), "{need}");
+    }
+    // Le modèle nomme ; il n'ajoute ni ne retire rien.
+    let given = serde_json::json!([{ "type": "Coding", "name": "Site" }, { "type": "3D", "name": "En trop" }]);
+    let kept = crate::referential::impose(&given, &["website".into(), "logo".into()]);
+    let names: Vec<&str> = kept.as_array().unwrap().iter().map(|s| s["name"].as_str().unwrap()).collect();
+    assert_eq!(names.len(), 3);
+    assert!(names[0] == "Site" && !names.contains(&"En trop"), "{kept}");
+}
+
+#[test]
+fn la_fiche_verifie_le_format_et_dit_pourquoi() {
+    use crate::referential::{edit, refusal};
+    for (field, good, bad) in [("site", "exemple.fr", "mon super site"), ("societe_nom", "123 456 789", "1234"), ("domaine", "lefil-local.fr", "https://exemple.fr/page")] {
+        assert!(refusal(field, &good.into()).is_none(), "{field} {good}");
+        assert!(refusal(field, &bad.into()).unwrap().contains("Attendu"), "{field} {bad}");
+        assert!(edit(&serde_json::json!({}), field, &bad.into()).get(field).is_none());
+    }
+    assert!(refusal("objectif", &"court".into()).unwrap().contains("12"));
+    // Le formulaire reçoit la même définition que celle que le serveur applique.
+    let view = crate::referential::view(&serde_json::json!({}));
+    let goal = view["fields"].as_array().unwrap().iter().find(|f| f["id"] == "objectif").unwrap();
+    assert_eq!(goal["schema"]["minLength"], 12);
+}
+
+#[test]
 fn le_referentiel_refuse_tout_ce_qu_il_ne_connait_pas() {
     use crate::referential::{canon, manifest};
     let space = |v: serde_json::Value| manifest(&serde_json::json!({ "project": {}, "spaces": [v] }));
@@ -1098,7 +1142,7 @@ fn full_sheet() -> serde_json::Value {
 #[test]
 fn la_fiche_projet_n_a_ni_cle_inconnue_ni_texte_coupe() {
     let sheet: serde_json::Value = serde_yaml_ng::from_str(include_str!("../referentiel/fiche-projet.yaml")).unwrap();
-    let known = ["id", "label", "tab", "brief", "required", "max", "min", "ask", "type", "options", "si", "sert", "when"];
+    let known = ["id", "label", "tab", "brief", "required", "max", "min", "ask", "type", "options", "si", "sert", "when", "pattern", "format"];
     for field in sheet["fields"].as_array().unwrap() {
         for key in field.as_object().unwrap().keys() {
             assert!(known.contains(&key.as_str()), "{} : clé « {key} »", field["id"]);

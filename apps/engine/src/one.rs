@@ -524,29 +524,33 @@ impl App {
     /// ONE écrit le manifeste d'après le référentiel ; le serveur le vérifie, avec une reprise si ONE s'est trompé.
     fn draft_manifest(&self, name: &str, sheet: &Value, spoken: &str, model: Option<&Value>) -> Result<Value> {
         let wanted = referential::needs(sheet);
+        let planned = referential::planned_spaces(&wanted).iter().map(|(t, served)| format!("- {t}{}", if served.is_empty() { String::new() } else { format!(" (pour : {})", served.join(", ")) })).collect::<Vec<_>>().join("\n");
         let told = referential::brief_rows(sheet, false).iter().map(|r| format!("- {} : {}", plain(&r[1]), plain(&r[2]))).collect::<Vec<_>>().join("\n");
         let prompt = format!(r##"{}
 Fiche du projet, validée par la personne (c'est la référence) :
 {told}
-Besoins à couvrir : {}. Chaque besoin doit avoir un Space de son type, aucun Space sans besoin, et chaque Space (hors Knowledge) a des livrables tirés de la fiche.
+Spaces du projet, fixés par le référentiel et montrés à la personne : ni plus, ni moins, un par type.
+{}
+Donne à chacun un nom propre au projet, un objectif et des livrables tirés de la fiche.
 
 Conversation (contexte) :
 {spoken}
 
-Écris le manifeste du projet « {name} ». Ne choisis que les Spaces que le besoin demande réellement, dans les types du référentiel. Format :
+Écris le manifeste du projet « {name} ». Format :
 {{"project":{{"stack":{{"front":"…","back":"…","base":"…","code":"…","raison":"pourquoi, en 2 phrases"}},
 "docs":{{"SPECIFICATIONS.md":"fonctions, pages, règles","TECHNOLOGIES.md":"choix et raisons"}},
 "design":{{"colors":{{"primary":"#RRGGBB","secondary":"#RRGGBB","background":"#RRGGBB","surface":"#RRGGBB","text":"#RRGGBB","muted":"#RRGGBB"}},"fonts":{{"title":"police Google Fonts","body":"police Google Fonts"}},"radius":12,"voice":"ton en une phrase"}},
 "pages":[{{"name":"Accueil","title":"titre fort","subtitle":"une phrase","cta":"bouton","sections":[{{"title":"...","text":"1 à 2 phrases"}}]}}],
 "api":[{{"method":"GET","path":"/api/...","description":"..."}}]}},
 "spaces":[{{"type":"un type du référentiel","name":"nom court","objective":"ce que ce Space doit obtenir","deliverables":["…"],"rules":["…"],"required_info":["information à obtenir d'un autre Space, ex. logo"]}}]}}
-"stack", "pages" et "api" seulement si le projet a du code (sinon omets-les) ; 3 pages au maximum, 3 sections par page. "design" seulement s'il y a une identité visuelle. Contraste lisible entre text et background. Aucune valeur secrète. Aucun champ en plus."##, referential::catalogue(), wanted.join(", "));
+"stack", "pages" et "api" seulement si le projet a du code (sinon omets-les) ; 3 pages au maximum, 3 sections par page. "design" seulement s'il y a une identité visuelle. Contraste lisible entre text et background. Aucune valeur secrète. Aucun champ en plus."##, referential::catalogue(), planned);
         let system = format!("{ONE} Réponds UNIQUEMENT en JSON valide.");
         let mut errors = Vec::new();
         for _ in 0..2 {
             let again = if errors.is_empty() { String::new() } else { format!("\n\nLe serveur a refusé ta réponse précédente. Corrige ces écarts :\n{}", errors.join("\n")) };
             let mut answer = ask_json(self, &system, &format!("{prompt}{again}"), &[], model)?;
             answer["project"]["name"] = name.into();
+            answer["spaces"] = referential::impose(&answer["spaces"], &wanted);
             match referential::manifest(&answer) {
                 Ok(manifest) => {
                     errors = referential::covers(&manifest, &wanted);
@@ -592,6 +596,12 @@ Conversation (contexte) :
         let write = |folder: &Path, path: &str, content: &str| files.save(folder, path, content.as_bytes());
         let docs = folder_of("Knowledge").ok_or_else(|| refused("Space Knowledge absent"))?;
 
+        // La source de vérité : chaque information validée, avec son statut.
+        for r in &rows {
+            let said = plain(&r[2]);
+            let (status, source) = if said == referential::PENDING { ("inconnu", "") } else { (referential::status_of(&plain(&r[5])), r[5].as_str().unwrap_or("toi")) };
+            self.log_sheet(id, &plain(&r[0]), &said, status, source, "personne")?;
+        }
         write(&docs, "FICHE_PROJET.md", &format!("# Fiche du projet {name}\n\n{brief}\n"))?;
         let doc_texts = p["docs"].as_object().cloned().unwrap_or_default();
         let odd = Regex::new(r"[^A-Za-z0-9_.-]").expect("expression fixe");
