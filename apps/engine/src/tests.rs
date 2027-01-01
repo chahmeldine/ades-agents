@@ -1142,3 +1142,50 @@ fn two_prend_le_relais_sans_harceler() {
     app.pause_questions("pb", true).unwrap();
     assert_eq!(app.check_in(Utc::now() + Duration::days(3)).unwrap(), 0);
 }
+
+/// Un fact change ou un fichier disparaît : les tâches sur ce qui en dépend se créent sans qu'on les demande.
+#[test]
+fn un_changement_cree_les_taches_de_ce_qui_en_depend() {
+    use chrono::{Duration, Utc};
+    let d = temp("chaine");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let space = |key: &str, name: &str| crate::agents::Space { key: key.into(), name: name.into(), r#type: "Design".into(), ..Default::default() };
+    app.remember_spaces("pb", "Bougies", &[space("design", "Identité")]).unwrap();
+    app.remember_spaces("pb", "Bougies", &[space("coding", "Boutique")]).unwrap();
+    for (id, space, path, mission) in [("charte", "design", "charte.md", ""), ("page", "coding", "page.html", "m1"), ("mail", "coding", "mail.md", "m2")] {
+        app.db.run("insert into artefacts(id,project,space,path,type,version,mission_id,deleted) values(?,'pb',?,?,'text',1,?,0)", rusqlite::params![id, space, path, mission]).unwrap();
+    }
+    app.set_fact("charte", "couleur", "bleu", "Toi").unwrap();
+    // La page a été faite en lisant la couleur ; le mail en lisant la page.
+    app.db.run("insert into inputs values('m1','charte','couleur',1,'bleu','')", []).unwrap();
+    app.db.run("insert into inputs values('m2','page','',1,'','')", []).unwrap();
+    let later = || Utc::now() + Duration::minutes(1);
+    assert_eq!(app.update_dependents("pb", later()).unwrap(), 0, "rien n'a changé");
+
+    app.set_fact("charte", "couleur", "rouge", "Toi").unwrap();
+    assert_eq!(app.update_dependents("pb", Utc::now()).unwrap(), 0, "on attend la fin des corrections");
+    assert_eq!(app.update_dependents("pb", later()).unwrap(), 2, "la page, puis le mail qui en dépend");
+    let steps = app.db.all("select task,after from plan_steps order by rowid", []).unwrap();
+    let said = format!("{} / {}", crate::db::text(&steps[0], "task"), crate::db::text(&steps[1], "task"));
+    assert!(said.contains("page.html") && said.contains("« bleu » à « rouge »") && said.contains("mail.md"), "{said}");
+    assert!(crate::db::text(&steps[1], "after").contains("maj"), "le mail attend la page");
+    let chat = app.db.all("select text from chat where project_id='ui:pb:two' order by id", []).unwrap();
+    assert!(crate::db::text(&chat[0], "text").contains("J'ai créé 2 tâche(s)"));
+    // Le même changement ne crée pas deux fois les tâches.
+    app.db.run("update missions set status='done' where project_id='pb'", []).unwrap();
+    assert_eq!(app.update_dependents("pb", later()).unwrap(), 0);
+
+    // Supprimer un fichier : ce qui l'a lu est à revoir.
+    app.db.run("update stale set resolved='x'", []).unwrap();
+    app.db.run("update artefacts set deleted=1 where id='page'", []).unwrap();
+    assert_eq!(app.update_dependents("pb", later()).unwrap(), 1);
+    let last = app.db.all("select task from plan_steps order by rowid desc limit 1", []).unwrap();
+    assert!(crate::db::text(&last[0], "task").contains("« page.html » a été supprimé"), "{}", crate::db::text(&last[0], "task"));
+
+    // Un fact retiré compte comme un changement.
+    app.db.run("update missions set status='done' where project_id='pb'", []).unwrap();
+    app.db.run("update stale set resolved='x'", []).unwrap();
+    app.db.run("insert into inputs values('m2','charte','couleur',1,'rouge','')", []).unwrap();
+    app.remove_fact("charte", "couleur").unwrap();
+    assert!(app.stale_listing("pb", None).unwrap().iter().any(|r| r["why"].as_str().unwrap().contains("(supprimé)")));
+}

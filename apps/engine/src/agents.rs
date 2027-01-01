@@ -920,6 +920,7 @@ pub fn start(app: &Arc<App>, mut t: Turn) -> Result<()> {
     for s in &t.spaces {
         app.files().ensure_space(&app.meta(&t.project, &t.project_name, s))?;
     }
+    app.remember_spaces(&t.project, &t.project_name, &t.spaces)?;
     let key = chat_key(&t.project, &t.space);
     let space = t.spaces.iter().find(|s| s.key == t.space).cloned();
     if !t.space.is_empty() && space.is_none() {

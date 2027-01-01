@@ -250,6 +250,13 @@ impl App {
         self.db.one("select * from facts where artefact_id=? and name=?", params![id, name])?.ok_or_else(|| refused(format!("Fact « {name} » inconnu")))
     }
 
+    /// La personne supprime un fact : ce qui s'en servait est à revoir.
+    pub fn remove_fact(&self, id: &str, name: &str) -> Result<()> {
+        let Some(old) = self.db.one("select value from facts where artefact_id=? and name=?", params![id, name])? else { return Ok(()) };
+        self.db.run("delete from facts where artefact_id=? and name=?", params![id, name])?;
+        self.fact_changed(id, name, text(&old, "value"), crate::reactive::DELETED)
+    }
+
     /// Confirmer, refuser, retirer ou rétablir un fact. Un agent ne confirme jamais ce qu'il a produit.
     pub fn decide_fact(&self, id: &str, name: &str, action: &str, why: &str, by: &str) -> Result<()> {
         let f = self.fact(id, name)?;

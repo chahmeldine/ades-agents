@@ -189,7 +189,7 @@ impl App {
     }
 
     /// Valide le plan (tout est refusé d'un bloc) puis l'enregistre.
-    fn create_plan(&self, ctx: &Context, mission: &str, raw: &Value) -> Result<String> {
+    pub(crate) fn create_plan(&self, ctx: &Context, mission: &str, raw: &Value) -> Result<String> {
         let steps = self.clean(ctx, raw)?;
         for s in &steps {
             let mut upstream = HashSet::new();
@@ -437,8 +437,9 @@ impl App {
     }
 
     /// Les étapes qui remettent à jour les artefacts « à revoir ». Un Space protégé est laissé à la personne.
-    fn refresh_steps(&self, ctx: &Context) -> Result<(Vec<Value>, Vec<String>)> {
-        let rows = self.stale_listing(&ctx.project, Some(""))?;
+    pub(crate) fn refresh_steps(&self, ctx: &Context, only: Option<&HashSet<String>>) -> Result<(Vec<Value>, Vec<String>)> {
+        let mut rows = self.stale_listing(&ctx.project, Some(""))?;
+        rows.retain(|r| only.is_none_or(|o| o.contains(&arg_text(&r["artefact"]))));
         let find = |key: &Value| ctx.spaces.iter().find(|s| *key == s.key);
         let ids: BTreeMap<String, String> = rows.iter().enumerate().filter(|(_, r)| find(&r["space"]).is_some_and(|s| !s.protect.1)).map(|(n, r)| (arg_text(&r["artefact"]), format!("maj{}", n + 1))).collect();
         let (mut steps, mut skipped) = (Vec::new(), Vec::new());
@@ -497,7 +498,7 @@ impl App {
                     else { rows.iter().map(|r| format!("- {} ({}){} : {}", arg_text(&r["path"]), arg_text(&r["space"]), if r["direct"] == true { "" } else { " [indirect]" }, arg_text(&r["why"]))).collect::<Vec<_>>().join("\n") })
             }),
             Tool::new("refresh_stale", "Remet à jour les artefacts à revoir : pose un plan, le plus direct d'abord, chaque Space relit la source modifiée. Les anciennes versions restent.", &[], move |_| {
-                let (steps, skipped) = self.refresh_steps(ctx).map_err(said_no)?;
+                let (steps, skipped) = self.refresh_steps(ctx, None).map_err(said_no)?;
                 let note = if skipped.is_empty() { String::new() } else { format!("\n\nÀ laisser à la personne (Space protégé) :\n{}", skipped.join("\n")) };
                 if steps.is_empty() {
                     return Ok(format!("Rien à remettre à jour.{note}"));

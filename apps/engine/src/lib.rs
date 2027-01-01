@@ -23,6 +23,7 @@ mod mail;
 mod studio;
 mod actions;
 mod automations;
+mod cascade;
 mod checkin;
 mod papers;
 mod memory;
@@ -353,6 +354,15 @@ pub async fn serve(app: App, preferred: u16) -> io::Result<(SocketAddr, impl std
             }
             if let Err(e) = watched.check_in(chrono::Utc::now()) {
                 eprintln!("relève par TWO : {e:?}");
+            }
+        });
+    }
+    {
+        let watched = app.clone();
+        std::thread::spawn(move || loop {
+            std::thread::sleep(std::time::Duration::from_secs(20));
+            if let Err(e) = watched.update_all(chrono::Utc::now()) {
+                eprintln!("mises à jour en chaîne : {e:?}");
             }
         });
     }

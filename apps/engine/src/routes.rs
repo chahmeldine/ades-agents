@@ -447,7 +447,7 @@ async fn post_artefact(State(app): State<Shared>, headers: HeaderMap, Query(q): 
             app.files().save_as(&folder, &d.path, &bytes, "Toi (restauration)", None)?;
         }
         "fact" => app.set_fact(&id, &d.name, &d.value, HUMAN)?,
-        "unfact" => app.db.run("delete from facts where artefact_id=? and name=?", rusqlite::params![id, d.name])?,
+        "unfact" => app.remove_fact(&id, &d.name)?,
         "link" => {
             app.link(&q.project, &q.space, &d.target, &mode, HUMAN)?;
         }

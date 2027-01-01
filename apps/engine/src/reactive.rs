@@ -23,7 +23,15 @@ impl Drop for Reading {
     }
 }
 
+/// Marque d'une source qui n'existe plus.
+pub const DELETED: &str = "(supprimé)";
+
 impl App {
+    pub(crate) fn artefact_deleted(&self, project: &str, artefact: &str) -> Result<()> {
+        let readers = self.readers("select distinct mission from inputs where artefact=?", params![artefact])?;
+        self.spread(project, artefact, readers, artefact, "", "", DELETED)
+    }
+
     fn record_input(&self, mission: &str, artefact: &str, version: i64, fact: &str, value: &str) -> Result<()> {
         self.db.run("insert into inputs values(?,?,?,?,?,?) on conflict(mission,artefact,fact) do update set version=excluded.version, value=excluded.value, ts=excluded.ts",
             params![mission, artefact, fact, version, value, now()])
@@ -55,7 +63,11 @@ impl App {
                     continue;
                 }
                 match self.db.one("select id from stale where artefact=? and cause=? and fact=? and resolved is null", params![id, cause, fact])? {
-                    Some(open) => self.db.run("update stale set new=?, ts=? where id=?", params![new, now(), int(&open, "id")])?,
+                    // La source a encore changé : la tâche déjà créée ne suffit plus.
+                    Some(open) => {
+                        self.db.run("delete from stale_planned where stale=?", [int(&open, "id")])?;
+                        self.db.run("update stale set new=?, ts=? where id=?", params![new, now(), int(&open, "id")])?
+                    }
                     None => self.db.run("insert into stale(project,artefact,cause,fact,old,new,via,direct,ts) values(?,?,?,?,?,?,?,?,?)",
                         params![project, id, cause, fact, old, new, if direct { "" } else { &via }, direct, now()])?,
                 }
@@ -98,7 +110,10 @@ impl App {
             }
         }
         let place = source.as_ref().map_or_else(|| "une source supprimée".into(), |s| format!("« {} »", text(s, "path")));
-        let mut what = if text(row, "fact").is_empty() {
+        let mut what = if text(row, "new") == DELETED && text(row, "fact").is_empty() {
+            let old = self.db.one("select path from artefacts where id=?", [text(row, "cause")])?;
+            format!("« {} » a été supprimé", old.map_or_else(|| "une source".into(), |a| text(&a, "path").to_string()))
+        } else if text(row, "fact").is_empty() {
             format!("{place} a une nouvelle version stable ({})", text(row, "new"))
         } else {
             format!("le fact {} de {place} est passé de « {} » à « {} »", text(row, "fact"), text(row, "old"), text(row, "new"))
