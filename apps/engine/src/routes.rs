@@ -782,14 +782,20 @@ async fn get_automations(State(app): State<Shared>, Query(q): Query<SpaceQuery>)
     Ok(Json(work(move || app.automations(&q.project, &q.space)).await?))
 }
 
+async fn get_all_automations(State(app): State<Shared>) -> Result<Json<Value>> {
+    Ok(Json(work(move || app.all_automations()).await?))
+}
+
 #[derive(Deserialize)]
 struct AutomationIn {
-    /// « add », « on », « off » ou « delete ».
+    /// « add », « on », « off », « now », « delete », ou « spaces » (l'identifiant est alors celui du projet).
     action: String,
     #[serde(default)]
     id: String,
     #[serde(default)]
     rule: Option<crate::automations::Rule>,
+    #[serde(default)]
+    specs: String,
 }
 
 async fn post_automations(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<AutomationIn>) -> Result<Json<Value>> {
@@ -797,7 +803,12 @@ async fn post_automations(State(app): State<Shared>, headers: HeaderMap, Payload
     work(move || {
         match d.rule {
             Some(rule) if d.action == "add" => app.save_automation(&rule)?,
+            _ if d.action == "spaces" => app.automation_spaces(&d.id, &d.specs)?,
             _ => app.switch_automation(&d.id, &d.action)?,
+        }
+        // « Lancer » part tout de suite, sans attendre la minuterie.
+        if d.action == "now" {
+            crate::automations::tick(&app)?;
         }
         Ok(Json(json!({ "ok": true })))
     }).await
@@ -1873,6 +1884,7 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/media/cut", post(post_cut))
         .route("/api/ui/mail", get(get_mail))
         .route("/api/ui/automations", get(get_automations).post(post_automations))
+        .route("/api/ui/automations/all", get(get_all_automations))
         .route("/api/ui/mail/sync", post(post_mail_sync))
         .route("/api/ui/mail/send", post(post_mail_send))
         .route("/api/ui/chat", get(chat).post(post_chat))

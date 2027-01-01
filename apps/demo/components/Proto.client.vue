@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import Automations from "./Automations.vue";
 import { watch, computed, h, onMounted } from "vue";
 import DevicesDialog from "./DevicesDialog.vue";
 import PasswordsDialog from "./PasswordsDialog.vue";
 import ConnectDialog from "./ConnectDialog.vue";
-import OneBot from "./OneBot.vue";
 import ModelDialog from "./ModelDialog.vue";
 import Sheet from "./Sheet.vue";
 import SpaceCenter from "./SpaceCenter.vue";
@@ -31,7 +31,8 @@ const View = () => render(vals.value);
 // Les vrais outils vivent dans les widgets de la maquette (+ Widget, déplacer, redimensionner, réduire).
 const center = (mode: string) => () => (ws.spaceKey && ws.space ? h(SpaceCenter, { key: `${ws.spaceKey}|${mode}`, ws, mode }) : null);
 Object.assign(slots, {
-  "acrom-fiche": () => h(FicheProjet, { logic, importer }),
+  "acrom-autos": () => h(Automations, { logic, ws }),
+      "acrom-fiche": () => h(FicheProjet, { logic, importer }),
   "acrom-ide": center("ide"),
   "acrom-read": center("read"),
   "acrom-design": center("design"),
@@ -65,7 +66,6 @@ function connected(message: string) { live.tool = ""; logic.setState({ toast: me
 </script>
 <template>
   <View />
-  <OneBot v-if="ws.project" :ws="ws" :logic="logic" />
   <ModelDialog v-if="live.selected" :key="live.selected.key" :family="live.selected" @close="live.selected = null" @changed="loadModels(); loadVault()" />
   <UrlDialog v-if="live.url" :kind="live.url" @close="live.url = ''" @done="added" />
   <Sheet v-if="live.sheet" :sheet="live.sheet" @close="live.sheet = null" />
