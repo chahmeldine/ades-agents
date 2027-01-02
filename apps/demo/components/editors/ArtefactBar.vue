@@ -4,7 +4,7 @@ import { LOCALE } from "~/proto/lang";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 const props = defineProps<{ ws: any; before?: () => Promise<void>; menu?: boolean }>();
 const ws = props.ws;
-const art = ref<any>(null), review = ref<{ toConfirm: any[]; obsolete: any[] }>({ toConfirm: [], obsolete: [] }), tab = ref(""), name = ref(""), value = ref(""), target = ref(""), mode = ref("vivant");
+const art = ref<any>(null), review = ref<{ toConfirm: any[]; obsolete: any[] }>({ toConfirm: [], obsolete: [] }), tab = ref(""), target = ref(""), mode = ref("vivant");
 const entry = computed(() => ws.entries.find((e: any) => e.path === ws.open));
 // Protection du fichier ouvert et de ses facts : lecture, écriture, ou les deux.
 const prot = ref<any[]>([]);
@@ -34,7 +34,7 @@ const away = (e: PointerEvent) => { if (props.menu && !root.value?.contains(e.ta
 if (typeof document !== "undefined") document.addEventListener("pointerdown", away);
 onBeforeUnmount(() => document.removeEventListener("pointerdown", away));
 const waiting = computed(() => review.value.toConfirm.length + review.value.obsolete.length);
-const unconfirmed = (a: any) => (a?.facts ?? []).filter((f: any) => f.status !== "stable" || f.proposal).length;
+const unconfirmed = (a: any) => (a?.facts ?? []).filter((f: any) => (f.status !== "stable" && f.author !== "SIX") || f.proposal).length;
 async function factAct(path: string, name: string, action: string, why = "") {
   await props.before?.();
   if (await ws.post("fact", { path, name, action, why })) ws.toast(action === "confirm" ? "Confirmé : c'est bien un fact." : action === "reject" ? "Refusé." : "Retiré : ce fact est obsolète.");
@@ -51,10 +51,6 @@ async function act(body: any) {
 }
 async function stable() { if (await act({ action: "stable" })) ws.toast("Validé : c'est la version de référence."); }
 async function restore(version: number) { if (await act({ action: "restore", version })) { tab.value = ""; ws.version++; ws.toast(`Version ${version} restaurée.`); } }
-async function addFact() {
-  if (!name.value.trim() || !value.value.trim()) return;
-  if (await act({ action: "fact", name: name.value.trim().replace(/\s+/g, "_"), value: value.value.trim() })) name.value = value.value = "";
-}
 async function addLink() { if (target.value && (await act({ action: "link", target: target.value, mode: mode.value }))) target.value = ""; }
 const when = (ts: string) => new Date(ts).toLocaleString(LOCALE, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const spaceName = (key: string) => ws.names.spaces.find((s: any) => s.key === key)?.name ?? key;
@@ -106,17 +102,16 @@ const show = (t: string) => { tab.value = tab.value === t ? "" : t; if (tab.valu
         <p v-if="!waiting">Rien à revoir.</p>
       </template>
       <template v-else-if="tab === 'f'">
-        <p v-if="!art.facts.length">Aucune valeur enregistrée. Par exemple : siren, couleur_principale.</p>
+        <p v-if="!art.facts.length">Aucune valeur repérée. Écris par exemple « Prix : 129 € » dans le document : elle apparaîtra ici toute seule.</p>
         <div v-for="f in art.facts" :key="f.name" class="line">
-          <span><b>{{ f.name }}</b> {{ f.value }} <i>· {{ f.human ? "fixé par toi" : f.author }}</i> <em v-if="f.status !== 'stable'" class="tag">à confirmer</em>
+          <span><b>{{ f.name }}</b> {{ f.value }} <i>· {{ f.human ? "fixé par toi" : f.author === "SIX" ? "lu dans le document" : f.author }}</i> <em v-if="f.status !== 'stable' && f.author !== 'SIX'" class="tag">à confirmer</em>
             <template v-if="f.proposal"><br /><em class="tag">proposé</em> {{ f.proposal }} <i>· {{ f.proposal_by }}</i></template>
             <details v-if="f.history?.length > 1"><summary>Anciennes valeurs ({{ f.history.length - 1 }})</summary><div v-for="(h, i) in f.history.slice(1)" :key="i">{{ h.value }} <i>· {{ h.author === "Toi" ? "toi" : h.author }} · {{ when(h.ts) }}</i></div></details></span>
           <span class="acts">
-            <template v-if="f.status !== 'stable' || f.proposal"><button type="button" @click="factAct(ws.open, f.name, 'confirm')">Confirmer</button><button type="button" @click="factAct(ws.open, f.name, 'reject')">Refuser</button></template>
-            <button v-else type="button" :aria-label="`Retirer ${f.name}`" @click="act({ action: 'unfact', name: f.name })">✕</button>
+            <template v-if="(f.status !== 'stable' && f.author !== 'SIX') || f.proposal"><button type="button" @click="factAct(ws.open, f.name, 'confirm')">Confirmer</button><button type="button" @click="factAct(ws.open, f.name, 'reject')">Refuser</button></template>
+            <button v-else-if="f.author !== 'SIX'" type="button" :aria-label="`Retirer ${f.name}`" @click="act({ action: 'unfact', name: f.name })">✕</button>
           </span>
         </div>
-        <form @submit.prevent="addFact"><input v-model="name" placeholder="nom" aria-label="Nom du fact" /><input v-model="value" placeholder="valeur" aria-label="Valeur du fact" /><button type="submit">Ajouter</button></form>
       </template>
       <template v-else>
         <div v-for="l in art.usedBy" :key="'u' + l.id" class="line"><span>Utilisé par <b>{{ spaceName(l.from) }}</b> · {{ l.mode === "figé" ? `figé, version ${l.version}` : "vivant" }}</span></div>

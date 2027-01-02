@@ -537,6 +537,19 @@ struct FactIn {
     why: String,
 }
 
+#[derive(Deserialize)]
+struct FactQuery {
+    project: String,
+    id: String,
+}
+
+/// La valeur d'un fact par son identifiant, pour les renvois d'un document ouvert.
+async fn get_fact(State(app): State<Shared>, Query(q): Query<FactQuery>) -> Result<Json<Value>> {
+    bounded(&q.id, 140)?;
+    let found = tokio::task::spawn_blocking(move || app.fact_by_id(&q.project, "", &q.id)).await.map_err(|_| refused("Erreur interne"))??;
+    Ok(Json(found.into()))
+}
+
 async fn post_fact(State(app): State<Shared>, headers: HeaderMap, Query(q): Query<Space>, Payload(d): Payload<FactIn>) -> Result<Json<Value>> {
     from_page(&headers)?;
     bounded(&d.path, 300)?;
@@ -2188,5 +2201,5 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/agents/skill", post(post_agent_skill))
         .route("/api/ui/protection", get(get_protection).post(post_protection))
         .route("/api/ui/artefact", get(get_artefact).post(post_artefact))
-        .route("/api/ui/fact", post(post_fact))
+        .route("/api/ui/fact", get(get_fact).post(post_fact))
 }

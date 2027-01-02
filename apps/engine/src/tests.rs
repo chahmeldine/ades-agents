@@ -607,7 +607,7 @@ fn les_fichiers_ranges_donnent_des_facts_et_les_contradictions() {
     let folder = app.files().space_dir("p1", "office").unwrap();
     app.files().save(&folder, "kbis.md", "# Extrait Kbis\nSIREN : 123 456 789\nContact : a@exemple.fr, 01 23 45 67 89".as_bytes()).unwrap();
     app.files().save(&folder, "statuts.md", "# Statuts\nSIREN 987654321\nSIRET : 123 456 789 00012".as_bytes()).unwrap();
-    let lines = app.ingest("p1", "office", &["kbis.md".into(), "statuts.md".into()], "TWO-p").unwrap();
+    let lines = app.ingest("p1", "office", &["kbis.md".into(), "statuts.md".into()]).unwrap();
     assert!(lines[0].contains("siren 123456789") && lines[0].contains("email a@exemple.fr"), "{lines:?}");
     assert!(lines[1].contains("siret 12345678900012"), "{lines:?}");
     let clash = app.contradictions("p1", "").unwrap();
@@ -1676,9 +1676,92 @@ fn l_agent_clique_et_remplit_un_vrai_site() {
     assert_eq!(after["title"], "Envoyé Paris Zoé", "{after}");
     act(id(&after, "Suite"), "click", "");
     assert!(see()["url"].as_str().unwrap().ends_with("/b"), "un lien vers un nouvel onglet reste dans le widget");
-    let (n, image, _) = app.live("p1", "web").unwrap().frame(0);
+    // Une navigation fait avancer le numéro avant la première image : on attend l'image elle-même.
+    let (mut n, mut image, _) = app.live("p1", "web").unwrap().frame(0);
+    for _ in 0..50 {
+        if !image.is_empty() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        (n, image, _) = app.live("p1", "web").unwrap().frame(0);
+    }
     assert!(n > 0 && image.starts_with(&[0xff, 0xd8]), "la page s'affiche");
     let start = std::time::Instant::now();
     ask(serde_json::json!({ "op": "close" })).unwrap();
     assert!(start.elapsed() < std::time::Duration::from_secs(4), "le navigateur ne se ferme pas");
+}
+
+/// Une valeur écrite dans un document devient un fact toute seule, avec sa fiche cachée ; la changer corrige les copies sans modèle.
+#[test]
+fn une_valeur_changee_se_reporte_sans_modele() {
+    use chrono::{Duration, Utc};
+    let d = temp("fiches");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let space = |key: &str, name: &str| crate::agents::Space { key: key.into(), name: name.into(), r#type: "Office".into(), ..Default::default() };
+    app.remember_spaces("pf", "Lampe", &[space("office", "Bureau"), space("site", "Site")]).unwrap();
+    let (office, site) = (app.files().space_dir("pf", "office").unwrap(), app.files().space_dir("pf", "site").unwrap());
+    let offer = |price: &str| format!("# Offre\n\n**Prix** : {price}\n**Livraison** : 9,90 €\n");
+    app.files().save(&office, "offre.md", offer("129 €").as_bytes()).unwrap();
+    app.sheets("pf", true).unwrap();
+    let id = crate::db::text(&app.store("pf", "office").find("offre.md").unwrap().unwrap(), "id").to_string();
+
+    // La fiche, à côté, cachée de l'explorateur et des chemins de l'interface.
+    let sheet = || serde_json::from_slice::<serde_json::Value>(&fs::read(office.join(".ades/offre.md.json")).unwrap()).unwrap();
+    let price = |s: &serde_json::Value| s["facts"].as_array().unwrap().iter().find(|f| f["name"] == "prix").unwrap().clone();
+    assert_eq!(price(&sheet())["value"], "129 €");
+    assert_eq!(price(&sheet())["id"], format!("{id}#prix"));
+    assert!(crate::files::listing(&office).unwrap().iter().all(|e| !e["path"].as_str().unwrap().contains(".ades")));
+    assert!(crate::files::inside(&office, ".ades/offre.md.json").is_err());
+    // Par identifiant ou par nom, et dans un renvoi.
+    assert_eq!(app.fact_by_id("pf", "site", &format!("{id}#prix")).unwrap()[0]["value"], "129 €");
+    assert_eq!(app.fact_by_id("pf", "site", "Prix").unwrap().len(), 1);
+    assert_eq!(app.render("pf", "site", &format!("À {{{{{id}#prix}}}}")).unwrap(), ("À 129 €".to_string(), vec![]));
+    assert!(app.review("pf", &[("office".into(), "Bureau".into(), "Office".into())], "").unwrap()["toConfirm"].as_array().unwrap().is_empty());
+
+    // Trois fichiers faits par des agents qui ont lu l'offre.
+    for (n, text) in ["Seulement 129 € ! Soit 129 €, et pas 1129 €.", "Livré pour 9,90 €.", "Cent vingt-neuf euros"].iter().enumerate() {
+        let (path, mission) = (format!("p{n}.md"), format!("m{n}"));
+        app.files().save_as(&site, &path, text.as_bytes(), "FOURTH-Site", Some(&mission)).unwrap();
+        let _reading = crate::reactive::Reading::new(Some(&mission));
+        app.record_read(&id, 1, None).unwrap();
+    }
+    app.sheets("pf", true).unwrap();
+    app.files().save_as(&office, "offre.md", offer("149 €").as_bytes(), "FOURTH-Bureau", None).unwrap();
+    app.sheets("pf", true).unwrap();
+    assert_eq!(price(&sheet())["value"], "149 €");
+    let later = || Utc::now() + Duration::minutes(1);
+    assert_eq!(app.update_dependents("pf", later()).unwrap(), 0, "aucune mission d'agent");
+    assert_eq!(fs::read_to_string(site.join("p0.md")).unwrap(), "Seulement 149 € ! Soit 149 €, et pas 1129 €.");
+    assert_eq!(fs::read_to_string(site.join("p1.md")).unwrap(), "Livré pour 9,90 €.");
+    assert!(app.stale_listing("pf", None).unwrap().is_empty());
+    let mission = app.db.one("select summary,status,tokens from missions where project_id='pf'", []);
+    let mission = mission.or_else(|_| app.db.one("select summary,status from missions where project_id='pf'", [])).unwrap().unwrap();
+    assert!(crate::db::text(&mission, "status") == "done" && crate::db::text(&mission, "summary").contains("« 129 € » → « 149 € », 2 fois"));
+    assert_eq!(app.update_dependents("pf", later()).unwrap(), 0, "rien ne se relance");
+    assert_eq!(app.versions(crate::db::text(&app.store("pf", "site").find("p0.md").unwrap().unwrap(), "id")).unwrap().len(), 2, "l'ancienne version reste");
+
+    // La même valeur sous deux noms : on ne devine pas, un agent s'en charge.
+    app.files().save_as(&office, "offre.md", offer("9,90 €").as_bytes(), "FOURTH-Bureau", None).unwrap();
+    app.sheets("pf", true).unwrap();
+    app.update_dependents("pf", later()).unwrap();
+    app.db.run("update missions set status='done' where project_id='pf'", []).unwrap();
+    app.files().save_as(&office, "offre.md", offer("19 €").as_bytes(), "FOURTH-Bureau", None).unwrap();
+    app.sheets("pf", true).unwrap();
+    assert!(app.update_dependents("pf", later()).unwrap() > 0);
+    assert_eq!(fs::read_to_string(site.join("p1.md")).unwrap(), "Livré pour 9,90 €.");
+
+    // Un document posé dans le dossier sans passer par l'application, avant tout message à un agent.
+    let mail = app.files().ensure_space(&serde_json::json!({ "project": "neuf", "space": "admin", "projectName": "Neuf", "spaceName": "Papiers" })).unwrap();
+    fs::write(mail.join("bail.txt"), "Loyer : 800 €").unwrap();
+    app.all_sheets().unwrap(); // laisse 15 secondes à la personne pour finir d'écrire
+    app.sheets("neuf", true).unwrap();
+    assert!(fs::read_to_string(mail.join(".ades/bail.txt.json")).unwrap().contains("#loyer"));
+
+    // Une valeur protégée n'est ni dans la fiche ni donnée à un autre Space ; un fichier supprimé perd sa fiche.
+    app.set_protection("pf", "office", true, false, "offre.md", "livraison").unwrap();
+    assert!(app.fact_by_id("pf", "site", "livraison").unwrap().is_empty());
+    assert!(!sheet().to_string().contains("9,90") && sheet().to_string().contains("livraison"));
+    app.files().trash(&office, "offre.md").unwrap();
+    app.sheets("pf", true).unwrap();
+    assert!(!office.join(".ades/offre.md.json").exists());
 }

@@ -305,3 +305,12 @@ Mise à jour en chaîne (Chérif : « quand un fact est modifié, tout ce qui en
 - Licences : inventaire de toutes les dépendances. Aucune n'impose de licence au projet. MIT, Apache, BSD et les autres demandent de garder leur mention : `THIRD-PARTY.md` (lisible) et `THIRD-PARTY-LICENSES.txt` (textes complets, généré).
 - FFmpeg est sous GPL : il reste un programme séparé, téléchargé et lancé tel quel, jamais intégré au code.
 - Le SDK d'Anthropic (ancien serveur Node, `apps/demo/server`) n'est pas open source ; il n'est livré ni dans l'application ni dans l'image Docker.
+
+## Les facts se trouvent tout seuls (2 janv. 2027)
+
+- Demandé par la personne : ce n'est pas à elle de déclarer les facts. SIX les lit dans chaque document, sans modèle, et les range dans une fiche JSON cachée (`.ades/<fichier>.json`) du même Space. Code : `apps/engine/src/sheets.rs`.
+- Le document est la source, la base l'index, la fiche une copie lisible qui se refait. Écarté : la fiche comme seule source (deux endroits modifiables, donc deux vérités) ; un agent qui extrait (des tokens, et une erreur possible à chaque lecture).
+- Lecture par identifiant (`art_x#prix`) : outil `get_fact`, renvoi `{{art_x#prix}}`, route `GET /api/ui/fact`. Écarté : laisser un agent ouvrir la fiche d'un autre Space, ce qui aurait contourné les protections et la trace des lectures.
+- Une valeur change : un renvoi suit seul ; une copie mot pour mot est corrigée sans token ; un doute (valeur reformulée, même valeur sous deux noms, fichier protégé) va à un agent. Mieux vaut un token de trop qu'un remplacement faux.
+- Un fact lu dans un document n'est plus « à confirmer » un par un : valider le document suffit. Le formulaire d'ajout à la main a disparu.
+- Pas encore dans la version serveur (`apps/api`).

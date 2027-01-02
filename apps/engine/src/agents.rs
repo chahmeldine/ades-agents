@@ -396,7 +396,7 @@ impl App {
         let (skill_tool, skill_names) = self.skill_tool(&m.mission, FOUR, (&m.project, &m.space.key, "four"));
         tools.push(skill_tool);
         let specs = if m.space.specs.is_empty() { "(non renseignées)" } else { &m.space.specs };
-        let system = format!("Tu es {FOUR} du Space « {} » ({}). Réalise la mission en lisant et écrivant les fichiers du Space. Fais seulement ce qui est demandé. Une valeur précise que d'autres Spaces réutiliseront s'enregistre avec set_fact ; ce qui vient d'un autre Space se relie avec link_artefact. Les liens de ce Space (list_artefacts) pointent vers ce que les autres Spaces lui ont remis : lis-les avec read_link avant de produire. Une valeur déjà fixée comme fact ne se recopie pas : écris {{{{chemin#nom}}}} (ou {{{{space:chemin#nom}}}} pour un autre Space) et elle restera à jour. Un fichier d'un autre Space (logo, mentions légales) ne se recopie pas non plus : écris {{{{space:chemin}}}}, par exemple {{{{design:logo.svg}}}} dans une image ou une signature, et il suivra ses changements. Termine par un résumé court. Si une information indispensable manque, remonte-la avec need_info au lieu de l'inventer.{}{}\n{}\nSpecs du Space (consignes de l'utilisateur) :\n{specs}",
+        let system = format!("Tu es {FOUR} du Space « {} » ({}). Réalise la mission en lisant et écrivant les fichiers du Space. Fais seulement ce qui est demandé. Les valeurs qu'un document nomme (« Prix : 129 € », un tableau à deux colonnes) deviennent des facts toutes seules ; une valeur que le document ne nomme pas s'enregistre avec set_fact. Pour retrouver une valeur du projet, get_fact la donne par son nom ou son identifiant ; ce qui vient d'un autre Space se relie avec link_artefact. Les liens de ce Space (list_artefacts) pointent vers ce que les autres Spaces lui ont remis : lis-les avec read_link avant de produire. Une valeur déjà fixée comme fact ne se recopie pas : écris {{{{chemin#nom}}}} (ou {{{{space:chemin#nom}}}} pour un autre Space) et elle restera à jour. Un fichier d'un autre Space (logo, mentions légales) ne se recopie pas non plus : écris {{{{space:chemin}}}}, par exemple {{{{design:logo.svg}}}} dans une image ou une signature, et il suivra ses changements. Termine par un résumé court. Si une information indispensable manque, remonte-la avec need_info au lieu de l'inventer.{}{}\n{}\nSpecs du Space (consignes de l'utilisateur) :\n{specs}",
             m.space.name, m.space.r#type, reach(&others), focus(m), kind_rules(&m.space.r#type));
         let system = format!("{system}\nMes skills (lis-les avec read_skill avant de t'en servir) :\n{skill_names}{}{}", self.known(m, &order.task), installed_agents(&self.data, &m.space.name));
         let system = format!("{system}{}{}{}", self.required_pack(&m.project, &m.spaces, &m.space)?, self.prescriptions(&m.project), self.code_note(m));
@@ -806,7 +806,7 @@ impl App {
             self.say(key, &two, &format!("{two} a rangé {} document(s) dans « {} »", done.len(), s.name), "event")?;
             self.files().ensure_space(&self.meta(&t.project, &t.project_name, s))?;
             // Les valeurs précises de ces fichiers deviennent des facts, avec leur source.
-            let found = self.ingest(&t.project, &s.key, &done, &two)?;
+            let found = self.ingest(&t.project, &s.key, &done)?;
             let clash = self.contradictions(&t.project, "")?;
             let mut note = String::new();
             if !found.is_empty() {
@@ -868,6 +868,7 @@ impl App {
         tools.extend(self.lookout_tools(&t.project, key));
         tools.extend(self.memory_tools(&t.project, &t.spaces, &two, ""));
         tools.extend(self.plan_tools(&plan_context, &mission));
+        tools.push(tools::get_fact(self, &t.project, ""));
         // TWO complète la fiche au fil de la conversation.
         let open = self.open_questions(&t.project)?;
         let save = |a: &Value| -> Result<String> { Ok(format!("Noté dans la fiche : {}", self.note_info(&t.project, &arg(a, "field"), Some(&arg(a, "value")))?)) };

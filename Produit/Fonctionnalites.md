@@ -119,11 +119,12 @@ flowchart LR
 
 **What it is for.** TWO and THREE know the whole project: what is in the files, confirmed facts, decisions. Spaces pass data to each other by reference, without copies.
 
-**Why.** If a logo or a price changes in one place, the invoices, site and signatures referring to it follow. And a fact is held true only once confirmed.
+**Why.** If a logo or a price changes in one place, the invoices, site and signatures referring to it follow. You declare nothing: the values are read in the documents.
 
 **How to check.**
-- A fact written by an agent stays "to confirm" until you, or another agent, confirm it.
-- Change the value of a fact: the document showing it shows the new value, and what depends on it becomes "to review".
+- Write `Price: €129` in a document: within a minute, the fact is in its "Facts" tab.
+- Change that price: the files an agent made from it get the new value by themselves, without a token when they had copied it. When a sentence has to be rewritten, a task is created.
+- A value an agent adds itself, without it being in a document, stays "to confirm".
 - Remove a fact: its references appear broken.
 
 **Automated test.** Yes, with a simulated model. Search by meaning covers files only.
@@ -188,7 +189,7 @@ Every Space opens on its **home page**: a summary counted on its real files, the
 
 ### Orpheus, the pilot mode, and dictation
 
-**What it is for.** Click the head of TWO or THREE and speak: it drives the screen. Sending, publishing, deleting or approving waits for your yes, and one click stops it. `Ctrl + Shift + Space` dictates into any field.
+**What it is for.** Click the head of TWO or THREE and speak: it drives the screen. Sending, publishing, deleting or approving waits for your yes, and one click stops it. [How Orpheus works, and on which tools](/architecture/orphee). `Ctrl + Shift + Space` dictates into any field.
 
 **How to check.** Dictation works with the network off, once installed (about 200 MB, at the first use). On a Mac, the browser dictation is used instead.
 

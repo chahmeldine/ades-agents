@@ -17,6 +17,7 @@ mod git;
 mod history;
 mod ingest;
 mod knowledge;
+mod sheets;
 mod shelves;
 mod live;
 mod llm;
@@ -86,6 +87,8 @@ pub struct App {
     db: db::Db,
     /// Les discussions où un agent travaille.
     busy: Mutex<HashSet<String>>,
+    /// Une relecture des documents à la fois ; quand les fichiers de chaque projet ont été recensés.
+    reading: Mutex<HashMap<String, std::time::Instant>>,
     /// Où en est chaque workflow lancé.
     flows: Mutex<std::collections::HashMap<String, serde_json::Value>>,
     vault: Mutex<Option<Arc<vault::Vault>>>,
@@ -106,7 +109,7 @@ pub struct App {
 impl App {
     pub fn new(data: PathBuf, workspace: PathBuf, path: OsString) -> io::Result<App> {
         let db = db::Db::open(&data).map_err(|e| io::Error::other(format!("base de données : {e:?}")))?;
-        Ok(App { data, workspace, path, db, busy: Mutex::default(), flows: Mutex::default(), vault: Mutex::default(), store_cache: Mutex::default(), skills_cache: Mutex::default(), key: None, previews: Mutex::default(), lives: Default::default(), port: Default::default(), link: Mutex::default() })
+        Ok(App { data, workspace, path, db, busy: Mutex::default(), reading: Mutex::default(), flows: Mutex::default(), vault: Mutex::default(), store_cache: Mutex::default(), skills_cache: Mutex::default(), key: None, previews: Mutex::default(), lives: Default::default(), port: Default::default(), link: Mutex::default() })
     }
 }
 

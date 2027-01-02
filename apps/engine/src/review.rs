@@ -20,7 +20,8 @@ impl App {
         let visible = self.visible(project, spaces, here)?;
         let mine = |space: &str| visible.iter().any(|s| s == space) && (here.is_empty() || space == here);
         let rows = self.db.all("select f.*, a.space, a.path from facts f join artefacts a on a.id=f.artefact_id where a.project=? and a.deleted=0 and f.status<>'retired' and f.name<>'resume' order by a.space, a.path, f.name", [project])?;
-        let proposed = |r: &Row| text(r, "status") == "en-cours" || r.get("proposal").is_some_and(|p| !p.is_null());
+        // Lue dans le document : valider le document suffit.
+        let proposed = |r: &Row| (text(r, "status") == "en-cours" && text(r, "author") != crate::sheets::SIX) || r.get("proposal").is_some_and(|p| !p.is_null());
         let to_confirm: Vec<Value> = rows.iter().filter(|r| proposed(r) && mine(text(r, "space"))).map(|r| {
             let proposal = text(r, "proposal");
             json!({ "space": text(r, "space"), "path": text(r, "path"), "name": text(r, "name"), "value": if proposal.is_empty() { text(r, "value") } else { proposal },
@@ -30,7 +31,7 @@ impl App {
         let seen = |space: &str| visible.iter().any(|s| s == space);
         for f in rows.iter().filter(|f| seen(text(f, "space"))) {
             // Un document peut avoir plusieurs adresses ou couleurs.
-            if ["email", "telephone", "url", "couleur"].contains(&text(f, "name").split('_').next().unwrap_or_default()) {
+            if ["email", "telephone", "url", "couleur"].contains(&text(f, "name").split('_').next().unwrap_or_default()) || (text(f, "author") == crate::sheets::SIX && !text(f, "name").starts_with("sire")) {
                 continue;
             }
             let newer = rows.iter().find(|o| text(o, "name") == text(f, "name") && text(o, "artefact_id") != text(f, "artefact_id") && text(o, "value") != text(f, "value") && text(o, "ts") > text(f, "ts") && seen(text(o, "space")));

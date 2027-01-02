@@ -1,6 +1,6 @@
 [package]
 name = "ades"
-version = "0.6.2"
+version = "0.6.3"
 license = "AGPL-3.0-only"
 edition = "2021"
 description = "ADES SYSTEM, l'application de bureau"

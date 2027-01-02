@@ -17,9 +17,14 @@ static PATTERNS: LazyLock<Vec<(&str, Regex)>> = LazyLock::new(|| {
      ("url", r#"https?://[^\s)>\]"']+"#), ("couleur", r"#[0-9a-fA-F]{6}\b")]
         .into_iter().map(|(name, rx)| (name, Regex::new(rx).expect("expression fixe"))).collect()
 });
-const MAX_PER_KIND: usize = 5;
+pub(crate) const MAX_PER_KIND: usize = 5;
 /// Un document a légitimement plusieurs de ces valeurs : elles ne se contredisent pas.
 static MANY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(resume|email|telephone|url|couleur)(_\d+)?$").expect("expression fixe"));
+
+/// `email`, puis `email_2`, `email_3`…
+pub(crate) fn numbered(name: &str, n: usize) -> String {
+    if n == 0 { name.to_string() } else { format!("{name}_{}", n + 1) }
+}
 
 fn expected(kind: &str) -> &'static [&'static str] {
     match canon(kind) {
@@ -49,13 +54,13 @@ pub(crate) fn values(content: &str) -> Vec<(&'static str, Vec<String>)> {
     }).collect()
 }
 
-fn summary(content: &str) -> String {
+pub(crate) fn summary(content: &str) -> String {
     content.lines().map(|l| l.trim().trim_start_matches('#').trim()).find(|l| l.chars().count() >= 3).map(|l| l.chars().take(160).collect()).unwrap_or_default()
 }
 
 impl App {
     /// Enregistre les facts repérés dans ces fichiers ; rend une ligne par fichier où une valeur a été vue.
-    pub(crate) fn ingest(&self, project: &str, space: &str, paths: &[String], author: &str) -> Result<Vec<String>> {
+    pub(crate) fn ingest(&self, project: &str, space: &str, paths: &[String]) -> Result<Vec<String>> {
         let folder = self.files().space_dir(project, space)?;
         let mut lines = Vec::new();
         for path in paths {
@@ -68,18 +73,10 @@ impl App {
             // Illisible : rangé, sans fact.
             let Ok(content) = crate::routes::extract(&full) else { continue };
             let content: String = content.chars().take(240_000).collect();
-            let id = text(&artefact, "id").to_string();
-            let title = summary(&content);
-            if !title.is_empty() {
-                let _ = self.set_fact(&id, "resume", &title, author); // un fact fixé à la main reste
+            if let Some(found) = crate::sheets::read(&full) {
+                self.absorb(text(&artefact, "id"), found)?;
             }
             let got = values(&content);
-            for (name, found) in &got {
-                for (n, value) in found.iter().enumerate() {
-                    let fact = if n == 0 { name.to_string() } else { format!("{name}_{}", n + 1) };
-                    let _ = self.set_fact(&id, &fact, value, author);
-                }
-            }
             if !got.is_empty() {
                 let seen = got.iter().map(|(k, v)| format!("{k} {}", v.iter().take(2).cloned().collect::<Vec<_>>().join(", "))).collect::<Vec<_>>().join(", ");
                 lines.push(format!("{path} : {seen}"));
@@ -90,7 +87,7 @@ impl App {
 
     /// Les facts en vigueur du projet : (nom, valeur, Space, fichier).
     fn current_facts(&self, project: &str) -> Result<Vec<(String, String, String, String)>> {
-        Ok(self.db.all("select f.name, f.value, a.space, a.path from facts f join artefacts a on a.id=f.artefact_id where a.project=? and a.deleted=0 and f.status<>'retired'", [project])?
+        Ok(self.db.all("select f.name, f.value, a.space, a.path from facts f join artefacts a on a.id=f.artefact_id where a.project=? and a.deleted=0 and f.status<>'retired' and (f.author<>'SIX' or f.name in ('siren','siret','email','telephone','url','couleur'))", [project])?
             .iter().map(|r| (text(r, "name").into(), text(r, "value").into(), text(r, "space").into(), text(r, "path").into())).collect())
     }
 

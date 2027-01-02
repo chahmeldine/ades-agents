@@ -9,6 +9,13 @@ What changed, in user words. Newest first. The reasons are in the [decision hist
 
 ## January 2027
 
+### 2 January — Version 0.6.3: facts find themselves
+- **Facts**: nothing to fill in any more. ADES SYSTEM reads the values in your documents and keeps them in a hidden sheet next to each one.
+- **Exact reading**: an agent gets a value by its identifier, without asking another agent.
+- **Updates**: when a value changes, the files that copied it are corrected without spending a token. Otherwise a task is created.
+- **Fix**: in 0.6.2, the interface could fail to display when the history held a task of TWO from a removed project.
+- **Documentation**: [how facts work](/architecture/memoire#facts-and-hidden-sheets) and [how Orpheus works](/architecture/orphee).
+
 ### 2 January — Version 0.6.2: Orpheus, and a real installer
 - **Orpheus**: the pilot mode has a name. Click the head of TWO or THREE, speak, and Orpheus drives the screen for you.
 - **Windows installer**: it carries the ADES look, in English and in French, with the ADES icon.

@@ -1,5 +1,11 @@
 # Reprise (2 janv. 2027)
 
+## 2 janv. 2027 : facts automatiques (0.6.3)
+
+- Fait : fiches JSON cachées, lecture par identifiant, report d'une valeur sans token, doc des facts et d'Orphée. Version 0.6.2 publiée, téléchargeable depuis le site.
+- Vérifié : tests du moteur et de l'interface. Aucun essai avec un vrai modèle.
+- Reste : porter les facts automatiques dans `apps/api`.
+
 ## 2 janv. 2027 : interface en anglais et nouvelles captures
 
 - Fait : interface en anglais hors ordinateur français, éditeur d'image (réglages, filtres, icônes), dossiers dépliables et fil d'ariane dans Office, page utilisable dans Custom, captures du site et de la doc sur le projet d'exemple « Luciole ».

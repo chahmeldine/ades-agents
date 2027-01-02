@@ -107,6 +107,17 @@ impl Store<'_> {
         crate::refs::index(self, path, full)
     }
 
+    /// Un fichier modifié hors d'ADÈS (Word, un autre éditeur) : sa version suit. Vrai si son contenu a changé.
+    pub(crate) fn catch_up(&self, a: &Row, known: &str, full: &Path) -> Result<bool> {
+        let bytes = fs::read(full)?;
+        if self.keep(&bytes)? == known {
+            return Ok(false);
+        }
+        self.add_version(a, &bytes, "Hors Acrom", None)?;
+        crate::refs::index(self, text(a, "path"), full)?;
+        Ok(true)
+    }
+
     /// Un fichier arrivé sans passer par là (projet généré, ancien dossier) devient un artefact dès qu'on en a besoin.
     pub fn adopt(&self, path: &str, full: &Path) -> Result<Option<Row>> {
         if !tracked(path) || !full.exists() {
@@ -184,6 +195,8 @@ impl App {
             return Err(refused("Protégé en écriture : seule la personne le passe en stable"));
         }
         self.db.run("update artefacts set stable_version=version where id=?", [id])?;
+        // Valider un document, c'est valider les valeurs qu'on y lit.
+        self.db.run("update facts set status='stable', confirmed_by=? where artefact_id=? and author='SIX' and status='en-cours'", params![by.unwrap_or(HUMAN), id])?;
         self.stable_changed(id, int(&a, "version"))?;
         self.announce(&a, by.unwrap_or(HUMAN))?;
         self.knowledge_auto(text(&a, "project"), ""); // le changelog du Space Knowledge suit

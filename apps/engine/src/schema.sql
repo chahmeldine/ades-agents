@@ -81,4 +81,5 @@ create table if not exists checkins(project text primary key, field text, posted
 create table if not exists space_needs(project text, space text, item text, by_who text, ts text, primary key(project, space, item));
 -- Mise à jour en chaîne : les Spaces de chaque projet, et les changements pour lesquels une tâche est déjà créée.
 create table if not exists project_spaces(project text primary key, name text, spaces text);
+create table if not exists sheets(artefact text primary key, hash text, path text, mark text, seen text);
 create table if not exists stale_planned(stale integer primary key, artefact text, plan text, ts text);

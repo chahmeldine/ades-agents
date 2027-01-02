@@ -35,6 +35,12 @@ describe("vraie application", () => {
     });
 });
 
+it("l'historique s'affiche même si le projet de la tâche a été retiré", () => {
+  const c = new Component();
+  Object.assign(c.state, { reel: true, page: "history", realHist: [["parti", "", "Lancer la page", "", "1 janv. 2027 · 10h00", "done"]], realExt: [["", "", "", "Toi", 0, 0, null, null]] });
+  expect(() => c.renderVals()).not.toThrow();
+});
+
 describe("vraie application : pas de faux écran", () => {
   const gabarit = source.slice(0, source.indexOf("data-dc-script"));
   const vals = (etat: object) => { const c = new Component(); Object.assign(c.state, { reel: true }, etat); return c.renderVals(); };

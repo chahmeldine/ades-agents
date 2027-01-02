@@ -86,7 +86,7 @@ impl App {
         let mut facts = Vec::new();
         for x in self.facts(&id, false)? {
             if !self.hidden(project, reader, space, &path, text(&x, "name"))? {
-                let confirm = if text(&x, "status") == "stable" { "" } else { " (à confirmer)" };
+                let confirm = if text(&x, "status") == "stable" || text(&x, "author") == crate::sheets::SIX { "" } else { " (à confirmer)" };
                 let proposal = text(&x, "proposal");
                 let proposed = if proposal.is_empty() { String::new() } else { format!(" (proposé : {proposal})") };
                 facts.push(format!("- {} = {}{confirm}{proposed}", text(&x, "name"), text(&x, "value")));
@@ -128,6 +128,14 @@ pub fn project_tools<'a>(app: &'a App, project: &'a str, others: &'a [Space]) ->
             app.read_published(project, &s.key, &arg(a, "path"), None, "").map_err(said)
         }),
     ]
+}
+
+/// La valeur, lue dans la fiche du document : aucun agent n'est dérangé, rien n'est deviné.
+pub fn get_fact<'a>(app: &'a App, project: &'a str, reader: &'a str) -> Tool<'a> {
+    Tool::new("get_fact", "Donne la valeur exacte d'un fact du projet, dans n'importe quel Space lisible, par son identifiant (« art_x#prix ») ou par son nom (« prix »). Pour la citer dans un document : {{art_x#prix}}, elle restera à jour.", &[("fact", "identifiant ou nom")], move |a| {
+        let found = app.fact_by_id(project, reader, &arg(a, "fact")).map_err(said)?;
+        Ok(if found.is_empty() { "Aucun fact de ce nom ou de cet identifiant. N'invente pas la valeur.".into() } else { Value::from(found).to_string() })
+    })
 }
 
 pub fn artefact_tools<'a>(app: &'a App, project: &'a str, key: &'a str, folder: &'a Path, others: &'a [Space], author: Option<&'static str>) -> Vec<Tool<'a>> {
@@ -183,6 +191,7 @@ pub fn artefact_tools<'a>(app: &'a App, project: &'a str, key: &'a str, folder: 
         Tool::new("list_artefacts", "Les artefacts de ce Space (ID, statut, version, facts) et ses liens vers d'autres Spaces.", &[], move |a| list(a).map_err(said)),
         Tool::new("read_link", "Lit l'artefact visé par un lien de ce Space, dans la version que le lien suit.", &[("id", "texte")], move |a| read_link(a).map_err(said)),
     ];
+    out.push(get_fact(app, project, key));
     let Some(author) = author else { return out };
     out.push(Tool::new("set_fact", "Enregistre une valeur précise d'un fichier de ce Space (siren, adresse, couleur_principale…) pour que les autres Spaces la retrouvent. N'invente jamais une valeur.", &[("path", "texte"), ("name", "texte"), ("value", "texte")], move |a| {
         app.set_fact(&own(&arg(a, "path")).map_err(said)?, &arg(a, "name"), &cut(&arg(a, "value"), 4000), author).map_err(said)?;

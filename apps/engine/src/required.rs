@@ -72,6 +72,7 @@ impl App {
         if wanted.is_empty() {
             return Ok(String::new());
         }
+        self.sheets(project, true)?; // les valeurs d'aujourd'hui, même écrites il y a un instant
         let mut blocks = Vec::new();
         for item in &wanted {
             let (from, term) = match item.split_once(':') {

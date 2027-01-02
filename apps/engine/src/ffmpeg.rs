@@ -124,6 +124,10 @@ fn unpack(bytes: &[u8], print: &str, folder: &Path, target: &Path) -> Result<()>
     Ok(())
 }
 
+pub(crate) fn installing() -> bool {
+    state().state == "installe"
+}
+
 /// Un montage demandé pendant l'installation l'attend ; après un échec, on retente une fois.
 pub(crate) fn wait() {
     let retry = {

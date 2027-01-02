@@ -30,7 +30,7 @@ impl App {
         self.db.run("insert into project_spaces values(?,?,?) on conflict(project) do update set name=excluded.name, spaces=excluded.spaces", params![project, name, text])
     }
 
-    fn known_spaces(&self, project: &str) -> Result<Option<(String, Vec<Space>)>> {
+    pub(crate) fn known_spaces(&self, project: &str) -> Result<Option<(String, Vec<Space>)>> {
         Ok(self.db.one("select name,spaces from project_spaces where project=?", [project])?.map(|r| (text(&r, "name").to_string(), serde_json::from_str(text(&r, "spaces")).unwrap_or_default())))
     }
 
@@ -45,6 +45,7 @@ impl App {
 
     /// Tous les projets dont quelque chose a changé. Appelé en continu tant qu'ADÈS tourne.
     pub fn update_all(&self, at: DateTime<Utc>) -> Result<()> {
+        self.all_sheets()?;
         for r in self.db.all("select project from project_spaces", [])? {
             self.update_dependents(text(&r, "project"), at)?;
         }
@@ -58,7 +59,7 @@ impl App {
         }
         self.spread_deletions(project)?;
         let settled = stamp(at - Duration::seconds(QUIET));
-        let pending = self.db.all("select id,artefact from stale s where project=? and resolved is null and ts<=? and not exists(select 1 from stale_planned where stale=s.id)", params![project, settled])?;
+        let pending = self.db.all("select s.* from stale s where project=? and resolved is null and ts<=? and not exists(select 1 from stale_planned where stale=s.id)", params![project, settled])?;
         let Some((name, spaces)) = self.known_spaces(project)? else { return Ok(0) };
         // Un agent travaille ou attend une réponse : les tâches partiront après.
         if pending.is_empty() || self.db.one("select 1 from missions where project_id=? and status in ('doing','asking') limit 1", [project])?.is_some() {
@@ -68,7 +69,8 @@ impl App {
         if !self.busy.lock().unwrap_or_else(|e| e.into_inner()).insert(key.clone()) {
             return Ok(0);
         }
-        let done = self.plan_updates(Context { project: project.into(), project_name: name, spaces, key: key.clone() }, &pending, at);
+        let ctx = Context { project: project.into(), project_name: name, spaces, key: key.clone() };
+        let done = self.without_model(&ctx, pending, at).and_then(|left| if left.is_empty() { Ok(0) } else { self.plan_updates(ctx, &left, at) });
         self.busy.lock().unwrap_or_else(|e| e.into_inner()).remove(&key);
         done
     }

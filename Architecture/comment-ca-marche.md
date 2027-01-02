@@ -90,7 +90,8 @@ The Space type (Coding, Design, Write…) changes **the interface laid over it**
 
 - An **artefact** is a file of a Space, with a state and a history on top. Each save, yours or an agent's, makes a **version** that can be restored.
 - An artefact is **in progress** (draft) or **stable** (approved).
-- A **fact** is a short piece of information attached to an artefact: "the price is €9", "the audience is 18-30". An agent cannot overwrite a fact written by a human.
+- A **fact** is a short, exact value: "price = €9". Nobody has to declare it: SIX, which uses no model, reads it in the document each time it changes. You can still correct a fact by hand, and an agent cannot overwrite that correction.
+- Each document has a **hidden sheet** next to it, in JSON, with its facts and their identifiers. See [Facts and hidden sheets](/architecture/memoire#facts-and-hidden-sheets).
 - A **link** joins two artefacts, including across Spaces. It is **live** (follows the latest stable version) or **pinned** (stays on the chosen version).
 
 ## What happens when you ask for something

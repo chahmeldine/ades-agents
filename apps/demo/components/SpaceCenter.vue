@@ -171,6 +171,13 @@ async function factValues(refs: { space: string; path: string; fact: string }[])
   const out: Record<string, string> = {};
   const files = new Map(refs.map((r) => [`${r.space}:${r.path}`, r]));
   await Promise.all([...files].map(async ([file, r]) => {
+    if (r.path.startsWith("art_")) {
+      for (const one of refs.filter((x) => x.path === r.path && x.space === r.space)) {
+        const [f] = await $fetch<any[]>("/api/ui/fact", { query: { project: ws.project, id: `${one.path}#${one.fact}` } }).catch(() => []);
+        if (f) out[`${file}#${one.fact}`] = String(f.value);
+      }
+      return;
+    }
     const same = ws.entries.filter((e: any) => !e.folder && e.path.split("/").pop() === r.path);
     const path = !r.space && !ws.entries.some((e: any) => e.path === r.path) && same.length === 1 ? same[0].path : r.path;
     const art = await $fetch<any>("/api/ui/artefact", { query: ws.query({ path, ...(r.space ? { space: r.space } : {}) }) }).catch(() => null);

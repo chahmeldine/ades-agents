@@ -26,8 +26,12 @@ impl App {
         if space != reader && self.locked(project, space, false, "", "")? {
             return Ok(Err("Space protégé".into()));
         }
+        // Par identifiant : le renvoi tient même si le fichier change de nom ou de Space.
+        let known = if path.starts_with("art_") { self.artefact(path)?.filter(|a| text(a, "project") == project) } else { None };
+        let place = known.as_ref().map(|a| text(a, "space").to_string());
+        let space = place.as_deref().unwrap_or(space);
         let store = self.store(project, space);
-        let mut artefact = store.find(path)?;
+        let mut artefact = match known { Some(a) => Some(a), None => store.find(path)? };
         if artefact.is_none() {
             let mut known: Vec<Row> = store.in_space()?.into_iter().filter(|x| text(x, "path").rsplit('/').next() == Some(path)).collect();
             if known.len() == 1 {
