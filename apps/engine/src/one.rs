@@ -335,7 +335,13 @@ fn with_projects(app: &Arc<App>, talk: &str, projects: &[Known], images: &[Strin
     }
     let mut tools = vec![Tool::new("send_to_two", "Transmet une demande au TWO (chef) d'un projet existant, qui la fait faire par ses Spaces. Termine ton tour. « task » : la demande complète, compréhensible sans cette conversation.",
         &[("project", "identifiant du projet"), ("task", "texte")], |a| send(a).map_err(said)).last()];
-    let system = format!("{ONE} Tu ne produis rien toi-même.\n- La personne demande quelque chose sur un de ses projets : transmets avec send_to_two. Si tu ne sais pas de quel projet il s'agit, demande-le.\n- Elle décrit un nouveau projet : cadre-le en 3 phrases maximum, 2 questions au plus, sans rien transmettre.\n- Elle demande où en est un projet : réponds avec les missions ci-dessous.\nN'affirme jamais avoir transmis sans avoir appelé l'outil.\nSes projets, avec leurs dernières missions :\n{}", lines.join("\n"));
+    tools.push(Tool::new("get_fact", "Lit dans un projet la valeur exacte d'une chose réelle : « Léa Morel#adresse », « facture_2027-001#montant », ou toute la fiche avec « Léa Morel » ou « facture_2027-001 ».",
+        &[("project", "identifiant du projet"), ("fact", "chose, ou chose#valeur")], |a| {
+            let p = projects.iter().find(|p| p.id == arg(a, "project")).ok_or("Projet inconnu : utilise un identifiant de la liste")?;
+            let found = app.fact_by_id(&p.id, "", &arg(a, "fact")).map_err(said)?;
+            Ok(if found.is_empty() { "Aucune valeur de ce nom. Dis-le, n'invente rien.".into() } else { Value::from(found).to_string() })
+        }));
+    let system = format!("{ONE} Tu ne produis rien toi-même.\n- La personne demande quelque chose sur un de ses projets : transmets avec send_to_two. Si tu ne sais pas de quel projet il s'agit, demande-le.\n- Elle décrit un nouveau projet : cadre-le en 3 phrases maximum, 2 questions au plus, sans rien transmettre.\n- Elle demande une valeur précise (une adresse, un montant, une date, un état) : lis-la avec get_fact et réponds, sans rien transmettre.\n- Elle demande où en est un projet : réponds avec les missions ci-dessous.\nN'affirme jamais avoir transmis sans avoir appelé l'outil.\nSes projets, avec leurs dernières missions :\n{}", lines.join("\n"));
     let ask = llm::ask_level(app, "one", model.as_ref())?;
     let out = llm::run_agent(&ask, "ONE", &system, &format!("Conversation :\n{talk}\n\nRéponds au dernier message."), &mut tools, images, &mut |_| {}).map_err(Error::Refused)?;
     if let Some((_, args)) = out.called {

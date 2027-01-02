@@ -1765,3 +1765,107 @@ fn une_valeur_changee_se_reporte_sans_modele() {
     app.sheets("pf", true).unwrap();
     assert!(!office.join(".ades/offre.md.json").exists());
 }
+
+/// Un client, sa facture et son devis : des fiches à identifiant stable, sans modèle, d'un Space à l'autre.
+#[test]
+fn les_choses_reelles_ont_leur_fiche() {
+    use chrono::{Duration, Utc};
+    let d = temp("choses");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let space = |key: &str, name: &str| crate::agents::Space { key: key.into(), name: name.into(), r#type: "Office".into(), ..Default::default() };
+    app.remember_spaces("pc", "Port", &[space("office", "Bureau"), space("ventes", "Ventes")]).unwrap();
+    let (office, sales) = (app.files().space_dir("pc", "office").unwrap(), app.files().space_dir("pc", "ventes").unwrap());
+    let bill = |n: &str, day: &str, street: &str, extra: &str| format!("# Facture {n}\n\nDate : {day}\n\nFacturé à\nNorth Street Records\n{street}\nlea@north.test\n\nTotal TTC : 120 €\nPayable sous 30 jours\n{extra}");
+    let value = |id: &str| app.fact_by_id("pc", "ventes", id).unwrap().first().map(|f| f["value"].as_str().unwrap().to_string()).unwrap_or_default();
+    let client = "client_north-street-records";
+
+    app.files().save(&office, "f1.md", bill("2027-001", "2 janvier 2027", "12 rue du Port", "").as_bytes()).unwrap();
+    app.sheets("pc", true).unwrap();
+    assert_eq!(value("facture_2027-001#montant"), "120 €");
+    assert_eq!(value("facture_2027-001#date_de_fin"), "2027-02-01");
+    assert_eq!(value("facture_2027-001#client"), client);
+    assert_eq!(value(&format!("{client}#adresse")), "12 rue du Port");
+    assert_eq!(value("North Street Records#adresse"), "12 rue du Port");
+    assert!(app.fact_by_id("pc", "ventes", "2027-001").unwrap().len() > 5, "toute la fiche");
+    let sheet: serde_json::Value = serde_json::from_slice(&fs::read(office.join(format!(".ades/{client}.json"))).unwrap()).unwrap();
+    assert!(sheet["facts"].as_array().unwrap().iter().any(|f| f["id"] == format!("{client}#email") && f["source"] == "office/f1.md"));
+    assert_eq!(app.render("pc", "ventes", &format!("{{{{{client}#nom}}}}")).unwrap().0, "North Street Records");
+
+    // Même e-mail dans un autre Space : le même client. Un brouillon ne remplace pas son adresse.
+    app.files().save(&sales, "devis.md", "# Devis 77\nStatut : brouillon\nDate : 9 janvier 2027\nClient : North Street Records\n12 rue du Port\nlea@north.test\n\nTotal : 90 €\n".as_bytes()).unwrap();
+    app.sheets("pc", true).unwrap();
+    assert_eq!(app.find_records("pc", "North Street Records").unwrap(), [client]);
+
+    // Une facture plus récente donne une nouvelle adresse : la fiche et le brouillon suivent, la facture déjà émise non.
+    app.files().save(&office, "f2.md", bill("2027-002", "20 janvier 2027", "4 quai Nord, 29200 Brest", "Statut : envoyée").as_bytes()).unwrap();
+    app.sheets("pc", true).unwrap();
+    assert_eq!(value(&format!("{client}#adresse")), "4 quai Nord, 29200 Brest");
+    assert_eq!(value("facture_2027-001#client_adresse"), "12 rue du Port");
+    let later = || Utc::now() + Duration::minutes(1);
+    assert_eq!(app.update_dependents("pc", later()).unwrap(), 0, "aucun agent");
+    assert!(fs::read_to_string(sales.join("devis.md")).unwrap().contains("4 quai Nord, 29200 Brest"));
+    assert!(fs::read_to_string(office.join("f1.md")).unwrap().contains("12 rue du Port"));
+
+    // Une facture qui cite le client par son identifiant le suit tant qu'elle est en brouillon, puis se fige.
+    let cited = |state: &str| format!("# Facture 2027-050\nStatut : {state}\nDate : 5 janvier 2027\nClient : {{{{{client}#nom}}}}\nAdresse : {{{{{client}#adresse}}}}\n\nTotal : 30 €\n");
+    app.files().save(&office, "f50.md", cited("brouillon").as_bytes()).unwrap();
+    app.sheets("pc", true).unwrap();
+    assert_eq!((value("facture_2027-050#client").as_str(), value("facture_2027-050#client_adresse").as_str()), (client, "4 quai Nord, 29200 Brest"));
+    assert!(fs::read_to_string(office.join("f50.md")).unwrap().contains("{{"));
+    app.files().save(&office, "f50.md", cited("envoyée").as_bytes()).unwrap();
+    app.sheets("pc", true).unwrap();
+    assert!(fs::read_to_string(office.join("f50.md")).unwrap().contains("Adresse : 4 quai Nord, 29200 Brest"));
+
+    // Envoyée par mail : l'état et la date sont des facts.
+    app.mark_sent("pc", "office", &["f1.md".into()]).unwrap();
+    assert_eq!(value("facture_2027-001#etat"), "envoyé");
+    assert!(value("facture_2027-001#date_envoi").len() == 16);
+    let doc = crate::db::text(&app.store("pc", "office").find("f1.md").unwrap().unwrap(), "id").to_string();
+    assert!(app.sent(&doc).unwrap());
+    let written = app.written_out("pc", "office", "f3.md", format!("# Facture 2027-003\nTotal : 5 €\n{{{{{client}#adresse}}}}").as_bytes()).unwrap().unwrap();
+    assert!(written.ends_with("4 quai Nord, 29200 Brest"), "le destinataire reçoit les valeurs");
+
+    // Le même nom sans preuve : une question, et rien n'est mélangé.
+    app.files().save(&office, "f4.md", "# Facture 2027-004\nDate : 1 mars 2027\nClient : North Street Records\n8 rue Neuve\n\nTotal : 10 €\n".as_bytes()).unwrap();
+    app.sheets("pc", true).unwrap();
+    app.sheets("pc", true).unwrap();
+    let asked = app.review("pc", &[("office".into(), "Bureau".into(), "Office".into())], "").unwrap()["toConfirm"].clone();
+    assert!(asked.as_array().unwrap().len() == 1 && asked[0]["value"] == client && asked[0]["path"] == "facture_2027-004" && asked[0]["label"] == "Facture 2027-004", "{asked}");
+    assert_eq!(value(&format!("{client}#adresse")), "4 quai Nord, 29200 Brest");
+    app.decide_fact("facture_2027-004", "client", "reject", "", "Toi").unwrap();
+    assert_eq!(value("facture_2027-004#client"), format!("{client}-2"));
+    assert_eq!(value(&format!("{client}-2#adresse")), "8 rue Neuve");
+
+    // Une fiche écrite à la main, en JSON ou en Markdown, complète le même client.
+    app.files().save(&sales, "nsr.json", r#"{"type":"client","id":"client_north-street-records","name":"North Street Records","date_of_birth":"1990-05-04"}"#.as_bytes()).unwrap();
+    app.files().save(&sales, "rc.md", "---\ntype: assurance\nnuméro: RC-88\n---\nDate de fin : 31/12/2027\n".as_bytes()).unwrap();
+    app.sheets("pc", true).unwrap();
+    assert_eq!(value(&format!("{client}#date_de_naissance")), "1990-05-04");
+    assert_eq!(value("assurance_rc-88#date_de_fin"), "2027-12-31");
+
+    // Ce que seul un Space protégé connaît ne sort pas par la fiche commune.
+    app.files().save(&sales, "prive.md", "---\ntype: client\nid: client_north-street-records\n---\nTelephone : 01 23 45 67 89\n".as_bytes()).unwrap();
+    app.sheets("pc", true).unwrap();
+    assert_eq!(app.fact_by_id("pc", "office", &format!("{client}#telephone")).unwrap().len(), 1);
+    app.set_protection("pc", "ventes", true, false, "prive.md", "").unwrap();
+    assert!(app.fact_by_id("pc", "office", &format!("{client}#telephone")).unwrap().is_empty());
+    assert_eq!(app.fact_by_id("pc", "office", &format!("{client}#adresse")).unwrap().len(), 1);
+
+    // Un document supprimé emporte sa fiche, pas celle du client que d'autres connaissent.
+    app.files().trash(&office, "f4.md").unwrap();
+    app.sheets("pc", true).unwrap();
+    assert!(app.fact_by_id("pc", "office", "facture_2027-004").unwrap().is_empty() && app.artefact(&format!("{client}-2")).unwrap().is_none());
+    assert!(app.artefact(client).unwrap().is_some());
+
+    // Une facture illisible par des règles est donnée une fois à un agent ; sa réponse attend la personne.
+    app.files().save(&office, "f5.md", "# Facture 2027-005\n\nPour les lampes de Mme Morel, comme convenu.\n".as_bytes()).unwrap();
+    app.sheets("pc", true).unwrap();
+    assert_eq!(app.incomplete_records("pc").unwrap().iter().map(|r| r.lacks.as_str()).collect::<Vec<_>>(), ["date, montant, client"]);
+    app.update_dependents("pc", later()).unwrap();
+    assert!(app.incomplete_records("pc").unwrap().is_empty(), "une seule fois");
+    app.set_fact("facture_2027-005", "client", "Morel", "FOURTH-Bureau").unwrap();
+    app.decide_fact("facture_2027-005", "client", "confirm", "", "Toi").unwrap();
+    assert_eq!(value("facture_2027-005#client"), "client_morel");
+    app.sheets("pc", true).unwrap();
+    assert_eq!(value("facture_2027-005#client"), "client_morel");
+}

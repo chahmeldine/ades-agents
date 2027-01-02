@@ -207,6 +207,7 @@ Rien à revoir. = Nothing to review.
 Aucune valeur repérée. Écris par exemple « Prix : 129 € » dans le document : elle apparaîtra ici toute seule. = No value found. Write “Price: €129” in the document, for example: it will show up here by itself.
 fixé par toi = set by you
 lu dans le document = read in the document
+Dans le document = In the document
 à confirmer = to confirm
 proposé = suggested
 Anciennes valeurs (§) = Previous values (§)

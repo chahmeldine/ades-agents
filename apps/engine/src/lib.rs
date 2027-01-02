@@ -18,6 +18,7 @@ mod history;
 mod ingest;
 mod knowledge;
 mod sheets;
+mod records;
 mod shelves;
 mod live;
 mod llm;

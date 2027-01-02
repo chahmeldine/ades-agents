@@ -451,7 +451,7 @@ impl App {
             let mut needs = Vec::new();
             if let Some(src) = self.artefact(&arg_text(&r["cause"]))? {
                 let from = text(&src, "space");
-                if from != arg_text(&r["space"]) && ctx.spaces.iter().any(|s| s.key == from) && !self.hidden(&ctx.project, &arg_text(&r["space"]), from, text(&src, "path"), "")? {
+                if !crate::records::is_record(text(&src, "id")) && from != arg_text(&r["space"]) && ctx.spaces.iter().any(|s| s.key == from) && !self.hidden(&ctx.project, &arg_text(&r["space"]), from, text(&src, "path"), "")? {
                     needs.push(json!({ "space": from, "what": src["path"] }));
                 }
             }

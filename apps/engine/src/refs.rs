@@ -27,7 +27,7 @@ impl App {
             return Ok(Err("Space protégé".into()));
         }
         // Par identifiant : le renvoi tient même si le fichier change de nom ou de Space.
-        let known = if path.starts_with("art_") { self.artefact(path)?.filter(|a| text(a, "project") == project) } else { None };
+        let known = if path.starts_with("art_") || crate::records::is_record(path) { self.artefact(path)?.filter(|a| text(a, "project") == project) } else { None };
         let place = known.as_ref().map(|a| text(a, "space").to_string());
         let space = place.as_deref().unwrap_or(space);
         let store = self.store(project, space);

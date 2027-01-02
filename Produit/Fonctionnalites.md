@@ -126,6 +126,8 @@ flowchart LR
 - Change that price: the files an agent made from it get the new value by themselves, without a token when they had copied it. When a sentence has to be rewritten, a task is created.
 - A value an agent adds itself, without it being in a document, stays "to confirm".
 - Remove a fact: its references appear broken.
+- Write an invoice with its number, client and total: its "Facts" tab shows the invoice and the client, each with its identifier.
+- Write a second invoice for a client with the same name and nothing else in common: "To review" asks whether it is the same one.
 
 **Automated test.** Yes, with a simulated model. Search by meaning covers files only.
 

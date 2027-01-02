@@ -82,4 +82,8 @@ create table if not exists space_needs(project text, space text, item text, by_w
 -- Mise à jour en chaîne : les Spaces de chaque projet, et les changements pour lesquels une tâche est déjà créée.
 create table if not exists project_spaces(project text primary key, name text, spaces text);
 create table if not exists sheets(artefact text primary key, hash text, path text, mark text, seen text);
+-- Ce que chaque document dit d'une chose réelle (client, facture, devis…). « envoi:… » : le message qui l'a emporté.
+create table if not exists records(doc text primary key, project text, thing text, client text, at text, seen text, fields text, person text, asked integer default 0);
+create index if not exists records_thing on records(thing);
+create index if not exists records_client on records(client);
 create table if not exists stale_planned(stale integer primary key, artefact text, plan text, ts text);

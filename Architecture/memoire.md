@@ -59,11 +59,50 @@ Names have no accent and no space: `Prix de vente` gives `prix_de_vente`. A name
 
 A fact follows its document: in progress like it, stable when it is approved. What you correct by hand stays yours.
 
+### Real things: a client, an invoice, a quote
+
+A fact is a value. What carries it is not always a file: a client has a name and an address, an invoice has an amount, a state and an end date. So there are two kinds of sheet, one for the file and one for the real thing.
+
+```json
+{
+  "id": "facture_2027-010",
+  "type": "facture",
+  "facts": [
+    { "id": "facture_2027-010#montant", "value": "€2,538", "source": "office/Sales/Invoice 2027-010.md" },
+    { "id": "facture_2027-010#date_de_fin", "value": "2027-02-07", "source": "office/Sales/Invoice 2027-010.md" },
+    { "id": "facture_2027-010#client", "value": "client_north-street-records", "source": "office/Sales/Invoice 2027-010.md" }
+  ]
+}
+```
+
+SIX creates these sheets when it recognises an invoice, a quote or an insurance certificate, then the client named in it. You can also write one yourself, as JSON or as Markdown:
+
+```md
+---
+type: client
+name: North Street Records
+---
+Email: hello@northstreet.test
+Address: 14 North Street, Leeds LS2 7PN
+```
+
+The type can be `client`, `facture`, `devis`, `assurance`, `contrat`, `fournisseur` or `produit`, in French or in English (`invoice`, `quote`, `insurance`…). Dates are kept as `2027-02-07`, and "payable within 30 days" gives the end date.
+
+| Question | Answer |
+|---|---|
+| Two documents disagree | The most recent one wins. A draft fills a gap, it does not replace a value |
+| Is it the same client? | Same company number or same email: yes. Same name only: TWO asks you, and the answer is given in "To review" |
+| The same invoice in Word and in PDF | One sheet, if the number, the amount and the client agree |
+| The invoice has been sent | It is frozen: it keeps the values of that day. Sent by email from ADES SYSTEM, it takes the state `envoyé` and the date |
+| The client moves | The client sheet and the drafts follow. Documents marked as issued do not move |
+| The layout is too free to be read by rules | An agent reads it once and its values wait for your confirmation. Beyond five documents at a time, TWO only lists them |
+| A document is protected | A value that only this document gives is not shown to the other Spaces |
+
 ### Reading a fact without an agent
 
 Every fact has an identifier, `artefact#name`. Three ways to read it, all with the same answer:
 
-- an agent calls `get_fact` with the identifier, or with the name to see every match in the project;
+- an agent calls `get_fact` with the identifier, with the name to see every match in the project, or with the thing (`North Street Records#adresse`). ONE can do it too, in any of your projects;
 - a document writes <code v-pre>{{art_3f2a91#prix}}</code> or <code v-pre>{{office:offer.md#prix}}</code> and shows the value of today;
 - the interface calls `GET /api/ui/fact`.
 
@@ -85,7 +124,7 @@ flowchart TD
 Replacing is allowed only when it cannot go wrong: a precise value ("€129", not "blue"), found whole ("€1,129" is not touched), in a text file that is not protected, and that no other fact of the source shares. In every other case, an agent takes over. The previous version can always be restored, and the approved version does not move until the new one is approved.
 
 ::: info
-Limits: a file is known to depend on a fact when an agent read the source while producing it, or when it cites it. A value you typed yourself in another file is not linked. This is built in the desktop application; the server version (Python) does not have it yet.
+Limits: a file is known to depend on a fact when an agent read the source while producing it, or when it cites it. A value you typed yourself in another file is not linked. The state of a document is known only if it is written in it or if ADES SYSTEM sent it. This is built in the desktop application; the server version (Python) does not have it yet.
 :::
 
 ## Draft or truth

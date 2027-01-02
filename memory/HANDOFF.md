@@ -1,5 +1,12 @@
 # Reprise (2 janv. 2027)
 
+## 2 janv. 2027 : clients, factures, devis (0.6.4)
+
+- Fait : fiches des choses réelles (`apps/engine/src/records.rs`), client reconnu sans doublon, document émis figé, ONE lit par identifiant, fiches visibles dans l'onglet Facts. Règles et ordre : `docs/SYSTEME.md`.
+- Vérifié : tests du moteur et de l'interface, essai à l'écran sur Luciole (facture, client proposé puis confirmé). Ni vrai modèle, ni vrai envoi de mail.
+- La 0.6.3 n'a pas été publiée : GitHub n'avait pas de machine Mac Apple Silicon. La 0.6.4 la contient.
+- Reste : étape 2 de `docs/SYSTEME.md`, puis portage dans `apps/api`.
+
 ## 2 janv. 2027 : facts automatiques (0.6.3)
 
 - Fait : fiches JSON cachées, lecture par identifiant, report d'une valeur sans token, doc des facts et d'Orphée. Version 0.6.2 publiée, téléchargeable depuis le site.

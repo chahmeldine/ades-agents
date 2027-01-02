@@ -109,7 +109,7 @@ impl App {
                 return Ok("une source protégée a changé".into());
             }
         }
-        let place = source.as_ref().map_or_else(|| "une source supprimée".into(), |s| format!("« {} »", text(s, "path")));
+        let place = source.as_ref().map_or_else(|| "une source supprimée".into(), |s| if crate::records::is_record(text(s, "id")) { format!("la fiche {}", text(s, "id")) } else { format!("« {} »", text(s, "path")) });
         let mut what = if text(row, "new") == DELETED && text(row, "fact").is_empty() {
             let old = self.db.one("select path from artefacts where id=?", [text(row, "cause")])?;
             format!("« {} » a été supprimé", old.map_or_else(|| "une source".into(), |a| text(&a, "path").to_string()))

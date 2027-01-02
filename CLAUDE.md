@@ -14,6 +14,7 @@ Ordre de priorité en cas de conflit : `docs/ACROM_DECISIONS_V1.md` > V1 (ce qu'
 
 | Fichier | Contenu |
 |---|---|
+| `docs/SYSTEME.md` | Ce qu'est un artefact, un fact, une fiche ; les dix règles du socle ; l'ordre de construction (2 janv. 2027). |
 | `docs/ACROM_V1.md` | Périmètre, parcours, règles, stack et planning de la première tranche (4 → 18 déc. 2026). **Commencer ici.** |
 | `docs/ACROM_DECISIONS_V1.md` | **Lire en premier après la V1.** Réponses de Alex aux contradictions entre docs : onboarding réduit (le Brief reste, Research et ontologie hors V1), Bridges hors V1, statut `en-cours`/`stable` en base, défauts V1 des points ouverts. Prévaut sur les docs de référence. |
 | `docs/ACROM_HARNAIS_ET_DEMO.md` | **Lire en second.** ADÈS = harnais emboîtés (ONE conseille, TWO = CEO du projet qui agit, THREE par Space), import d'un projet existant, Vault à trois portées, tranche démo du 10 déc. |

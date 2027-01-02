@@ -24,11 +24,16 @@ impl App {
         let proposed = |r: &Row| (text(r, "status") == "en-cours" && text(r, "author") != crate::sheets::SIX) || r.get("proposal").is_some_and(|p| !p.is_null());
         let to_confirm: Vec<Value> = rows.iter().filter(|r| proposed(r) && mine(text(r, "space"))).map(|r| {
             let proposal = text(r, "proposal");
-            json!({ "space": text(r, "space"), "path": text(r, "path"), "name": text(r, "name"), "value": if proposal.is_empty() { text(r, "value") } else { proposal },
+            let id = text(r, "artefact_id");
+            let label = if crate::records::is_record(id) { self.title(id).ok() } else { None };
+            json!({ "label": label, "space": text(r, "space"), "path": if label.is_some() { id } else { text(r, "path") }, "name": text(r, "name"), "value": if proposal.is_empty() { text(r, "value") } else { proposal },
                 "was": if proposal.is_empty() { None } else { Some(text(r, "value")) }, "by": if text(r, "proposal_by").is_empty() { text(r, "author") } else { text(r, "proposal_by") } })
         }).collect();
         let mut old = Vec::new();
         let seen = |space: &str| visible.iter().any(|s| s == space);
+        // Deux clients ont deux SIREN : cela ne rend aucun des deux périmé.
+        let named: std::collections::HashSet<String> = self.db.all("select doc from records where project=?", [project])?.iter().map(|r| text(r, "doc").to_string()).collect();
+        let rows: Vec<&Row> = rows.iter().filter(|r| !crate::records::is_record(text(r, "artefact_id")) && !named.contains(text(r, "artefact_id"))).collect();
         for f in rows.iter().filter(|f| seen(text(f, "space"))) {
             // Un document peut avoir plusieurs adresses ou couleurs.
             if ["email", "telephone", "url", "couleur"].contains(&text(f, "name").split('_').next().unwrap_or_default()) || (text(f, "author") == crate::sheets::SIX && !text(f, "name").starts_with("sire")) {

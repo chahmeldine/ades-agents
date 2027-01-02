@@ -49,6 +49,9 @@ impl App {
 
     /// Vrai si le Space `reader` ne doit pas lire ce Space, ce fichier ou ce fact. Un Space voit toujours le sien.
     pub fn hidden(&self, project: &str, reader: &str, space: &str, path: &str, fact: &str) -> Result<bool> {
+        if let Some(hidden) = self.record_hidden(project, reader, path, fact)? {
+            return Ok(hidden || (reader != space && !fact.is_empty() && self.db.one("select 1 from protection where project=? and space=? and path=? and fact in ('',?) and r=1", params![project, space, path, fact])?.is_some()));
+        }
         Ok(reader != space && self.locked(project, space, false, path, fact)?)
     }
 

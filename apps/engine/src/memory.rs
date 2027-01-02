@@ -135,10 +135,16 @@ impl App {
     fn rebuild(&self, project: &str, spaces: &[Space]) -> Result<()> {
         self.db.run("delete from mem where project=? and kind in ('fact','mission')", [project])?;
         for a in self.db.all("select * from artefacts where project=? and deleted=0", [project])? {
+            let record = crate::records::is_record(text(&a, "id"));
+            let place = if record { self.title(text(&a, "id"))? } else { text(&a, "path").to_string() };
             for f in self.facts(text(&a, "id"), false)? {
+                // Une fiche réunit plusieurs Spaces : seul ce que tout le monde peut lire entre dans la recherche.
+                if record && self.hidden(project, "", text(&a, "space"), text(&a, "path"), text(&f, "name"))? {
+                    continue;
+                }
                 let sure = if text(&f, "status") == "stable" { "" } else { " — à confirmer" };
                 self.db.run("insert into mem(project,space,kind,path,body) values(?,?,?,?,?)", params![project, text(&a, "space"), "fact",
-                    format!("{} · {}", text(&a, "path"), text(&f, "name")), format!("{} : {} ({}){sure}", text(&f, "name"), text(&f, "value"), text(&a, "path"))])?;
+                    format!("{place} · {}", text(&f, "name")), format!("{} : {} ({place}){sure}", text(&f, "name"), text(&f, "value"))])?;
             }
         }
         for m in self.db.all("select id,level,agent_name,task,summary from missions where project_id=? and status='done' and coalesce(summary,'')<>''", [project])? {

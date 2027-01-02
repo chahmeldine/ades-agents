@@ -1,5 +1,14 @@
 # Journal des décisions
 
+## Fiches des choses réelles (2 janv. 2027)
+
+- **Quoi** : un artefact n'est plus seulement un fichier. Un client, une facture, un devis ou une assurance a sa fiche (`client_…#adresse`), lue sans modèle par `apps/engine/src/records.rs`, ou écrite à la main en JSON ou en Markdown. Un fact est une valeur, date de fin comprise.
+- **Pourquoi** : la question « l'adresse de ce client » ne doit dépendre ni d'un fichier ni d'un agent.
+- **Comment** : la table `records` garde ce que chaque document dit ; la valeur en vigueur s'en déduit (la plus récente). La fiche est une ligne d'`artefacts` au chemin caché, donc historique, confirmation, renvois et protection servent tels quels.
+- **Émis = figé** : un document envoyé, payé ou signé garde ses valeurs. Seuls les documents marqués « brouillon » suivent le client ; un état inconnu ne bouge pas.
+- **Écarté** : rattacher deux clients sur leur seul nom (risque de mélanger deux personnes) ; prendre les coordonnées hors du bloc client (ce sont souvent celles de l'émetteur) ; lire un sommaire qui cite des factures (essai réel : faux positif).
+- **Référence** : `docs/SYSTEME.md` garde les règles et l'ordre de construction, amélioration du système comprise.
+
 ## Licence AGPL-3.0 (2 janv. 2027)
 
 - **Quoi** : le dépôt est sous AGPL-3.0. Une version modifiée, même proposée en ligne, doit publier son code.

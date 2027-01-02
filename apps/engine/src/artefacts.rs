@@ -45,7 +45,7 @@ impl Store<'_> {
     }
 
     pub fn in_space(&self) -> Result<Vec<Row>> {
-        self.db.all("select * from artefacts where project=? and space=? and deleted=0 order by path", params![self.project, self.space])
+        self.db.all("select * from artefacts where project=? and space=? and deleted=0 and path not like '.ades/%' order by path", params![self.project, self.space])
     }
 
     pub fn find(&self, path: &str) -> Result<Option<Row>> {
@@ -236,6 +236,11 @@ impl App {
     }
 
     pub fn set_fact(&self, id: &str, name: &str, value: &str, author: &str) -> Result<()> {
+        self.put_fact(id, name, value, author)?;
+        if crate::records::is_record(id) { self.write_record(id) } else { Ok(()) }
+    }
+
+    fn put_fact(&self, id: &str, name: &str, value: &str, author: &str) -> Result<()> {
         let a = self.artefact(id)?.ok_or_else(|| refused("Artefact inconnu"))?;
         if !fact_name_ok(name) {
             return Err(refused("Nom de fact invalide : lettres, chiffres, « _ », « . », « - »"));
@@ -277,6 +282,11 @@ impl App {
 
     /// Confirmer, refuser, retirer ou rétablir un fact. Un agent ne confirme jamais ce qu'il a produit.
     pub fn decide_fact(&self, id: &str, name: &str, action: &str, why: &str, by: &str) -> Result<()> {
+        self.settle_fact(id, name, action, why, by)?;
+        if crate::records::is_record(id) { self.write_record(id) } else { Ok(()) }
+    }
+
+    fn settle_fact(&self, id: &str, name: &str, action: &str, why: &str, by: &str) -> Result<()> {
         let f = self.fact(id, name)?;
         let proposal = text(&f, "proposal");
         let status = text(&f, "status");
@@ -300,11 +310,12 @@ impl App {
                         self.fact_changed(id, name, text(&f, "value"), value)?;
                     }
                 }
-                Ok(())
+                if name == "client" && crate::records::is_record(id) { self.link_client(id, Some(value)) } else { Ok(()) }
             }
             "reject" => {
                 if !proposal.is_empty() {
-                    self.db.run("update facts set proposal=null, proposal_by=null where artefact_id=? and name=?", params![id, name])
+                    self.db.run("update facts set proposal=null, proposal_by=null where artefact_id=? and name=?", params![id, name])?;
+                    if name == "client" && crate::records::is_record(id) { self.link_client(id, None) } else { Ok(()) }
                 } else if status == "en-cours" {
                     self.db.run("delete from facts where artefact_id=? and name=?", params![id, name])
                 } else {

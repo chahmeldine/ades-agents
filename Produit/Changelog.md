@@ -9,6 +9,13 @@ What changed, in user words. Newest first. The reasons are in the [decision hist
 
 ## January 2027
 
+### 2 January — Version 0.6.4: clients, invoices and quotes
+- **Real things**: an invoice, a quote, an insurance and a client now have their own sheet, with a stable identifier such as `client_north-street-records`. It is made from your documents, or written by you in JSON or Markdown.
+- **No duplicates**: a client is recognised by company number or email. If only the name matches, TWO asks you.
+- **States and dates**: the state, the sending date and the end date are values like the others. An invoice that has been sent no longer changes.
+- **ONE**: it reads an exact value in any project, without disturbing an agent.
+- **Documentation**: [real things](/architecture/memoire#real-things-a-client-an-invoice-a-quote).
+
 ### 2 January — Version 0.6.3: facts find themselves
 - **Facts**: nothing to fill in any more. ADES SYSTEM reads the values in your documents and keeps them in a hidden sheet next to each one.
 - **Exact reading**: an agent gets a value by its identifier, without asking another agent.

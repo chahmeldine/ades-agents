@@ -305,6 +305,7 @@ impl App {
         if let Some(id) = &d.reply {
             message = message.in_reply_to(id.clone()).references(id.clone());
         }
+        let mut filled = Vec::new();
         let impossible = |_| refused("Message impossible à préparer.");
         let message = if d.files.is_empty() {
             message.header(ContentType::TEXT_PLAIN).body(d.body.clone()).map_err(impossible)?
@@ -312,7 +313,12 @@ impl App {
             let mut parts = MultiPart::mixed().singlepart(SinglePart::plain(d.body.clone()));
             let mut size = 0;
             for file in &d.files {
-                let bytes = std::fs::read(files::inside(&folder, file)?).map_err(|_| refused(format!("Pièce jointe introuvable : {file}")))?;
+                let mut bytes = std::fs::read(files::inside(&folder, file)?).map_err(|_| refused(format!("Pièce jointe introuvable : {file}")))?;
+                // Le destinataire reçoit les valeurs, pas les renvois.
+                if let Some(written) = self.written_out(project, space, file, &bytes)? {
+                    bytes = written.into_bytes();
+                    filled.push((file.clone(), bytes.clone()));
+                }
                 size += bytes.len();
                 if size > 20_000_000 {
                     return Err(refused("Pièces jointes trop lourdes (20 Mo au plus)."));
@@ -341,6 +347,15 @@ impl App {
         let kept = files::free_path(&folder, &format!("{SENT}/{name}"))?;
         self.files().save(&folder, &kept, format!("Date : {}\n{text}", chrono::Local::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, false)).as_bytes())?;
         let _ = std::fs::remove_file(full);
+        // Le message est parti : rien de ce qui suit ne doit faire croire le contraire.
+        for (file, bytes) in &filled {
+            if let Err(e) = self.files().save_as(&folder, file, bytes, crate::sheets::SIX, None) {
+                eprintln!("valeurs figées : {e:?}");
+            }
+        }
+        if let Err(e) = self.mark_sent(project, space, &d.files) {
+            eprintln!("envoi noté : {e:?}");
+        }
         Ok(json!({ "sent": kept }))
     }
 

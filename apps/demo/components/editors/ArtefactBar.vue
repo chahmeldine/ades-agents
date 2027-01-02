@@ -88,7 +88,7 @@ const show = (t: string) => { tab.value = tab.value === t ? "" : t; if (tab.valu
         <template v-if="review.toConfirm.length">
           <p><b>À confirmer</b> : est-ce bien un fact ?</p>
           <div v-for="r in review.toConfirm" :key="r.path + r.name" class="line">
-            <span><b>{{ r.name }}</b> {{ r.value }} <i>· {{ r.path }} · proposé par {{ r.by }}{{ r.was ? `, remplacerait « ${r.was} »` : "" }}</i></span>
+            <span><b>{{ r.name }}</b> {{ r.value }} <i>· {{ r.label || r.path }} · proposé par {{ r.by }}{{ r.was ? `, remplacerait « ${r.was} »` : "" }}</i></span>
             <span class="acts"><button type="button" @click="factAct(r.path, r.name, 'confirm')">Confirmer</button><button type="button" @click="factAct(r.path, r.name, 'reject')">Refuser</button></span>
           </div>
         </template>
@@ -102,6 +102,15 @@ const show = (t: string) => { tab.value = tab.value === t ? "" : t; if (tab.valu
         <p v-if="!waiting">Rien à revoir.</p>
       </template>
       <template v-else-if="tab === 'f'">
+        <section v-for="r in art.records ?? []" :key="r.id">
+          <p><b>{{ r.title }}</b> <i>· {{ r.id }}</i></p>
+          <div v-for="f in r.facts" :key="r.id + f.name" class="line">
+            <span><b>{{ f.name }}</b> {{ f.value }} <i v-if="f.source && f.source !== `${ws.space}/${ws.open}`">· {{ f.source.slice(f.source.indexOf("/") + 1) }}</i> <em v-if="f.status !== 'stable' && f.author !== 'SIX'" class="tag">à confirmer</em>
+              <template v-if="f.proposal"><br /><em class="tag">proposé</em> {{ f.proposal }}</template></span>
+            <span v-if="(f.status !== 'stable' && f.author !== 'SIX') || f.proposal" class="acts"><button type="button" @click="factAct(r.id, f.name, 'confirm')">Confirmer</button><button type="button" @click="factAct(r.id, f.name, 'reject')">Refuser</button></span>
+          </div>
+        </section>
+        <p v-if="art.records?.length && art.facts.length"><b>Dans le document</b></p>
         <p v-if="!art.facts.length">Aucune valeur repérée. Écris par exemple « Prix : 129 € » dans le document : elle apparaîtra ici toute seule.</p>
         <div v-for="f in art.facts" :key="f.name" class="line">
           <span><b>{{ f.name }}</b> {{ f.value }} <i>· {{ f.human ? "fixé par toi" : f.author === "SIX" ? "lu dans le document" : f.author }}</i> <em v-if="f.status !== 'stable' && f.author !== 'SIX'" class="tag">à confirmer</em>

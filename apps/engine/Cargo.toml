@@ -1,6 +1,6 @@
 [package]
 name = "ades-engine"
-version = "0.6.3"
+version = "0.6.4"
 license = "AGPL-3.0-only"
 edition = "2021"
 description = "Le moteur d'ADÈS en Rust : l'API locale et l'interface, dans un seul programme."

@@ -12,11 +12,13 @@ use regex::Regex;
 use rusqlite::params;
 use serde_json::{json, Value};
 
-use crate::{artefacts::HUMAN, db::{int, now, text, Row}, error::Result, files, ingest, plans::Context, reactive::DELETED, App};
+use crate::{artefacts::HUMAN, db::{int, now, text, Row}, error::Result, files, ingest, plans::Context, reactive::DELETED, records, App};
 
 /// L'outil déterministe : pas un agent, pas de modèle.
 pub(crate) const SIX: &str = "SIX";
 pub(crate) const FOLDER: &str = ".ades";
+/// Change quand SIX apprend à lire autre chose : tous les documents sont alors relus une fois.
+const READER: &str = "2:";
 const MAX_LABELS: usize = 40;
 const MAX_BYTES: u64 = 8_000_000;
 /// On laisse la personne finir sa phrase avant de relire le document.
@@ -37,7 +39,7 @@ fn many(name: &str) -> bool {
 }
 
 /// « Prix de vente » → `prix_de_vente` : le nom marche dans un renvoi `{{fichier#nom}}`.
-fn slug(label: &str) -> String {
+pub(crate) fn slug(label: &str) -> String {
     let mut out = String::new();
     for c in label.trim().to_lowercase().chars() {
         let plain = match c {
@@ -147,12 +149,14 @@ pub(crate) struct Found {
     pub named: Vec<(String, String)>,
     /// Les valeurs qu'un document peut avoir en plusieurs exemplaires ; vrai si la liste est entière.
     pub kinds: BTreeMap<&'static str, (Vec<String>, bool)>,
+    /// La chose réelle dont parle le document : une facture, un client.
+    pub record: Option<records::Seen>,
 }
 
 pub(crate) fn read(full: &Path) -> Option<Found> {
     let ext = full.extension()?.to_string_lossy().to_lowercase();
     let size = full.metadata().ok()?.len();
-    let mut out = Found { named: Vec::new(), kinds: BTreeMap::new() };
+    let mut out = Found { named: Vec::new(), kinds: BTreeMap::new(), record: None };
     match ext.as_str() {
         "png" | "jpg" | "jpeg" | "gif" | "webp" => {
             let (w, h) = image::image_dimensions(full).ok()?;
@@ -183,6 +187,7 @@ pub(crate) fn read(full: &Path) -> Option<Found> {
         }
         "md" | "txt" | "html" | "htm" | "docx" | "pdf" | "pptx" | "xlsx" | "csv" if size <= MAX_BYTES => {
             let content: String = crate::routes::extract(full).ok()?.chars().take(240_000).collect();
+            out.record = records::recognise(&full.to_string_lossy(), &content);
             let title = ingest::summary(&content);
             if !title.is_empty() && !ext.starts_with("htm") {
                 out.named.push(("resume".into(), title));
@@ -198,6 +203,10 @@ pub(crate) fn read(full: &Path) -> Option<Found> {
             if !ext.starts_with("htm") && ext != "csv" {
                 out.named.extend(labelled(&content, ext == "xlsx"));
             }
+        }
+        "json" if size <= 200_000 => {
+            out.record = Some(records::recognise(&full.to_string_lossy(), &fs::read_to_string(full).ok()?)?);
+            out.named = out.record.as_ref().map(records::json_values).unwrap_or_default();
         }
         _ => return None,
     }
@@ -262,7 +271,7 @@ impl App {
               a.version||'|'||coalesce(a.stable_version,0)||'|'||coalesce((select count(*)||max(ts)||sum(length(coalesce(proposal,'')))||group_concat(status) from facts where artefact_id=a.id),'')
               ||'|'||coalesce((select count(*) from protection p where p.project=a.project and p.space=a.space and p.r=1),0) now_mark
             from artefacts a left join artefact_versions v on v.artefact_id=a.id and v.version=a.version left join sheets s on s.artefact=a.id
-            where a.project=? and ((a.deleted=0 and a.version>0) or s.artefact is not null) order by a.created_at", [project])?;
+            where a.project=? and a.path not like '.ades/%' and ((a.deleted=0 and a.version>0) or s.artefact is not null) order by a.created_at", [project])?;
         let mut done = 0;
         for mut a in rows {
             let id = &text(&a, "id").to_string();
@@ -270,15 +279,16 @@ impl App {
             if int(&a, "deleted") != 0 {
                 let _ = fs::remove_file(sheet_path(&folder, text(&a, "s_path")));
                 self.db.run("delete from sheets where artefact=?", [id])?;
+                self.forget_document(id)?;
                 continue;
             }
             // Changé hors d'ADÈS : la date du fichier le dit, son contenu le confirme.
-            let full = files::inside(&folder, text(&a, "path")).ok().filter(|f| DOCUMENT.is_match(text(&a, "path")) && f.is_file());
+            let full = files::inside(&folder, text(&a, "path")).ok().filter(|f| (DOCUMENT.is_match(text(&a, "path")) || text(&a, "path").ends_with(".json")) && f.is_file());
             let at = full.as_ref().and_then(|f| f.metadata().ok()?.modified().ok());
             let seen = at.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(String::new(), |d| d.as_millis().to_string());
             if let Some(full) = full.filter(|_| seen != text(&a, "s_seen") && at.and_then(|t| t.elapsed().ok()).is_some_and(|d| d.as_secs() >= 5)) {
                 if self.store(project, text(&a, "space")).catch_up(&a, text(&a, "hash"), &full)? {
-                    let now_at = self.db.one("select v.hash, a.version from artefacts a join artefact_versions v on v.artefact_id=a.id and v.version=a.version where a.id=?", [id])?;
+                    let now_at = self.db.one("select v.hash, v.ts v_ts, a.version from artefacts a join artefact_versions v on v.artefact_id=a.id and v.version=a.version where a.id=?", [id])?;
                     if let Some(n) = now_at {
                         a.extend(n);
                     }
@@ -287,7 +297,8 @@ impl App {
                 }
             }
             let moved = !text(&a, "s_path").is_empty() && text(&a, "s_path") != text(&a, "path");
-            let fresh = text(&a, "hash") != text(&a, "s_hash");
+            let read_as = format!("{READER}{}", text(&a, "hash"));
+            let fresh = read_as != text(&a, "s_hash");
             if !fresh && !moved && text(&a, "now_mark") == text(&a, "s_mark") {
                 continue;
             }
@@ -303,7 +314,21 @@ impl App {
             done += 1;
             if fresh {
                 if let Some(found) = files::inside(&folder, text(&a, "path")).ok().filter(|f| f.is_file()).and_then(|f| read(&f)) {
+                    let mut found = found;
+                    let mut record = found.record.take();
+                    let source = files::inside(&folder, text(&a, "path")).ok().filter(|_| text(&a, "path").ends_with(".md") || text(&a, "path").ends_with(".txt")).and_then(|f| fs::read_to_string(f).ok()).filter(|t| t.contains("{{"));
+                    if let Some(source) = &source {
+                        // Une facture écrite avec des renvois se lit avec les valeurs du jour.
+                        record = records::recognise(text(&a, "path"), &self.render(project, text(&a, "space"), source)?.0).map(|r| records::Seen { cites: records::cited(source), ..r });
+                    }
                     self.absorb(id, found)?;
+                    self.file_record(project, &a, record)?;
+                    if let Some(source) = source.filter(|_| self.sent(id).unwrap_or(false)) {
+                        // Partie : elle porte désormais ses valeurs en toutes lettres.
+                        if let Some(out) = self.written_out(project, text(&a, "space"), text(&a, "path"), source.as_bytes())? {
+                            self.files().save_as(&folder, text(&a, "path"), out.as_bytes(), SIX, None)?;
+                        }
+                    }
                 }
             }
             if moved {
@@ -314,7 +339,7 @@ impl App {
             let mark = self.db.one("select a.version||'|'||coalesce(a.stable_version,0)||'|'||coalesce((select count(*)||max(ts)||sum(length(coalesce(proposal,'')))||group_concat(status) from facts where artefact_id=a.id),'')
               ||'|'||coalesce((select count(*) from protection p where p.project=a.project and p.space=a.space and p.r=1),0) m from artefacts a where id=?", [id])?;
             self.db.run("insert into sheets values(?,?,?,?,?) on conflict(artefact) do update set hash=excluded.hash, path=excluded.path, mark=excluded.mark, seen=excluded.seen",
-                params![id, text(&a, "hash"), text(&a, "path"), mark.as_ref().map_or("", |m| text(m, "m")), seen])?;
+                params![id, read_as, text(&a, "path"), mark.as_ref().map_or("", |m| text(m, "m")), seen])?;
         }
         Ok(())
     }
@@ -331,7 +356,7 @@ impl App {
             let docs = files::listing(&folder)?;
             for e in docs.iter().filter(|e| e["folder"] != true && e["size"].as_u64().is_some_and(|n| n <= MAX_BYTES)).take(500) {
                 let path = e["path"].as_str().unwrap_or_default();
-                if DOCUMENT.is_match(path) || path.ends_with(".acrom") {
+                if DOCUMENT.is_match(path) || path.ends_with(".acrom") || (path.ends_with(".json") && records::is_declared(&files::inside(&folder, path)?)) {
                     store.adopt(path, &files::inside(&folder, path)?)?;
                 }
             }
@@ -408,10 +433,18 @@ impl App {
     pub(crate) fn fact_by_id(&self, project: &str, reader: &str, wanted: &str) -> Result<Vec<Value>> {
         self.sheets(project, true)?;
         let wanted = wanted.trim();
-        let rows = match wanted.split_once('#') {
+        // Par le nom de la chose : « North Street Records#adresse », ou toute sa fiche.
+        let (thing, field) = wanted.split_once('#').unwrap_or((wanted, ""));
+        let things = if thing.starts_with("art_") { Vec::new() } else { self.find_records(project, thing)? };
+        let whole = !things.is_empty();
+        let mut rows = Vec::new();
+        for id in &things {
+            rows.extend(self.db.all("select f.*, a.space, a.path, a.version from facts f join artefacts a on a.id=f.artefact_id where a.id=? and f.status<>'retired' and (?='' or f.name=?) order by f.name", params![id, field, slug(field)])?);
+        }
+        let rows = if whole { rows } else { match wanted.split_once('#') {
             Some((id, name)) => self.db.all("select f.*, a.space, a.path, a.version from facts f join artefacts a on a.id=f.artefact_id where a.project=? and a.deleted=0 and f.status<>'retired' and a.id=? and f.name=?", params![project, id, name])?,
             None => self.db.all("select f.*, a.space, a.path, a.version from facts f join artefacts a on a.id=f.artefact_id where a.project=? and a.deleted=0 and f.status<>'retired' and f.name=? order by f.status='stable' desc, a.space, a.path limit 30", params![project, slug(wanted)])?,
-        };
+        } };
         let mut out = Vec::new();
         for f in rows {
             let (space, path, name) = (text(&f, "space"), text(&f, "path"), text(&f, "name"));
@@ -419,7 +452,7 @@ impl App {
                 continue;
             }
             self.record_read(text(&f, "artefact_id"), int(&f, "version"), Some(name))?;
-            out.push(json!({ "id": format!("{}#{name}", text(&f, "artefact_id")), "name": name, "value": f["value"], "status": f["status"], "space": space, "file": path }));
+            out.push(json!({ "id": format!("{}#{name}", text(&f, "artefact_id")), "name": name, "value": f["value"], "status": f["status"], "space": space, "file": if records::is_record(text(&f, "artefact_id")) { self.title(text(&f, "artefact_id"))? } else { path.to_string() } }));
         }
         Ok(out)
     }
@@ -432,6 +465,9 @@ impl App {
         if int(stale, "direct") == 0 {
             // De proche en proche : si le document du milieu change vraiment, sa propre relecture le dira.
             return Ok(if ours { Fate::Fine } else { Fate::Agent });
+        }
+        if self.sent(text(&a, "id"))? {
+            return Ok(Fate::Fine); // parti : il garde ce qu'il disait
         }
         let (space, path) = (text(&a, "space"), text(&a, "path"));
         let Some(full) = files::inside(&self.files().space_dir(project, space)?, path).ok().filter(|f| f.is_file()) else { return Ok(Fate::Agent) };
@@ -515,7 +551,7 @@ fn sheet_path(folder: &Path, path: &str) -> std::path::PathBuf {
 }
 
 /// Dans un dépôt, les fiches restent sur l'ordinateur : elles se refont partout.
-fn ignored_by_git(folder: &Path) {
+pub(crate) fn ignored_by_git(folder: &Path) {
     let info = folder.join(".git").join("info");
     if !info.is_dir() {
         return;

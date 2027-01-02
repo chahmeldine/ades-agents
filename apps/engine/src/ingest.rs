@@ -87,7 +87,7 @@ impl App {
 
     /// Les facts en vigueur du projet : (nom, valeur, Space, fichier).
     fn current_facts(&self, project: &str) -> Result<Vec<(String, String, String, String)>> {
-        Ok(self.db.all("select f.name, f.value, a.space, a.path from facts f join artefacts a on a.id=f.artefact_id where a.project=? and a.deleted=0 and f.status<>'retired' and (f.author<>'SIX' or f.name in ('siren','siret','email','telephone','url','couleur'))", [project])?
+        Ok(self.db.all("select f.name, f.value, a.space, a.path from facts f join artefacts a on a.id=f.artefact_id where a.project=? and a.deleted=0 and f.status<>'retired' and a.path not like '.ades/%' and not exists(select 1 from records where doc=a.id) and (f.author<>'SIX' or f.name in ('siren','siret','email','telephone','url','couleur'))", [project])?
             .iter().map(|r| (text(r, "name").into(), text(r, "value").into(), text(r, "space").into(), text(r, "path").into())).collect())
     }
 

@@ -452,7 +452,7 @@ async fn get_artefact(State(app): State<Shared>, Query(q): Query<InSpace>) -> Re
         Ok(json!({ "id": link["id"], "mode": link["mode"], "version": link["version"], "space": part("space"), "path": part("path"), "from": link["space"] }))
     };
     let id = text_of(&a, "id").to_string();
-    let others = app.db.all("select id,space,path from artefacts where project=? and space<>? and deleted=0 and version>0 order by space,path limit 500", rusqlite::params![q.project, q.space])?;
+    let others = app.db.all("select id,space,path from artefacts where project=? and space<>? and deleted=0 and version>0 and path not like '.ades/%' order by space,path limit 500", rusqlite::params![q.project, q.space])?;
     let links = app.links_from(&q.project, &q.space)?.iter().map(named).collect::<Result<Vec<_>>>()?;
     let used = app.used_by(&id)?.iter().map(named).collect::<Result<Vec<_>>>()?;
     let mut out = a.clone();
@@ -464,6 +464,7 @@ async fn get_artefact(State(app): State<Shared>, Query(q): Query<InSpace>) -> Re
         f.insert("history".into(), json!(past));
     }
     out.insert("facts".into(), json!(facts));
+    out.insert("records".into(), app.records_of(&id)?.into());
     out.insert("links".into(), links.into());
     out.insert("usedBy".into(), used.into());
     out.insert("others".into(), json!(others));
@@ -558,7 +559,8 @@ async fn post_fact(State(app): State<Shared>, headers: HeaderMap, Query(q): Quer
     if !["confirm", "reject", "retire", "restore"].contains(&d.action.as_str()) {
         return Err(refused("Requête invalide"));
     }
-    let a = app.store(&q.project, &q.space).find(&d.path)?.ok_or_else(|| refused("Fichier introuvable"))?;
+    let found = if crate::records::is_record(&d.path) { app.artefact(&d.path)?.filter(|a| text_of(a, "project") == q.project) } else { app.store(&q.project, &q.space).find(&d.path)? };
+    let a = found.ok_or_else(|| refused("Fichier introuvable"))?;
     let why = if d.why.is_empty() { "retiré par la personne" } else { &d.why };
     app.decide_fact(text_of(&a, "id"), &d.name, &d.action, why, HUMAN)?;
     Ok(Json(json!({ "ok": true })))

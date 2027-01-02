@@ -132,7 +132,7 @@ pub fn project_tools<'a>(app: &'a App, project: &'a str, others: &'a [Space]) ->
 
 /// La valeur, lue dans la fiche du document : aucun agent n'est dérangé, rien n'est deviné.
 pub fn get_fact<'a>(app: &'a App, project: &'a str, reader: &'a str) -> Tool<'a> {
-    Tool::new("get_fact", "Donne la valeur exacte d'un fact du projet, dans n'importe quel Space lisible, par son identifiant (« art_x#prix ») ou par son nom (« prix »). Pour la citer dans un document : {{art_x#prix}}, elle restera à jour.", &[("fact", "identifiant ou nom")], move |a| {
+    Tool::new("get_fact", "Donne la valeur exacte d'un fact du projet, dans n'importe quel Space lisible, par son identifiant (« art_x#prix », « client_lea-morel#adresse »), par son nom (« prix »), ou par la chose (« Léa Morel#adresse » ; « facture_2027-001 » donne toute la fiche). Pour la citer dans un document : {{art_x#prix}}, elle restera à jour.", &[("fact", "identifiant ou nom")], move |a| {
         let found = app.fact_by_id(project, reader, &arg(a, "fact")).map_err(said)?;
         Ok(if found.is_empty() { "Aucun fact de ce nom ou de cet identifiant. N'invente pas la valeur.".into() } else { Value::from(found).to_string() })
     })
@@ -193,8 +193,10 @@ pub fn artefact_tools<'a>(app: &'a App, project: &'a str, key: &'a str, folder: 
     ];
     out.push(get_fact(app, project, key));
     let Some(author) = author else { return out };
-    out.push(Tool::new("set_fact", "Enregistre une valeur précise d'un fichier de ce Space (siren, adresse, couleur_principale…) pour que les autres Spaces la retrouvent. N'invente jamais une valeur.", &[("path", "texte"), ("name", "texte"), ("value", "texte")], move |a| {
-        app.set_fact(&own(&arg(a, "path")).map_err(said)?, &arg(a, "name"), &cut(&arg(a, "value"), 4000), author).map_err(said)?;
+    out.push(Tool::new("set_fact", "Enregistre une valeur précise d'un fichier de ce Space (siren, adresse, couleur_principale…) pour que les autres Spaces la retrouvent. N'invente jamais une valeur. « path » accepte aussi la fiche d'une facture ou d'un devis de ce Space (« facture_2027-001 »).", &[("path", "texte"), ("name", "texte"), ("value", "texte")], move |a| {
+        let path = arg(a, "path");
+        let id = if app.record_in(project, key, &path).map_err(said)? { path } else { own(&path).map_err(said)? };
+        app.set_fact(&id, &arg(a, "name"), &cut(&arg(a, "value"), 4000), author).map_err(said)?;
         Ok("Fact enregistré.".into())
     }));
     let link = move |a: &Value| -> Result<String> {
