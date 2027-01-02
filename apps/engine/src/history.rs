@@ -28,13 +28,20 @@ fn sum(rows: &[&Row], key: &str) -> i64 {
     rows.iter().map(|u| int(u, key)).sum()
 }
 
+/// Une boucle = une production puis sa vérification. Une vérification sans conclusion garde le même numéro de tentative :
+/// c'est donc l'heure de chaque verdict qui sépare les boucles, le numéro ne sert qu'aux anciennes lignes sans heure.
 fn attempts(usage: &[Row], events: &[Row]) -> Vec<Value> {
     let verdicts: Vec<&Row> = events.iter().filter(|e| matches!(text(e, "event"), "verification_failed" | "verification_passed" | "verification_inconclusive")).collect();
-    let mut numbers: Vec<i64> = usage.iter().map(|u| int(u, "attempt")).filter(|n| *n > 0).collect();
+    let number = |u: &Row| match epoch(text(u, "ts")) {
+        Some(at) => 1 + verdicts.iter().take_while(|v| epoch(text(v, "ts")).is_some_and(|end| end < at)).count() as i64,
+        None => int(u, "attempt"),
+    };
+    let worked: Vec<(i64, &Row)> = usage.iter().filter(|u| int(u, "attempt") > 0).map(|u| (number(u), u)).collect();
+    let mut numbers: Vec<i64> = worked.iter().map(|w| w.0).collect();
     numbers.sort_unstable();
     numbers.dedup();
     numbers.into_iter().map(|n| {
-        let rows: Vec<&Row> = usage.iter().filter(|u| int(u, "attempt") == n).collect();
+        let rows: Vec<&Row> = worked.iter().filter(|w| w.0 == n).map(|w| w.1).collect();
         let start = if rows.iter().all(|u| !text(u, "ts").is_empty()) {
             rows.iter().map(|u| epoch(text(u, "ts")).unwrap_or(0.0) - int(u, "ms") as f64 / 1000.0).reduce(f64::min)
         } else {
@@ -103,11 +110,22 @@ impl App {
         for e in self.db.all("select mission_id,ts,event,by_agent,reason from mission_events order by id", [])? {
             events.entry(text(&e, "mission_id").to_string()).or_default().push(e);
         }
+        let mut reviews: HashMap<String, Vec<Value>> = HashMap::new();
+        for r in self.db.all("select mission,attempt,verdict,reason,ts,criteria from reviews order by id", [])? {
+            let criteria: Value = serde_json::from_str(text(&r, "criteria")).unwrap_or_else(|_| json!([]));
+            reviews.entry(text(&r, "mission").to_string()).or_default()
+                .push(json!({ "attempt": r["attempt"], "verdict": r["verdict"], "reason": r["reason"], "ts": r["ts"], "criteria": criteria }));
+        }
         let mut children: HashMap<String, Vec<String>> = HashMap::new();
         for m in &rows {
             if !text(m, "parent_id").is_empty() {
                 children.entry(text(m, "parent_id").to_string()).or_default().push(text(m, "id").to_string());
             }
+        }
+        // Les Spaces où chaque mission a lu un fichier.
+        let mut sources: HashMap<String, Vec<String>> = HashMap::new();
+        for r in self.db.all("select distinct i.mission, a.space from inputs i join artefacts a on a.id=i.artefact order by a.space", [])? {
+            sources.entry(text(&r, "mission").to_string()).or_default().push(text(&r, "space").to_string());
         }
         let at = now();
         Ok(rows.into_iter().take(300).map(|m| {
@@ -131,8 +149,12 @@ impl App {
             out.insert("task".into(), demand(text(&m, "task")).into());
             out.insert("usage".into(), json!(us));
             out.insert("files".into(), touched.into());
+            out.insert("sources".into(), json!(sources.get(&id).cloned().unwrap_or_default()));
             out.insert("attempts".into(), attempts(us, ev).into());
             out.insert("timeline".into(), timeline.into());
+            out.insert("reviews".into(), reviews.get(&id).cloned().unwrap_or_default().into());
+            let read: Vec<Value> = ev.iter().filter(|e| text(e, "event") == "skill").map(|e| json!({ "agent": e["by_agent"], "id": e["reason"] })).collect();
+            out.insert("skills".into(), read.into());
             out.insert("seconds".into(), gap(&created, if ended.is_empty() { &at } else { ended }));
             out.insert("verified_at".into(), last("verification_passed"));
             out.insert("validated_at".into(), last("done"));

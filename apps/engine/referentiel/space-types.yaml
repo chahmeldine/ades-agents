@@ -128,7 +128,7 @@ types:
     summary: "Construire et explorer une base de connaissances Markdown avec notes liées, dossiers et graphe."
     examples: [Connaissances de l'entreprise, Documentation, Bible d'univers]
     creation_criteria: [always, research, documentation, business_knowledge, lore, training]
-    rules: "Space de connaissance : notes en Markdown reliées entre elles par des liens [[titre]], wiki du projet. Une idée par note, un titre clair, des liens vers les notes voisines. C'est le seul Space de savoir du projet : documentation, partie technique, charte de marque, lore, décisions. Un fichier cite les autres Spaces avec {{space:fichier#fact}} au lieu de recopier, pour suivre la source. Ne jamais y écrire de secret."
+    rules: "Space de connaissance : notes en Markdown reliées entre elles par des liens [[titre]], wiki du projet. Une idée par note, un titre clair, des liens vers les notes voisines. C'est le seul Space de savoir du projet : documentation, partie technique, charte de marque, lore, décisions. Range les notes par dossier : Tech (Web, Mobile, Desktop), Design (Brand, Design system), Office, Médias, Personnages. Ne copie jamais un fichier d'un autre Space : {{space:fichier#fact}} cite une valeur, {{space:fichier}} montre le fichier (image, SVG, code), [[space:fichier]] y mène. Ne jamais y écrire de secret."
     engines:
       - {role: markdown, adapter: tiptap, state: built}
       - {role: graph, adapter: svg, state: built}

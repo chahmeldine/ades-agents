@@ -1,8 +1,8 @@
 //! « Importer mes mots de passe » : la personne choisit un navigateur, ses identifiants arrivent dans le Vault.
 //! Aucune valeur ne revient à l'écran ni à un agent, et seul l'écran local peut le demander.
 //! Linux et macOS : on lit la base du navigateur avec la clé que le système donne à la personne (sur macOS,
-//! le trousseau lui demande son accord). Windows et Firefox : on ne contourne rien ; la personne exporte
-//! elle-même, ADÈS importe le fichier puis le supprime.
+//! le trousseau lui demande son accord). Windows et Firefox : on ne contourne rien. ADÈS ouvre la page d'export du
+//! navigateur, la personne y donne son accord, puis ADÈS prend le fichier tout seul et le supprime.
 
 use crate::{db::text, error::{refused, Result}, App};
 use cbc::cipher::{block_padding::Pkcs7, BlockDecryptMut, KeyIvInit};
@@ -17,6 +17,56 @@ const CHROMIUM: [(&str, &str, &str, &str, &str, &str); 4] = [
     ("edge", "Microsoft Edge", ".config/microsoft-edge", "Library/Application Support/Microsoft Edge", "AppData/Local/Microsoft/Edge/User Data", "Microsoft Edge"),
 ];
 const FIREFOX: [&str; 3] = [".mozilla/firefox", "Library/Application Support/Firefox/Profiles", "AppData/Roaming/Mozilla/Firefox/Profiles"];
+
+/// (identifiant, programme, page où le navigateur exporte ses mots de passe)
+const PAGES: [(&str, &str, &str); 5] = [
+    ("chrome", "chrome.exe", "chrome://password-manager/settings"),
+    ("chromium", "chromium.exe", "chrome://password-manager/settings"),
+    ("brave", "brave.exe", "brave://password-manager/settings"),
+    ("edge", "msedge.exe", "edge://settings/autofill/passwords"),
+    ("firefox", "firefox.exe", "about:logins"),
+];
+
+/// Un navigateur refuse qu'un programme lui demande d'ouvrir ses propres réglages : ADÈS ouvre une fenêtre vide et y
+/// écrit l'adresse. Il ne tape que dans cette fenêtre vide, au premier plan ; sinon il renonce et l'écran donne l'adresse.
+const OPEN: &str = r#"
+Add-Type -Namespace Ades -Name Ecran -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow(); [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(System.IntPtr h, System.Text.StringBuilder t, int n);'
+function Vide { $t = New-Object System.Text.StringBuilder 300; [void][Ades.Ecran]::GetWindowText([Ades.Ecran]::GetForegroundWindow(), $t, 300); $t.ToString() -like 'about:blank*' }
+Start-Process $env:ADES_NAV -ArgumentList '--new-window','about:blank' -ErrorAction Stop
+$w = New-Object -ComObject WScript.Shell
+foreach ($i in 1..32) {
+  Start-Sleep -Milliseconds 250
+  if (-not (Vide)) { [void]$w.AppActivate('about:blank'); continue }
+  Start-Sleep -Milliseconds 300
+  if (-not (Vide)) { continue }
+  $w.SendKeys('^l'); Start-Sleep -Milliseconds 120; $w.SendKeys($env:ADES_PAGE); $w.SendKeys('{ENTER}')
+  exit 0
+}
+exit 1
+"#;
+
+/// Une commande sans fenêtre noire qui clignote.
+fn quiet(program: &str) -> Command {
+    #[cfg_attr(not(windows), allow(unused_mut))]
+    let mut command = Command::new(program);
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000);
+    command
+}
+
+fn open_page(id: &str) -> Result<Value> {
+    let (_, program, page) = PAGES.iter().find(|p| p.0 == id).ok_or_else(|| refused("Navigateur inconnu."))?;
+    let opened = if cfg!(windows) && id == "firefox" {
+        quiet("powershell").args(["-NoProfile", "-NonInteractive", "-Command", "Start-Process $env:ADES_NAV -ArgumentList $env:ADES_PAGE -ErrorAction Stop"]).env("ADES_NAV", program).env("ADES_PAGE", page).status()
+    } else if cfg!(windows) {
+        quiet("powershell").args(["-NoProfile", "-NonInteractive", "-Command", OPEN]).env("ADES_NAV", program).env("ADES_PAGE", page).status()
+    } else if cfg!(target_os = "macos") {
+        Command::new("open").args(["-a", "Firefox", "--args", page]).status()
+    } else {
+        Command::new("firefox").arg(page).spawn().map(|_| std::process::ExitStatus::default())
+    };
+    Ok(json!({ "waiting": true, "opened": opened.is_ok_and(|s| s.success()), "page": page }))
+}
 
 struct Login {
     url: String,
@@ -134,22 +184,27 @@ fn parse_csv(text: &str) -> Option<Vec<Login>> {
     )
 }
 
-/// Le fichier de mots de passe exporté dans les dernières minutes, dans les Téléchargements.
-fn exported() -> Option<(PathBuf, Vec<Login>)> {
-    let folders = match std::env::var_os("ADES_DOWNLOADS") {
+/// Les dossiers où un navigateur enregistre son export.
+fn downloads() -> Vec<PathBuf> {
+    match std::env::var_os("ADES_DOWNLOADS") {
         Some(d) => vec![PathBuf::from(d)],
-        None => ["Downloads", "Téléchargements"].iter().filter_map(|d| home().map(|h| h.join(d))).collect(),
-    };
+        None => ["Downloads", "Téléchargements", "Desktop", "Documents"].iter().filter_map(|d| home().map(|h| h.join(d))).collect(),
+    }
+}
+
+/// Le fichier de mots de passe le plus récent, écrit depuis moins de `seconds` secondes.
+fn exported(folders: &[PathBuf], seconds: u64) -> Option<(PathBuf, Vec<Login>)> {
     let mut files: Vec<(SystemTime, PathBuf)> = folders
         .iter()
         .flat_map(|d| std::fs::read_dir(d).into_iter().flatten().flatten())
         .filter(|e| e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("csv")))
         .filter_map(|e| Some((e.metadata().ok().filter(|m| m.is_file() && m.len() < 5_000_000)?.modified().ok()?, e.path())))
-        .filter(|(at, _)| at.elapsed().map_or(true, |age| age < Duration::from_secs(900)))
+        // Une seconde de repos : le navigateur a fini d'écrire.
+        .filter(|(at, _)| at.elapsed().is_ok_and(|age| (Duration::from_secs(1)..Duration::from_secs(seconds)).contains(&age)))
         .collect();
     files.sort();
     files.into_iter().rev().find_map(|(_, path)| {
-        let logins = parse_csv(&std::fs::read_to_string(&path).ok()?)?;
+        let logins = parse_csv(&std::fs::read_to_string(&path).ok()?).filter(|l| !l.is_empty())?;
         Some((path, logins))
     })
 }
@@ -188,9 +243,9 @@ impl App {
         Ok(saved)
     }
 
-    /// Import direct d'un navigateur installé.
+    /// Import direct d'un navigateur installé ; s'il ne se lit pas, ouverture de sa page d'export.
     pub(crate) fn import_browser(&self, id: &str) -> Result<Value> {
-        let b = CHROMIUM.iter().find(|b| b.0 == id && !cfg!(windows)).ok_or_else(|| refused("Ce navigateur s'importe par son fichier exporté."))?;
+        let Some(b) = CHROMIUM.iter().find(|b| b.0 == id && !cfg!(windows)) else { return open_page(id) };
         let home = home().ok_or_else(|| refused("Dossier personnel introuvable."))?;
         let keys = keys(b.0, b.5);
         let (mut logins, mut unread) = (Vec::new(), 0);
@@ -206,9 +261,10 @@ impl App {
         Ok(json!({ "saved": saved, "unread": unread }))
     }
 
-    /// Import du fichier que la personne vient d'exporter ; le fichier est supprimé ensuite.
-    pub(crate) fn import_exported(&self) -> Result<Value> {
-        let (path, logins) = exported().ok_or_else(|| refused("Aucun export récent dans Téléchargements. Exporte tes mots de passe en CSV, puis réessaie."))?;
+    /// Import du fichier que la personne vient d'exporter ; le fichier est supprimé ensuite. `since` : l'écran attend
+    /// l'export depuis ce nombre de secondes ; un fichier plus ancien n'est pas pour lui, on n'y touche pas.
+    pub(crate) fn import_exported(&self, since: u64) -> Result<Value> {
+        let Some((path, logins)) = exported(&downloads(), since.min(900)) else { return Ok(json!({ "waiting": true })) };
         let saved = self.keep(logins)?;
         let deleted = std::fs::remove_file(&path).is_ok();
         Ok(json!({ "saved": saved, "unread": 0, "file": path.file_name().map(|n| n.to_string_lossy()), "deleted": deleted }))
@@ -236,5 +292,30 @@ mod tests {
         assert_eq!(super::key_name(&logins[0].url), "NAV_EXAMPLE_ORG");
         assert_eq!(super::parse_csv("name,url,username,password\nx,https://a.fr,me,p\n").unwrap().len(), 1);
         assert!(super::parse_csv("date,montant\n1,2\n").is_none());
+    }
+
+    #[test]
+    fn seul_un_export_fait_pendant_l_attente_est_pris() {
+        let folder = std::env::temp_dir().join(format!("ades-test-{}", crate::db::uid()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let folders = [folder.clone()];
+        std::fs::write(folder.join("comptes.csv"), "date,montant\n1,2\n").unwrap();
+        assert!(super::exported(&folders, 60).is_none(), "un tableur quelconque n'est pas un export");
+        let file = folder.join("Mots de passe.csv");
+        std::fs::write(&file, "name,url,username,password\nx,https://a.example,moi,p\n").unwrap();
+        let aged = |seconds| std::fs::File::options().write(true).open(&file).unwrap().set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(seconds)).unwrap();
+        aged(5);
+        assert_eq!(super::exported(&folders, 60).unwrap().0, file);
+        aged(120);
+        assert!(super::exported(&folders, 60).is_none(), "un export d'avant la demande reste où il est");
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn chaque_navigateur_a_sa_page_d_export() {
+        for id in super::CHROMIUM.iter().map(|b| b.0).chain(["firefox"]) {
+            assert!(super::PAGES.iter().any(|p| p.0 == id), "{id}");
+        }
+        assert!(super::open_page("inconnu").is_err());
     }
 }

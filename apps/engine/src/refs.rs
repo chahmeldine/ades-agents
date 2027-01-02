@@ -6,8 +6,8 @@ use regex::Regex;
 use rusqlite::params;
 use std::{fs, sync::LazyLock};
 
-static REF: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\{\{[ \t]*(?:([\w-]+):)?([\w./-]+(?: [\w./-]+)*)[ \t]*(?:#[ \t]*([\w.-]+)[ \t]*)?\}\}").expect("expression fixe"));
-static FILE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\w[\w ./-]*\.\w{1,5}$").expect("expression fixe"));
+static REF: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\{\{[ \t]*(?:([\w~-]+):)?([\w./'’()&,+@!-]+(?: [\w./'’()&,+@!-]+)*)[ \t]*(?:#[ \t]*([\w.-]+)[ \t]*)?\}\}").expect("expression fixe"));
+static FILE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\w[\w ./'’()&,+@!-]*\.\w{1,8}$").expect("expression fixe"));
 static INLINE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\.(md|txt|csv|json|html?)$").expect("expression fixe"));
 static TEXT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\.(md|txt|html|csv|json|svg|ts|js|vue|py|css)$").expect("expression fixe"));
 

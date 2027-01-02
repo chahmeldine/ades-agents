@@ -6,6 +6,10 @@ create table if not exists models(id text primary key, method text, created_at t
 create table if not exists connections(tool text primary key, method text, url text, secret_key text, created_at text);
 create table if not exists custom_models(id text primary key, data text);
 create table if not exists levels(level text primary key, choice text);
+-- Le modèle choisi à la main pour un seul agent ; space vide = l'agent TWO du projet.
+create table if not exists agent_models(project text, space text, level text, choice text, primary key(project, space, level));
+-- Les skills d'un agent précis : ajoutés (1) ou retirés (0) sur sa fiche. project vide = la règle pour tous les autres agents.
+create table if not exists agent_skills(project text, space text, level text, skill text, given integer, primary key(project, space, level, skill));
 create table if not exists mission_usage(id integer primary key, mission_id text, agent text, model text, tokens_in integer default 0, tokens_out integer default 0, tools text, cost_usd real default 0);
 create table if not exists audit(id integer primary key, ts text, agent text, keys text, command text, code integer);
 create table if not exists artefacts(id text primary key, project text, space text, path text, type text, version integer default 0, stable_version integer, mission_id text, deleted integer default 0, created_at text);

@@ -294,6 +294,24 @@ fn word_et_terminal() {
     }
 }
 
+#[test]
+fn chaque_projet_a_son_terminal_dans_son_dossier() {
+    let d = temp("terminal");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let folder = app.files().space_dir("p1", "code").unwrap();
+    std::fs::create_dir_all(folder.join("boutique/pages")).unwrap();
+    std::fs::create_dir_all(folder.join("api")).unwrap();
+    let cwd = |key: &str| crate::term::state(key, &folder).unwrap()["cwd"].clone();
+    crate::term::start("p1|code|boutique", &folder, "boutique").unwrap();
+    crate::term::start("p1|code|api", &folder, "api").unwrap();
+    assert_eq!((cwd("p1|code|boutique"), cwd("p1|code|api"), cwd("p1|code")), ("boutique".into(), "api".into(), "".into()));
+    // Un « cd » de la personne tient : rouvrir l'onglet ne la ramène pas au départ.
+    crate::term::exec("p1|code|boutique", &folder, "cd pages").unwrap();
+    crate::term::start("p1|code|boutique", &folder, "boutique").unwrap();
+    assert_eq!(cwd("p1|code|boutique"), "boutique/pages");
+    assert!(crate::term::start("p1|code|x", &folder, "../..").is_err());
+}
+
 #[tokio::test]
 async fn sans_la_cle_de_la_fenetre_rien_ne_repond() {
     let d = temp("cle");
@@ -362,7 +380,15 @@ fn git_du_space_relie_envoie_et_n_ecrase_rien() {
     assert_eq!(repo.branches().unwrap(), ["essai", "main"]);
     repo.switch("essai", false).unwrap();
     assert_eq!(std::fs::read_to_string(work.join("c.txt")).unwrap(), "essai");
+    assert_eq!(repo.pending().unwrap(), 0);
     std::fs::write(work.join("a.txt"), "pas envoyé").unwrap();
+    std::fs::write(work.join("nouveau.txt"), "x").unwrap();
+    std::fs::write(work.join(".env"), "SECRET=2").unwrap();
+    assert_eq!(repo.pending().unwrap(), 2); // le .env ne part jamais, il n'est pas compté
+    std::fs::write(work.join("a.txt"), "local").unwrap();
+    assert!(repo.switch("main", false).is_err()); // un fichier nouveau ne change pas de branche tout seul
+    std::fs::write(work.join("a.txt"), "pas envoyé").unwrap();
+    std::fs::remove_file(work.join("nouveau.txt")).unwrap();
     assert!(repo.switch("main", false).is_err());
     assert_eq!(std::fs::read_to_string(work.join("a.txt")).unwrap(), "pas envoyé");
     repo.switch("travail", true).unwrap();
@@ -374,6 +400,81 @@ fn git_du_space_relie_envoie_et_n_ecrase_rien() {
     assert!(crate::git::repo_name("github", "https://github.com/chahmeldine/ades-agents.git").is_ok());
     assert!(crate::git::repo_name("github", "../../etc").is_err());
     let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn une_mission_en_pause_survit_a_une_mise_a_jour() {
+    let d = temp("ancienne");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let id = app.create_mission("p", "three", "THREE-Web", "Toi", "avant", None, None).unwrap();
+    app.status(&id, "waiting", false, None).unwrap();
+    let old = serde_json::json!({ "mission": id, "project": "p", "task": "avant" }).to_string();
+    app.db.run("insert into engine_missions(id,next,state) values(?,'await_human',?)", [&id, &old]).unwrap();
+    app.validated(&id).unwrap();
+    assert_eq!(app.db.one("select status from missions where id=?", [&id]).unwrap().unwrap()["status"], "done");
+}
+
+#[test]
+fn chaque_mission_a_sa_branche_et_main_ne_bouge_pas() {
+    let d = temp("branches");
+    let app = App::new(d.clone(), d.join("workspace"), std::env::var_os("PATH").unwrap_or_default()).unwrap();
+    let work = app.files().space_dir("p", "coding").unwrap();
+    std::fs::create_dir_all(&work).unwrap();
+    let (bare, dir) = (d.join("distant.git"), d.join("git/p--coding"));
+    std::fs::create_dir_all(&dir).unwrap();
+    let git = |args: &[&str]| {
+        let out = std::process::Command::new("git").args(["-c", "user.name=t", "-c", "user.email=t@t"]).args(args).current_dir(&work).output().unwrap();
+        assert!(out.status.success(), "{args:?} {}", String::from_utf8_lossy(&out.stderr));
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    };
+    let (far, own, tree) = (bare.to_str().unwrap(), format!("--git-dir={}", dir.display()), format!("--work-tree={}", work.display()));
+    git(&["init", "-q", "--bare", "-b", "main", far]);
+    git(&[&own, &tree, "init", "-q", "-b", "main"]);
+    git(&[&own, "config", &format!("url.{far}.insteadOf"), "https://github.com/compte/depot.git"]);
+    std::fs::write(work.join("a.txt"), "depart").unwrap();
+    git(&[&own, &tree, "add", "-A"]);
+    git(&[&own, &tree, "commit", "-qm", "depart"]);
+    // Sans dépôt relié, rien ne change.
+    assert!(app.mission_branch("p", "coding", "m0").unwrap().is_none());
+    std::fs::write(d.join("git/p--coding.json"), r#"{"provider":"github","repo":"compte/depot","branch":"main"}"#).unwrap();
+    app.git_sync("p", "coding", true, "").unwrap();
+    let start = git(&[&own, "rev-parse", "main"]);
+
+    let begin = |m: &str| app.mission_branch("p", "coding", m).unwrap().unwrap();
+    let status = || app.git_status("p", "coding").unwrap();
+    let one = app.create_mission("p", "three", "THREE-Web", "Toi", "un", None, None).unwrap();
+    let first = format!("acrom/{one}");
+    assert_eq!(begin(&one), (first.clone(), Some("main".into())));
+    assert_eq!(status()["linked"]["branch"], first.as_str());
+    std::fs::write(work.join("a.txt"), "un").unwrap();
+    // Pendant la mission : ni envoi, ni récupération, ni changement de branche.
+    assert!(app.git_switch("p", "coding", "main", false).is_err() && app.git_sync("p", "coding", true, "").is_err());
+    app.mission_commit("p", "coding", &first, "un").unwrap();
+    assert_eq!((status()["commits"].clone(), status()["recent"][0]["text"].clone()), (2.into(), "un".into()));
+    assert_eq!(status()["pending"], 1); // enregistré sur la branche, mais pas encore envoyé
+    app.status(&one, "asking", false, None).unwrap();
+
+    let two = app.create_mission("p", "three", "THREE-Web", "Toi", "deux", None, None).unwrap();
+    std::fs::write(work.join("b.txt"), "reste de un").unwrap();
+    assert_eq!(begin(&two), (format!("acrom/{two}"), Some(first.clone())));
+    std::fs::write(work.join("c.txt"), "deux").unwrap();
+    // Une mission lancée pendant que l'autre écrit partage sa branche.
+    assert_eq!(begin("m3"), (format!("acrom/{two}"), None));
+    app.mission_commit("p", "coding", &format!("acrom/{two}"), "deux").unwrap();
+    app.status(&two, "done", true, None).unwrap();
+
+    // La première reprend : elle retrouve sa branche, avec son travail et sans celui de la deuxième.
+    assert_eq!(begin(&one), (first.clone(), None));
+    assert!(work.join("b.txt").exists() && !work.join("c.txt").exists());
+    app.status(&one, "done", true, None).unwrap();
+    assert_eq!(app.git_branches("p", "coding").unwrap()["branches"].as_array().unwrap().len(), 3);
+    assert_eq!(app.git_sync("p", "coding", true, "").unwrap()["message"], "Envoyé");
+    assert_eq!(status()["pending"], 0);
+    assert_eq!(git(&["--git-dir", far, "rev-parse", "main"]), start);
+    assert_eq!(git(&[&own, "rev-parse", "main"]), start);
+    assert!(git(&["--git-dir", far, "branch", "--list", "acrom/*"]).contains(&one));
+    app.git_switch("p", "coding", "main", false).unwrap();
+    assert_eq!(std::fs::read_to_string(work.join("a.txt")).unwrap().trim(), "depart");
 }
 
 #[test]
@@ -662,9 +763,119 @@ fn l_accueil_choisit_un_modele_de_conversation() {
     assert_eq!(crate::store::candidates("openai", &ids(&["text-embedding-3", "autre-modele"])), ["autre-modele"]);
 }
 
+/// Une vérification sans conclusion compte comme une boucle, et chaque boucle garde son propre verdict.
+#[test]
+fn l_historique_compte_toutes_les_boucles() {
+    let d = temp("boucles");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    app.db.run("insert into missions(id,project_id,level,agent_name,task,status,created_at) values('m','p','three','THREE-Web','x','done','2027-01-01T10:00:00.000Z')", []).unwrap();
+    for (attempt, at) in [(0, "10:00:05"), (1, "10:01:00"), (1, "10:02:00"), (2, "10:03:00")] {
+        app.db.run("insert into mission_usage(mission_id,agent,model,tokens_in,ts,attempt,step,ms) values('m','FOURTH-Producteur','x',1,?,?,'produce',1000)", rusqlite::params![format!("2027-01-01T{at}.000Z"), attempt]).unwrap();
+    }
+    for (event, at) in [("verification_inconclusive", "10:01:01"), ("verification_failed", "10:02:01"), ("verification_passed", "10:03:01")] {
+        app.db.run("insert into mission_events(mission_id,ts,event) values('m',?,?)", rusqlite::params![format!("2027-01-01T{at}.000Z"), event]).unwrap();
+    }
+    let m = app.missions().unwrap()[0].clone();
+    let got: Vec<_> = m["attempts"].as_array().unwrap().iter().map(|a| (a["n"].as_i64().unwrap(), a["result"].as_str().unwrap().to_string())).collect();
+    assert_eq!(got, [(1, "inconclusive".to_string()), (2, "refused".into()), (3, "passed".into())]);
+}
+
+/// Une mission dit dans quels Spaces elle a lu, une fois chacun.
+#[test]
+fn une_mission_dit_ou_elle_a_lu() {
+    let d = temp("sources");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    for id in ["m", "n"] {
+        app.db.run("insert into missions(id,project_id,level,agent_name,task,status,created_at) values(?,'p','three','THREE-Web','x','done','2027-01-01T10:00:00.000Z')", [id]).unwrap();
+    }
+    for (id, space) in [("a1", "knowledge"), ("a2", "knowledge"), ("a3", "graphic")] {
+        app.db.run("insert into artefacts(id,project,space,path) values(?,'p',?,?)", [id, space, id]).unwrap();
+        app.db.run("insert into inputs(mission,artefact,fact) values('m',?,'')", [id]).unwrap();
+    }
+    let of = |id: &str| app.missions().unwrap().into_iter().find(|m| m["id"] == id).unwrap()["sources"].clone();
+    assert_eq!(of("m"), serde_json::json!(["graphic", "knowledge"]));
+    assert_eq!(of("n"), serde_json::json!([]));
+}
+
+/// L'adresse du faux Ollama vaut pour tout le programme : un seul essai s'en sert à la fois.
+static OLLAMA: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// Un modèle donné à un seul agent sert à lui et à personne d'autre ; l'Historique dit qui a fait, avec quoi, et sur quels critères.
+#[tokio::test]
+async fn chaque_agent_garde_son_modele_et_l_historique_le_dit() {
+    let _seul = OLLAMA.lock().await;
+    let url = fake_http(|_, body| {
+        let asked = String::from_utf8_lossy(body);
+        let content = if asked.contains("Tu VÉRIFIES") { r#"{"final":"{\"ok\":true}"}"# }
+            else if asked.contains("Tu es FOURTH-Producteur") {
+                if asked.contains("écris court") && asked.contains("write_file\\\"") { r#"{"final":"Fait."}"# }
+                else if asked.contains("écris court") { r#"{"tool":"write_file","args":{"path":"a.md","content":"bonjour"}}"# }
+                else { r#"{"tool":"read_skill","args":{"id":"perso-essai"}}"# }
+            } else { r#"{"tool":"delegate_fourth","args":{"task":"ecris","expected":["a.md"]}}"# };
+        serde_json::json!({ "choices": [{ "message": { "content": content } }], "usage": { "prompt_tokens": 3, "completion_tokens": 2 } }).to_string().into_bytes()
+    });
+    std::env::set_var("ACROM_OLLAMA_URL", &url);
+    let d = temp("modele-par-agent");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    for level in ["three", "four", "five"] {
+        app.db.run("insert or replace into levels values(?,?)", rusqlite::params![level, r#"{"id":"ollama/niveau","name":"Niveau","method":"local"}"#]).unwrap();
+    }
+    let own = serde_json::json!({ "id": "ollama/choisi", "name": "Choisi", "method": "local" });
+    app.set_agent_model("p", "coding", "four", Some(&own)).unwrap();
+    app.set_agent_model("p", "autre", "three", Some(&own)).unwrap(); // un autre Space : sans effet ici
+    fs::create_dir_all(d.join("skills")).unwrap();
+    fs::write(d.join("skills").join("perso-essai.md"), "---\nname: essai\ndescription: pour voir\n---\nécris court").unwrap();
+    let chat = r#"{"project":"p","projectName":"Orbite","space":"coding","spaces":[{"key":"coding","name":"Web","type":"Coding","specs":""}],"text":"écris","files":[]}"#;
+    let (status, body) = call(&d, "POST", "/api/ui/chat", "127.0.0.1", Some("http://127.0.0.1"), chat).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let mut m = serde_json::Value::Null;
+    for _ in 0..200 {
+        m = app.missions().unwrap().into_iter().next().unwrap_or_default();
+        if m["status"] == "done" {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    assert_eq!(m["status"], "done", "{m}");
+    for u in m["usage"].as_array().unwrap() {
+        assert_eq!(u["model"], if u["agent"] == "FOURTH-Producteur" { "choisi" } else { "niveau" }, "{u}");
+    }
+    assert_eq!(m["skills"], serde_json::json!([{ "agent": "FOURTH-Producteur", "id": "perso-essai" }]));
+    assert_eq!(m["reviews"][0]["verdict"], "PASS");
+    assert!(m["reviews"][0]["criteria"].as_array().unwrap().iter().any(|c| c["verifier"] == "SIX" && c["verdict"] == "PASS"), "{m}");
+    // La page Agents le lit, et le rend au modèle du niveau ; une page extérieure ou un niveau faux est refusé.
+    let page = Some("http://127.0.0.1");
+    let (_, seen) = call(&d, "GET", "/api/ui/agents?project=p", "127.0.0.1", None, "").await;
+    let seen: serde_json::Value = serde_json::from_str(&seen).unwrap();
+    assert_eq!(seen["levels"]["three"]["name"], "Niveau");
+    assert_eq!(seen["own"].as_array().unwrap().len(), 2);
+    assert_eq!(seen["skills"], serde_json::json!([{ "id": "perso-essai", "name": "essai" }]));
+    // Retirer un skill à un agent ne touche que lui ; un skill inconnu, un niveau sans skill ou une page extérieure est refusé.
+    let listed = |space: &str, level: &str| app.skill_tool("m", "x", ("p", space, level)).1;
+    let gift = |level: &str, skill: &str, given: bool| serde_json::json!({ "project": "p", "space": "coding", "level": level, "skill": skill, "given": given }).to_string();
+    let at = "/api/ui/agents/skill";
+    assert_eq!(call(&d, "POST", at, "127.0.0.1", Some("http://ailleurs.example"), &gift("four", "perso-essai", false)).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(call(&d, "POST", at, "127.0.0.1", page, &gift("five", "perso-essai", false)).await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(call(&d, "POST", at, "127.0.0.1", page, &gift("four", "absent", false)).await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(call(&d, "POST", at, "127.0.0.1", page, &gift("four", "perso-essai", false)).await.0, StatusCode::OK);
+    assert_eq!(listed("coding", "four"), "(aucune)");
+    assert!(listed("coding", "three").contains("perso-essai") && listed("autre", "four").contains("perso-essai"));
+    // Un skill ajouté depuis une fiche ne va qu'à cet agent.
+    app.db.run("insert or replace into agent_skills values('','','','perso-essai',0)", []).unwrap();
+    assert_eq!(call(&d, "POST", at, "127.0.0.1", page, &gift("four", "perso-essai", true)).await.0, StatusCode::OK);
+    assert!(listed("coding", "four").contains("perso-essai"));
+    assert_eq!(listed("coding", "three"), "(aucune)");
+    let back = r#"{"project":"p","space":"coding","level":"four"}"#;
+    assert_eq!(call(&d, "POST", "/api/ui/agents", "127.0.0.1", Some("http://ailleurs.example"), back).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(call(&d, "POST", "/api/ui/agents", "127.0.0.1", page, r#"{"project":"p","space":"coding","level":"six"}"#).await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(call(&d, "POST", "/api/ui/agents", "127.0.0.1", page, back).await.0, StatusCode::OK);
+    assert!(app.agent_model("p", "coding", "four").unwrap().is_none());
+}
+
 /// Un modèle d'Ollama choisi à l'accueil répond, puis sert aux agents quand aucun abonnement n'est choisi.
 #[tokio::test]
 async fn l_accueil_met_au_travail_un_modele_local() {
+    let _seul = OLLAMA.lock().await;
     let url = fake_http(|first, body| {
         let asked = String::from_utf8_lossy(body);
         let said = |content: serde_json::Value| serde_json::json!({ "choices": [{ "message": { "content": content.to_string() } }] }).to_string().into_bytes();
@@ -1037,6 +1248,29 @@ fn les_outils_des_agents_fabriquent_de_vrais_fichiers() {
             assert!(seconds > 1.8 && seconds < 2.3 && sound && size == "320x200", "{seconds} {sound} {size}");
             run("montage", json!({ "path": "son.montage.json", "spec": { "clips": [{ "file": "film.mp4", "to": 1 }], "out": "son.mp3" } })).unwrap();
             assert!(folder.join("son.mp3").metadata().unwrap().len() > 1000);
+            // Tous les réglages d'un coup : vitesse, cadrage, couleurs, transition, titre et image posés, pistes de son.
+            run("montage", json!({ "path": "riche.montage.json", "spec": { "size": "320x200",
+                "clips": [
+                    { "file": "film.mp4", "from": 0, "to": 2, "speed": 2, "zoom": 1.2, "rotate": 10, "x": 0.1, "flip": true, "saturation": 0, "contrast": 1.2, "warmth": 0.5, "blur": 1 },
+                    { "file": "v.png", "seconds": 2, "transition": { "type": "wipeleft", "seconds": 0.5 } },
+                    { "file": "v.jpg", "seconds": 1 }
+                ],
+                "layers": [{ "text": "L'été <b>", "at": 0.5, "seconds": 1, "fade": 0.2, "box": true }, { "file": "v.png", "at": 1, "seconds": 1, "x": 0.8, "y": 0.2, "size": 0.2 }],
+                "tracks": [{ "name": "Voix", "pan": -0.5, "clips": [{ "file": "son.mp3", "at": 1, "from": 0, "to": 0.5, "fadeIn": 0.1, "reverse": true }] }]
+            } })).unwrap();
+            let (seconds, sound, _) = crate::studio::probe(&folder.join("riche.mp4")).unwrap();
+            assert!((seconds - 3.5).abs() < 0.15 && sound, "{seconds} {sound}");
+            // Un vide avant un plan : du noir, compté dans la durée.
+            run("montage", json!({ "path": "vide.montage.json", "spec": { "size": "320x200", "clips": [{ "file": "film.mp4", "from": 0, "to": 1 }, { "file": "v.png", "seconds": 1, "gap": 1.5, "transition": { "type": "fade", "seconds": 0.5 } }, { "file": "film.mp4", "from": 0, "to": 1, "transition": { "type": "fade", "seconds": 0.4 } }] } })).unwrap();
+            let (seconds, _, _) = crate::studio::probe(&folder.join("vide.mp4")).unwrap();
+            assert!((seconds - 4.1).abs() < 0.15, "{seconds}");
+            // Des pistes seules donnent un son, qui dure jusqu'à la fin du dernier morceau ; une piste muette ne compte pas.
+            run("montage", json!({ "path": "mix.montage.json", "spec": { "tracks": [
+                { "clips": [{ "file": "son.mp3", "at": 0, "to": 0.5 }, { "file": "son.mp3", "at": 2, "to": 0.5 }] },
+                { "mute": true, "clips": [{ "file": "son.mp3", "at": 9, "to": 0.5 }] }
+            ], "out": "mix.wav" } })).unwrap();
+            let (seconds, _, _) = crate::studio::probe(&folder.join("mix.wav")).unwrap();
+            assert!((seconds - 2.5).abs() < 0.05, "{seconds}");
         }
     }
     assert!(written.borrow().contains_key("t.xlsx"));
@@ -1327,4 +1561,124 @@ fn l_accueil_du_knowledge_relie_toutes_les_notes() {
     let graph = crate::wiki::scan(&app, "p1", "knowledge").unwrap();
     assert!(graph["edges"].as_array().unwrap().len() >= 3, "{graph}");
     assert!(graph["nodes"].as_array().unwrap().iter().all(|n| n["broken"].as_array().unwrap().is_empty()), "{graph}");
+}
+
+/// Knowledge range ce que savent les Spaces en dossiers, relie les pages entre elles et ne copie aucun fichier.
+#[test]
+fn le_knowledge_range_et_montre_sans_copier() {
+    let d = temp("rangement");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    fs::write(d.join("projects.json"), r#"{"pNew":[{"id":"p1","name":"Orbite","spaces":["coding","graphic","image~1","office~2","office~3","knowledge"]}],"spNames":{"p1|office~2":"Papiers","p1|office~3":"Juridique"}}"#).unwrap();
+    let put = |space: &str, path: &str, text: &str| {
+        let folder = app.files().space_dir("p1", space).unwrap();
+        fs::create_dir_all(&folder).unwrap();
+        app.files().save_as(&folder, path, text.as_bytes(), "Toi", None).unwrap();
+    };
+    let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\"><circle r=\"4\"/></svg>";
+    put("graphic", "Logo Orbite.svg", svg);
+    put("graphic", "icônes/panier.svg", svg);
+    put("graphic", "DESIGN_SYSTEM.md", "# Design system\n\nBleu nuit.");
+    put("image~1", "Personnages/Lina/face.svg", svg);
+    put("image~1", "Personnages/Lina/fleur d'oranger.svg", svg);
+    put("coding", "src/components/Bouton.vue", "<template><button /></template>");
+    put("coding", "src/App.vue", "<template />");
+    put("coding", "android/app/Main.kt", "fun main() {}");
+    put("coding", "openapi.json", r#"{"paths":{"/bougies":{"get":{"summary":"Lister"}}}}"#);
+    put("office~2", "CGV.md", "# CGV");
+    put("office~3", "Contrat secret.md", "# Secret");
+    put("knowledge", "Design/Charte-de-marque.md", "# Charte de marque\n\n<!-- auto:start -->\n{{graphic:DESIGN_SYSTEM.md}}\n<!-- auto:end -->\n");
+    app.collect("p1").unwrap();
+    let own = app.files().space_dir("p1", "knowledge").unwrap();
+    let read = |p: &str| fs::read_to_string(own.join(p)).unwrap_or_else(|_| panic!("{p} absente"));
+    assert!(read("Design/Brand/Logo.md").contains("{{graphic:Logo Orbite.svg}}"));
+    assert!(read("Design/Design system/Icônes.md").contains("{{graphic:icônes/panier.svg}}"));
+    assert!(read("Design/Design system/Composants.md").contains("{{coding:src/components/Bouton.vue}}"));
+    assert!(read("Tech/Web/Frontend.md").contains("[[coding:src/App.vue|App.vue]]") && read("Tech/Web/Frontend.md").contains("[[Design/Design system/Design-system|Design system]]"));
+    assert!(read("Tech/Mobile/Android.md").contains("[[Tech/Web/Backend/Contrat-d-interface|Contrat d'interface]]"));
+    assert!(read("Tech/Web/Backend/Contrat-d-interface.md").contains("`/bougies`"));
+    assert!(read("Office/Infos légales.md").contains("office~2:CGV.md"));
+    assert!(!read("Office/Infos légales.md").contains("secret"), "un Space protégé ne sort pas");
+    assert!(read("Personnages/Lina.md").contains("{{image~1:Personnages/Lina/face.svg}} {{image~1:Personnages/Lina/fleur d'oranger.svg}}"));
+    assert!(!own.join("Tech/Mobile/iOS.md").exists() && !own.join("Design/Charte-de-marque.md").exists(), "ni page vide, ni ancienne page");
+    assert!(crate::files::listing(&own).unwrap().iter().all(|e| e["folder"] == true || e["path"].as_str().unwrap().ends_with(".md")), "rien n'est copié");
+    let graph = crate::wiki::scan(&app, "p1", "knowledge").unwrap();
+    assert!(graph["nodes"].as_array().unwrap().iter().all(|n| n["broken"].as_array().unwrap().is_empty()), "{graph}");
+    assert!(graph["files"].as_array().unwrap().iter().any(|f| f["path"] == "graphic:Logo Orbite.svg"), "{graph}");
+    assert!(graph["edges"].as_array().unwrap().iter().any(|e| e["from"] == "Personnages/Lina.md" && e["to"] == "image~1:Personnages/Lina/face.svg"), "{graph}");
+    let offered = app.citable_files("p1", "knowledge").unwrap();
+    assert!(offered.as_array().unwrap().iter().all(|f| f["space"] != "office~3" && f["space"] != "knowledge"), "{offered}");
+    let site = app.knowledge_site("p1").unwrap();
+    let page = |p: &str| site["files"].as_array().unwrap().iter().find(|f| f["path"] == p).unwrap()["content"].as_str().unwrap().to_string();
+    assert!(page("Design/Brand/Logo.md").contains("](data:image/svg+xml;base64,"), "l'image publiée est dans la page");
+    assert!(page("Design/Design system/Composants.md").contains("```vue"));
+    assert!(site["broken"].as_array().unwrap().is_empty(), "{site}");
+    // Ce que la personne écrit sous les images reste, même quand le personnage perd ses images.
+    let lina = format!("{}\nLina a 12 ans.\n", read("Personnages/Lina.md"));
+    app.files().save_as(&own, "Personnages/Lina.md", lina.as_bytes(), "Toi", None).unwrap();
+    let images = app.files().space_dir("p1", "image~1").unwrap();
+    app.files().trash(&images, "Personnages").unwrap();
+    app.files().trash(&app.files().space_dir("p1", "graphic").unwrap(), "icônes").unwrap();
+    app.collect("p1").unwrap();
+    assert!(read("Personnages/Lina.md").contains("Lina a 12 ans.") && !read("Personnages/Lina.md").contains("{{"));
+    assert!(!own.join("Design/Design system/Icônes.md").exists());
+    assert!(app.collect("p1").unwrap()["mission"].is_null(), "rien de neuf : rien ne bouge");
+    // La page publiée ne montre pas les repères de SIX.
+    app.publish_docs("p1", false).unwrap();
+    let token: String = app.db.one("select token from docs_public where project='p1'", []).unwrap().unwrap()["token"].as_str().unwrap().into();
+    let shown = app.render_public(&token, "Design/Brand/Logo").unwrap().unwrap();
+    assert!(shown.contains("<img src=\"data:image/svg+xml") && !shown.contains("auto:"), "{shown}");
+    // Un Space renommé emmène sa page : l'ancienne ne reste pas à côté.
+    assert!(own.join("Spaces/Papiers.md").exists());
+    let names = fs::read_to_string(d.join("projects.json")).unwrap().replace("Papiers", "Administratif");
+    fs::write(d.join("projects.json"), names).unwrap();
+    app.collect("p1").unwrap();
+    assert!(own.join("Spaces/Administratif.md").exists() && !own.join("Spaces/Papiers.md").exists());
+}
+
+/// Le mode pilote : un modèle ne vise que ce qui est affiché, et chaque demande laisse une mission terminée.
+#[test]
+fn le_pilote_ne_touche_que_ce_qui_est_a_l_ecran() {
+    let d = temp("pilote");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let ask = |text: &'static str| -> crate::llm::Ask { Box::new(move |_, _| Ok(crate::llm::Reply { text: text.into(), model: "essai".into(), input: 3, output: 2, cost: 0.0 })) };
+    let turn = |mission: Option<&str>| serde_json::from_value::<crate::pilot::Turn>(serde_json::json!({ "project": "p1", "level": "two", "agent": "TWO-Essai", "mission": mission,
+        "said": [{ "me": true, "text": "ouvre le Vault" }], "screen": [{ "n": 1, "kind": "bouton", "label": "Vault" }], "done": ["clic sur Vault"] })).unwrap();
+    let out = crate::pilot::turn(&app, &ask(r#"{"say":"J'ouvre.","act":[{"do":"click","n":1},{"do":"click","n":9},{"do":"efface","n":1}]}"#), &turn(None)).unwrap();
+    assert_eq!(out["act"].as_array().unwrap().len(), 1, "{out}");
+    let id = out["mission"].as_str().unwrap();
+    let out = crate::pilot::turn(&app, &ask(r#"{"say":"C'est ouvert.","act":[],"end":true}"#), &turn(Some(id))).unwrap();
+    assert_eq!((out["end"].as_bool(), out["mission"].as_str()), (Some(true), Some(id)));
+    assert!(crate::pilot::turn(&app, &ask("{}"), &turn(Some(id))).is_err(), "une demande terminée ne repart pas");
+    assert!(crate::pilot::close(&app, "p2", id, true, &[]).is_err(), "ni depuis un autre projet");
+}
+
+/// Le navigateur du widget : l'agent lit la page, remplit et clique pour de vrai ; un mot de passe reste à la personne.
+#[test]
+fn l_agent_clique_et_remplit_un_vrai_site() {
+    if crate::browser::find().is_none() {
+        return;
+    }
+    let url = fake_http(|_, _| "<title>Essai</title><form onsubmit=\"event.preventDefault(); document.title='Envoyé '+ville.value+' '+nom.value\"><label>Nom <input id=nom name=nom></label><select id=ville aria-label=Ville><option>Lyon</option><option>Paris</option></select><input type=password aria-label=Code><button>Valider</button></form><a href=/b target=_blank style=\"display:block;margin-top:2000px\">Suite</a>".as_bytes().to_vec());
+    let d = temp("widget");
+    let app = App::new(d.clone(), d.join("workspace"), OsString::new()).unwrap();
+    let ask = |v: serde_json::Value| app.live_ask("p1", "web", serde_json::from_value(v).unwrap());
+    assert!(ask(serde_json::json!({ "op": "open", "url": "file:///C:/x", "w": 800, "h": 600, "scale": 1.0 })).is_err());
+    ask(serde_json::json!({ "op": "open", "url": url, "w": 800, "h": 600, "scale": 1.0 })).unwrap();
+    let see = || ask(serde_json::json!({ "op": "look" })).unwrap();
+    let page = see();
+    let id = |page: &serde_json::Value, label: &str| page["items"].as_array().unwrap().iter().find(|i| i["label"] == label).unwrap_or_else(|| panic!("{label} : {page}"))["id"].clone();
+    let act = |id: serde_json::Value, what: &str, text: &str| ask(serde_json::json!({ "op": "act", "id": id, "do": what, "text": text })).unwrap()["done"].as_str().unwrap().to_string();
+    assert_eq!(act(id(&page, "Nom"), "type", "Zoé"), "champ rempli");
+    assert_eq!(act(id(&page, "Ville"), "type", "paris"), "choix fait");
+    assert!(act(id(&page, "Code"), "type", "1234").contains("secret"));
+    act(id(&page, "Valider"), "click", "");
+    let after = see();
+    assert_eq!(after["title"], "Envoyé Paris Zoé", "{after}");
+    act(id(&after, "Suite"), "click", "");
+    assert!(see()["url"].as_str().unwrap().ends_with("/b"), "un lien vers un nouvel onglet reste dans le widget");
+    let (n, image, _) = app.live("p1", "web").unwrap().frame(0);
+    assert!(n > 0 && image.starts_with(&[0xff, 0xd8]), "la page s'affiche");
+    let start = std::time::Instant::now();
+    ask(serde_json::json!({ "op": "close" })).unwrap();
+    assert!(start.elapsed() < std::time::Duration::from_secs(4), "le navigateur ne se ferme pas");
 }

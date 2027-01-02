@@ -17,15 +17,21 @@ mod git;
 mod history;
 mod ingest;
 mod knowledge;
+mod shelves;
+mod live;
 mod llm;
 mod lookout;
 mod mail;
+mod thunderbird;
+mod figma;
+mod sculta;
 mod studio;
 mod actions;
 mod automations;
 mod cascade;
 mod checkin;
 mod papers;
+mod pilot;
 mod memory;
 mod one;
 mod office;
@@ -53,6 +59,7 @@ mod term;
 mod tools;
 mod vault;
 mod voice;
+mod whisper;
 mod wiki;
 
 use axum::{
@@ -90,6 +97,8 @@ pub struct App {
     port: std::sync::atomic::AtomicU16,
     /// Les aperçus ouverts : adresse secrète → projet et Space.
     previews: Mutex<HashMap<String, (String, String)>>,
+    /// Les navigateurs affichés dans les widgets, un par Space.
+    lives: live::Lives,
     /// L'accès depuis un autre appareil, fermé tant que la personne ne l'ouvre pas.
     link: Mutex<connect::Link>,
 }
@@ -97,7 +106,7 @@ pub struct App {
 impl App {
     pub fn new(data: PathBuf, workspace: PathBuf, path: OsString) -> io::Result<App> {
         let db = db::Db::open(&data).map_err(|e| io::Error::other(format!("base de données : {e:?}")))?;
-        Ok(App { data, workspace, path, db, busy: Mutex::default(), flows: Mutex::default(), vault: Mutex::default(), store_cache: Mutex::default(), skills_cache: Mutex::default(), key: None, previews: Mutex::default(), port: Default::default(), link: Mutex::default() })
+        Ok(App { data, workspace, path, db, busy: Mutex::default(), flows: Mutex::default(), vault: Mutex::default(), store_cache: Mutex::default(), skills_cache: Mutex::default(), key: None, previews: Mutex::default(), lives: Default::default(), port: Default::default(), link: Mutex::default() })
     }
 }
 
@@ -328,6 +337,9 @@ pub async fn serve(app: App, preferred: u16) -> io::Result<(SocketAddr, impl std
     let address = listener.local_addr()?;
     app.port.store(address.port(), std::sync::atomic::Ordering::SeqCst);
     ffmpeg::prepare(&app.data);
+    whisper::remember(&app.data);
+    let data = app.data.clone();
+    std::thread::spawn(move || browser::sweep(&data));
     let app = Arc::new(app);
     if let Err(e) = agents::resume_interrupted(&app) {
         eprintln!("reprise des missions : {e:?}");

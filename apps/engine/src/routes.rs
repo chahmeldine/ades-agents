@@ -97,6 +97,11 @@ async fn ensure_space(State(app): State<Shared>, Payload(d): Payload<SpaceIn>) -
     bounded(d.brief.as_deref().unwrap_or_default(), 2000)?;
     let value = serde_json::to_value(&d).map_err(|_| refused("Requête invalide"))?;
     let folder = app.files().ensure_space(&value)?;
+    // Ouvrir Knowledge le met à jour : un logo ou une icône déposés à la main y sont déjà.
+    if d.r#type == "Knowledge" {
+        let (app, project) = (app.clone(), d.project.clone());
+        work(move || { app.knowledge_auto(&project, ""); Ok(()) }).await?;
+    }
     Ok(Json(json!({ "folder": folder.to_string_lossy(), "root": app.workspace.to_string_lossy(), "specs": files::saved_specs(&folder) })))
 }
 
@@ -363,6 +368,66 @@ async fn post_chat(State(app): State<Shared>, Payload(d): Payload<ChatIn>) -> Re
 
 async fn missions(State(app): State<Shared>) -> Result<Json<Value>> {
     Ok(Json(app.missions()?.into()))
+}
+
+#[derive(Deserialize)]
+struct ProjectQ {
+    project: String,
+}
+
+async fn get_agents(State(app): State<Shared>, Query(q): Query<ProjectQ>) -> Result<Json<Value>> {
+    id_like(&q.project, true)?;
+    work(move || Ok(Json(app.agents_of(&q.project)?))).await
+}
+
+#[derive(Deserialize)]
+struct AgentModelIn {
+    project: String,
+    space: String,
+    level: String,
+    #[serde(flatten)]
+    chosen: Chosen,
+}
+
+/// La personne change le modèle d'un agent ; sans modèle, il reprend celui de son niveau.
+async fn post_agent_model(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<AgentModelIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    id_like(&d.project, true)?;
+    let fits = if d.space.is_empty() { d.level == "two" } else { ["three", "four", "five"].contains(&d.level.as_str()) };
+    if !fits {
+        return Err(refused("Requête invalide"));
+    }
+    if !d.space.is_empty() {
+        id_like(&d.space, true)?;
+    }
+    let choice = d.chosen.picked()?;
+    work(move || {
+        app.set_agent_model(&d.project, &d.space, &d.level, choice.as_ref())?;
+        Ok(Json(app.agents_of(&d.project)?))
+    }).await
+}
+
+#[derive(Deserialize)]
+struct AgentSkillIn {
+    project: String,
+    space: String,
+    level: String,
+    skill: String,
+    given: bool,
+}
+
+/// La personne ajoute un skill à un agent, ou le lui retire.
+async fn post_agent_skill(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<AgentSkillIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    id_like(&d.project, true)?;
+    id_like(&d.space, true)?;
+    if !["three", "four"].contains(&d.level.as_str()) {
+        return Err(refused("Requête invalide"));
+    }
+    work(move || {
+        app.give_skill(&d.project, &d.space, &d.level, &d.skill, d.given)?;
+        Ok(Json(app.agents_of(&d.project)?))
+    }).await
 }
 
 /// Pour les gestes réservés à la personne : la requête doit venir de la page d'ADÈS.
@@ -753,25 +818,26 @@ async fn get_flow(State(app): State<Shared>, Query(q): Query<FlowQuery>) -> Json
     Json(app.flow_state(&q.project, &q.space, &q.path))
 }
 
+/// Le script Sculta a changé : son modèle est refait.
+async fn post_sculta(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<ModelIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    bounded(&d.path, 500)?;
+    bounded(&d.format, 10)?;
+    Ok(Json(work(move || app.run_sculta(&d.project, &d.space, &d.path, &d.format)).await?))
+}
+
 async fn post_montage(State(app): State<Shared>, Payload(d): Payload<MailIn>) -> Result<Json<Value>> {
     bounded(&d.path, 500)?;
     Ok(Json(work(move || app.run_montage(&d.project, &d.space, &d.path)).await?))
 }
 
 #[derive(Deserialize)]
-struct CutIn {
+struct ModelIn {
     project: String,
     space: String,
     path: String,
-    from: f64,
-    to: f64,
     #[serde(default)]
-    mute: bool,
-}
-
-async fn post_cut(State(app): State<Shared>, Payload(d): Payload<CutIn>) -> Result<Json<Value>> {
-    bounded(&d.path, 500)?;
-    Ok(Json(work(move || app.cut_video(&d.project, &d.space, &d.path, d.from, d.to, d.mute)).await?))
+    format: String,
 }
 
 #[derive(Deserialize)]
@@ -830,6 +896,38 @@ async fn post_automations(State(app): State<Shared>, headers: HeaderMap, Payload
 
 async fn post_mail_sync(State(app): State<Shared>, Payload(d): Payload<MailIn>) -> Result<Json<Value>> {
     Ok(Json(work(move || app.mail_sync(&d.project, &d.space)).await?))
+}
+
+#[derive(Deserialize)]
+struct ThunderbirdIn {
+    project: String,
+    space: String,
+    /// Vide : donner la liste des dossiers.
+    #[serde(default)]
+    ids: Vec<String>,
+}
+
+async fn post_thunderbird(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<ThunderbirdIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    Ok(Json(work(move || if d.ids.is_empty() { Ok(app.thunderbird_folders()) } else { app.thunderbird_import(&d.project, &d.space, &d.ids) }).await?))
+}
+
+async fn post_mail_file(State(app): State<Shared>, Query(q): Query<SpaceQuery>, headers: HeaderMap, body: axum::body::Bytes) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    Ok(Json(work(move || app.mail_file(&q.project, &q.space, &body)).await?))
+}
+
+#[derive(Deserialize)]
+struct FigmaIn {
+    project: String,
+    space: String,
+    link: String,
+}
+
+async fn post_figma(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<FigmaIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    bounded(&d.link, 1000)?;
+    Ok(Json(work(move || app.figma_import(&d.project, &d.space, &d.link)).await?))
 }
 
 async fn post_mail_send(State(app): State<Shared>, Payload(d): Payload<MailIn>) -> Result<Json<Value>> {
@@ -956,12 +1054,15 @@ struct BrowserIn {
     /// Vide : importer le fichier que la personne vient d'exporter.
     #[serde(default)]
     id: String,
+    /// L'écran attend l'export depuis ce nombre de secondes.
+    #[serde(default)]
+    since: u64,
 }
 
 async fn post_browsers(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<BrowserIn>) -> Result<Json<Value>> {
     from_page(&headers)?;
     bounded(&d.id, 40)?;
-    Ok(Json(work(move || if d.id.is_empty() { app.import_exported() } else { app.import_browser(&d.id) }).await?))
+    Ok(Json(work(move || if d.id.is_empty() { app.import_exported(d.since) } else { app.import_browser(&d.id) }).await?))
 }
 
 #[derive(Deserialize)]
@@ -1305,10 +1406,97 @@ async fn get_voice() -> Json<Value> {
     Json(crate::voice::status())
 }
 
+/// Installe la dictée locale, à la première fois que la personne parle.
+async fn post_voice_install(State(app): State<Shared>, headers: HeaderMap) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    crate::whisper::prepare(&app.data);
+    Ok(Json(crate::whisper::status()))
+}
+
 async fn post_transcribe(headers: HeaderMap, body: axum::body::Bytes) -> Result<Json<Value>> {
     from_page(&headers)?;
     let mime = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("audio/webm").split(';').next().unwrap_or_default().to_string();
     work(move || Ok(Json(json!({ "text": crate::voice::transcribe(body.to_vec(), &mime)? })))).await
+}
+
+#[derive(Deserialize)]
+struct WebIn {
+    project: String,
+    space: String,
+    #[serde(flatten)]
+    ask: crate::live::Ask,
+}
+
+/// Le vrai navigateur du widget : ouvrir, souris, clavier, lire, agir.
+async fn post_web(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<WebIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    id_like(&d.project, true)?;
+    id_like(&d.space, true)?;
+    work(move || Ok(Json(app.live_ask(&d.project, &d.space, d.ask)?))).await
+}
+
+#[derive(Deserialize)]
+struct FrameOf {
+    project: String,
+    space: String,
+    after: u64,
+}
+
+/// L'image suivante de la page ; son adresse et son état voyagent dans un en-tête.
+async fn get_web_frame(State(app): State<Shared>, Query(q): Query<FrameOf>) -> Result<Response> {
+    let live = app.live(&q.project, &q.space).ok_or(Error::Missing)?;
+    let (n, image, mut state) = work(move || Ok(live.frame(q.after))).await?;
+    state["n"] = n.into();
+    use base64::Engine as _;
+    let state = base64::engine::general_purpose::STANDARD.encode(state.to_string());
+    Ok(([(header::CONTENT_TYPE, "image/jpeg".to_string()), (header::CACHE_CONTROL, "no-store".into()), (header::HeaderName::from_static("x-page"), state)], image.to_vec()).into_response())
+}
+
+#[derive(Deserialize)]
+struct PilotIn {
+    #[serde(flatten)]
+    chosen: Chosen,
+    #[serde(flatten)]
+    turn: crate::pilot::Turn,
+}
+
+/// Un tour du mode pilote : seulement depuis la page, à la demande de la personne.
+async fn post_pilot(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<PilotIn>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    let (model, t) = (d.chosen.picked()?, d.turn);
+    id_like(&t.project, true)?;
+    bounded(&t.space, 40)?;
+    bounded(&t.agent, 80)?;
+    bounded(&t.place, 300)?;
+    bounded(&t.page, 12000)?;
+    let long = |s: &str, n: usize| s.chars().count() > n;
+    if !["two", "three"].contains(&t.level.as_str()) || t.said.len() > 20 || t.said.iter().any(|m| long(&m.text, 4000)) || t.screen.len() > 400 || t.done.len() > 120
+        || t.done.iter().any(|l| long(l, 400)) || t.screen.iter().any(|i| long(&i.kind, 30) || long(&i.label, 120) || long(&i.value, 2000)) {
+        return Err(refused("Requête invalide"));
+    }
+    work(move || {
+        let own = if model.is_none() { app.agent_model(&t.project, if t.level == "two" { "" } else { &t.space }, &t.level)? } else { None };
+        Ok(Json(crate::pilot::turn(&app, &llm::ask_level(&app, &t.level, model.as_ref().or(own.as_ref()))?, &t)?))
+    }).await
+}
+
+#[derive(Deserialize)]
+struct PilotEnd {
+    project: String,
+    mission: String,
+    #[serde(default)]
+    stopped: bool,
+    #[serde(default)]
+    done: Vec<String>,
+}
+
+async fn post_pilot_end(State(app): State<Shared>, headers: HeaderMap, Payload(d): Payload<PilotEnd>) -> Result<Json<Value>> {
+    from_page(&headers)?;
+    id_like(&d.project, true)?;
+    if d.done.len() > 120 {
+        return Err(refused("Requête invalide"));
+    }
+    work(move || Ok(Json(crate::pilot::close(&app, &d.project, &d.mission, d.stopped, &d.done)?))).await
 }
 
 async fn get_onebot(State(app): State<Shared>, Query(q): Query<Project>) -> Result<Json<Value>> {
@@ -1559,8 +1747,22 @@ async fn post_docx(State(app): State<Shared>, Query(q): Query<Space>, Payload(d)
     }).await
 }
 
-async fn get_term(State(app): State<Shared>, Query(q): Query<Space>) -> Result<Json<Value>> {
-    Ok(Json(crate::term::state(&format!("{}|{}", q.project, q.space), &app.folder(&q)?)?))
+async fn get_term(State(app): State<Shared>, Query(q): Query<Space>, Query(at): Query<TermAt>) -> Result<Json<Value>> {
+    let (key, folder) = terminal(&app, &q, &at)?;
+    Ok(Json(crate::term::state(&key, &folder)?))
+}
+
+/// Chaque projet ouvert dans Coding a son terminal, dans son dossier.
+#[derive(Deserialize)]
+struct TermAt {
+    #[serde(default)]
+    dir: String,
+}
+fn terminal(app: &Shared, q: &Space, at: &TermAt) -> Result<(String, std::path::PathBuf)> {
+    bounded(&at.dir, 500)?;
+    let (key, folder) = (format!("{}|{}|{}", q.project, q.space, at.dir), app.folder(q)?);
+    crate::term::start(&key, &folder, &at.dir)?;
+    Ok((key, folder))
 }
 
 #[derive(Deserialize)]
@@ -1657,13 +1859,13 @@ async fn post_git(State(app): State<Shared>, Query(q): Query<Space>, headers: He
 }
 
 /// Le terminal : geste de la personne seulement, avec l'en-tête propre à l'interface.
-async fn post_term(State(app): State<Shared>, Query(q): Query<Space>, headers: HeaderMap, Payload(d): Payload<TermIn>) -> Result<Json<Value>> {
+async fn post_term(State(app): State<Shared>, Query(q): Query<Space>, Query(at): Query<TermAt>, headers: HeaderMap, Payload(d): Payload<TermIn>) -> Result<Json<Value>> {
     from_page(&headers)?;
     if headers.get("x-acrom").and_then(|v| v.to_str().ok()) != Some("terminal") {
         return Err(Error::Forbidden("Geste réservé à l'interface d'ADÈS".into()));
     }
     bounded(&d.command, 2000)?;
-    let (key, folder) = (format!("{}|{}", q.project, q.space), app.folder(&q)?);
+    let (key, folder) = terminal(&app, &q, &at)?;
     if d.stop {
         crate::term::stop(&key);
     } else if !d.command.trim().is_empty() {
@@ -1720,6 +1922,11 @@ async fn knowledge_graph(State(app): State<Shared>, Query(q): Query<PageQuery>) 
     Ok(Json(crate::wiki::scan(&app, &q.project, &space)?))
 }
 
+async fn knowledge_files(State(app): State<Shared>, Query(q): Query<PageQuery>) -> Result<Json<Value>> {
+    let space = knowledge_of(&app, &q.project)?;
+    Ok(Json(app.citable_files(&q.project, &space)?))
+}
+
 async fn knowledge_links(State(app): State<Shared>, Query(q): Query<PageQuery>) -> Result<Json<Value>> {
     let space = knowledge_of(&app, &q.project)?;
     Ok(Json(crate::wiki::link_page(&app, &q.project, &space, &q.path)?))
@@ -1764,7 +1971,7 @@ fn docs_response(app: &Shared, token: &str, path: &str) -> Result<Response> {
     };
     Ok((status, [
         (header::CONTENT_TYPE, kind),
-        (header::CONTENT_SECURITY_POLICY, "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"),
+        (header::CONTENT_SECURITY_POLICY, "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"),
         (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
         (header::REFERRER_POLICY, "no-referrer"),
         (header::X_FRAME_OPTIONS, "DENY"),
@@ -1899,12 +2106,15 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/ffmpeg", get(get_ffmpeg).post(post_ffmpeg))
         .route("/api/ui/make", post(post_make))
         .route("/api/ui/media/montage", post(post_montage))
-        .route("/api/ui/media/cut", post(post_cut))
+        .route("/api/ui/media/sculta", post(post_sculta))
         .route("/api/ui/mail", get(get_mail))
         .route("/api/ui/automations", get(get_automations).post(post_automations))
         .route("/api/ui/automations/all", get(get_all_automations))
         .route("/api/ui/mail/sync", post(post_mail_sync))
         .route("/api/ui/mail/send", post(post_mail_send))
+        .route("/api/ui/mail/thunderbird", post(post_thunderbird))
+        .route("/api/ui/mail/file", post(post_mail_file).layer(axum::extract::DefaultBodyLimit::max(200_000_000)))
+        .route("/api/ui/figma", post(post_figma))
         .route("/api/ui/chat", get(chat).post(post_chat))
         .route("/api/ui/info", get(get_info))
         .route("/api/ui/onboard", post(post_onboard))
@@ -1930,7 +2140,12 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/snapshots", get(get_snapshots).post(post_snapshot))
         .route("/api/ui/restore", post(post_restore))
         .route("/api/ui/voice", get(get_voice))
+        .route("/api/ui/voice/install", post(post_voice_install))
         .route("/api/ui/voice/transcribe", post(post_transcribe).layer(axum::extract::DefaultBodyLimit::max(26_000_000)))
+        .route("/api/ui/web", post(post_web))
+        .route("/api/ui/web/frame", get(get_web_frame))
+        .route("/api/ui/pilot", post(post_pilot))
+        .route("/api/ui/pilot/end", post(post_pilot_end))
         .route("/api/ui/onebot", get(get_onebot))
         .route("/api/ui/onebot/mode", post(post_mode))
         .route("/api/ui/onebot/say", post(post_say))
@@ -1950,6 +2165,7 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/cloud", get(get_cloud).post(post_cloud))
         .route("/api/ui/review", post(review))
         .route("/api/ui/knowledge/graph", get(knowledge_graph))
+        .route("/api/ui/knowledge/files", get(knowledge_files))
         .route("/api/ui/knowledge/links", get(knowledge_links))
         .route("/api/ui/knowledge/site", get(knowledge_site))
         .route("/api/ui/knowledge/published", get(knowledge_published))
@@ -1968,6 +2184,8 @@ pub fn routes() -> Router<Shared> {
         .route("/api/ui/import-scan", post(post_scan))
         .route("/api/ui/import", post(post_import))
         .route("/api/ui/missions", get(missions))
+        .route("/api/ui/agents", get(get_agents).post(post_agent_model))
+        .route("/api/ui/agents/skill", post(post_agent_skill))
         .route("/api/ui/protection", get(get_protection).post(post_protection))
         .route("/api/ui/artefact", get(get_artefact).post(post_artefact))
         .route("/api/ui/fact", post(post_fact))

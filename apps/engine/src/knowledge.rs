@@ -1,7 +1,7 @@
 //! Le Space Knowledge : ce que sait le projet, publiable comme un site de documentation. Portage de `knowledge.py`.
 //! La publication prend les fichiers lisibles par tous : ce qui est protégé reste dehors, rien n'est inventé.
 
-use crate::{db::{int, now, text}, error::{refused, Error, Result}, files, wiki, App};
+use crate::{db::{int, now, text}, error::{refused, Error, Result}, files, shelves, wiki, App};
 use pulldown_cmark::{CowStr, Event, Options, Parser, Tag};
 use regex::{Regex, RegexBuilder};
 use rusqlite::params;
@@ -139,7 +139,7 @@ impl App {
             }
             let content = wiki::publish(&content, &idx);
             let heading = title(path, &content);
-            items.push(Page { path: path.clone(), title: heading, content: redact(&content).replace("{{", "&#123;&#123;") });
+            items.push(Page { path: path.clone(), title: heading, content: self.carry(project, &redact(&content).replace("{{", "&#123;&#123;"))? });
         }
         let name = if name.is_empty() { project.to_string() } else { name };
         let home = items.iter().position(|i| ["accueil.md", "index.md", "readme.md"].contains(&i.path.to_lowercase().as_str()));
@@ -163,6 +163,38 @@ impl App {
         out.push((".vitepress/config.mjs".into(), format!("export default {}\n", pretty(&config))));
         out.push(("package.json".into(), format!("{}\n", pretty(&json!({ "private": true, "scripts": { "build": "vitepress build" }, "devDependencies": { "vitepress": "^1.0.0" } })))));
         Ok(Site { space, files: out, pages, private, broken, menu })
+    }
+
+    /// Une page publiée se suffit à elle-même : les images citées y sont incluses, le code cité y est écrit.
+    fn carry(&self, project: &str, content: &str) -> Result<String> {
+        static CITED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"/api/ui/asset\?project=([\w.~%-]+)&space=([\w.~%-]+)&path=([\w.~%/-]+)").expect("expression fixe"));
+        let mut out = String::new();
+        let mut last = 0;
+        for m in CITED.captures_iter(content) {
+            let all = m.get(0).expect("correspondance");
+            out.push_str(&content[last..all.start()]);
+            last = all.end();
+            let (owner, space, path) = (unquote(&m[1]), unquote(&m[2]), unquote(&m[3]));
+            let name = path.rsplit('/').next().unwrap_or(&path).to_string();
+            let ext = name.rsplit_once('.').map_or(String::new(), |x| x.1.to_lowercase());
+            let art = if owner == project && !self.locked(project, &space, false, &path, "")? { self.store(project, &space).find(&path)? } else { None };
+            let bytes = art.and_then(|a| self.content_of(text(&a, "id"), Some(int(&a, "stable_version")).filter(|v| *v > 0).unwrap_or_else(|| int(&a, "version"))).ok());
+            let kind = match ext.as_str() { "png" => "image/png", "jpg" | "jpeg" => "image/jpeg", "gif" => "image/gif", "webp" => "image/webp", "svg" => "image/svg+xml", _ => "" };
+            match bytes {
+                Some(b) if !kind.is_empty() && b.len() <= 3_000_000 => {
+                    use base64::Engine;
+                    out.push_str(&format!("![{}](data:{kind};base64,{})", name.replace(['[', ']'], " "), base64::engine::general_purpose::STANDARD.encode(b)));
+                }
+                Some(b) if ["vue", "tsx", "jsx", "svelte", "dart", "swift", "kt", "ts", "js", "css"].contains(&ext.as_str()) => {
+                    let code: String = redact(&String::from_utf8_lossy(&b)).chars().take(20_000).collect();
+                    let fence = if code.contains("```") { "~~~~~~" } else { "```" };
+                    out.push_str(&format!("**{name}**\n\n{fence}{ext}\n{}\n{fence}\n", code.trim_end()));
+                }
+                _ => out.push_str(&name),
+            }
+        }
+        out.push_str(&content[last..]);
+        Ok(out)
     }
 
     pub fn knowledge_site(&self, project: &str) -> Result<Value> {
@@ -261,17 +293,30 @@ impl App {
         Ok(None)
     }
 
-    /// La charte de marque : elle cite le fichier du Space qui la tient, donc montre toujours celle d'aujourd'hui.
-    fn brand(&self, project: &str, sources: &[Space]) -> Result<Option<String>> {
+    /// Les pages Tech, Design, Office, Médias et Personnages : les fichiers des Spaces, montrés là où ils sont.
+    fn shelved(&self, project: &str, sources: &[Space], own: &Path) -> Result<Vec<(String, String, String)>> {
+        let mut items = Vec::new();
         for s in sources {
-            for a in self.store(project, &s.key).in_space()? {
-                let path = text(&a, "path");
-                if path.rsplit('/').next().unwrap_or(path).to_lowercase() == "design_system.md" && !SKIP.is_match(path) && !self.locked(project, &s.key, false, path, "")? {
-                    return Ok(Some(format!("{{{{{}:{path}}}}}", s.key)));
+            let folder = self.files().space_dir(project, &s.key)?;
+            let store = self.store(project, &s.key);
+            for e in files::listing(&folder).unwrap_or_default() {
+                let path = e["path"].as_str().unwrap_or_default();
+                if e["folder"] == true || SKIP.is_match(path) {
+                    continue;
                 }
+                let places = shelves::place(&s.kind, path);
+                if places.is_empty() || self.locked(project, &s.key, false, path, "")? || store.adopt(path, &folder.join(path))?.is_none() {
+                    continue;
+                }
+                items.extend(places.into_iter().map(|page| (page, shelves::Item { space: s.key.clone(), path: path.to_string() })));
             }
         }
-        Ok(None)
+        let mut extra = std::collections::BTreeMap::new();
+        if let Some(routes) = self.contract(project, sources)? {
+            extra.insert(shelves::CONTRACT, routes);
+        }
+        let notes: Vec<String> = files::listing(own).unwrap_or_default().iter().filter_map(|e| e["path"].as_str().map(String::from)).collect();
+        Ok(shelves::pages(items, extra, &notes))
     }
 
     /// Appelé quand un travail finit ou qu'un fichier passe en stable. Jamais bloquant pour l'appelant.
@@ -312,14 +357,21 @@ impl App {
         }
         plan.push(("Historique.md".into(), "Historique".into(), self.history_page(project, &spaces, &sources, &own)?));
         plan.push(("Changelog.md".into(), "Changelog".into(), self.changelog(project, &sources)?));
-        for (path, heading, body) in [("Design/Charte-de-marque.md", "Charte de marque", self.brand(project, &sources)?), ("Interfaces/Contrat-d-interface.md", "Contrat d'interface", self.contract(project, &sources)?)] {
-            if let Some(body) = body {
-                plan.push((path.into(), heading.into(), body));
-            }
-        }
+        plan.extend(self.shelved(project, &sources, &folder)?);
         // La note d'accueil relie toutes les autres : sans liens, le graphe n'est qu'un nuage de points.
         let mut hidden = self.withheld(project, &spaces, &own)?;
-        hidden.extend(["Design/Charte-de-marque.md", "Interfaces/Contrat-d-interface.md"].into_iter().filter(|x| !plan.iter().any(|p| p.0 == *x)).map(String::from));
+        // Une page rangée par SIX dont la matière a disparu : elle sort de l'accueil et perd son bloc automatique.
+        let mut empty: Vec<String> = shelves::fixed().map(String::from).collect();
+        for e in files::listing(&folder)? {
+            let path = e["path"].as_str().unwrap_or_default();
+            // Un Space renommé ou retiré laisse une page derrière lui. Celle d'un Space devenu protégé ne bouge pas.
+            let left = (path.starts_with("Spaces/") || path.starts_with("Réseaux et stats/")) && !spaces.iter().any(|s| page_of(s) == path);
+            if (path.starts_with(shelves::PEOPLE) || left) && is_page(path) {
+                empty.push(path.to_string());
+            }
+        }
+        empty.retain(|x| !plan.iter().any(|p| p.0 == *x) && fs::read_to_string(folder.join(x)).is_ok_and(|t| AUTO.is_match(&t)));
+        hidden.extend(empty.iter().filter(|x| !kept(&fs::read_to_string(folder.join(x)).unwrap_or_default())).cloned());
         let planned: Vec<(String, String)> = plan.iter().map(|p| (p.0.clone(), p.1.clone())).collect();
         plan.push((HOME.into(), "Accueil".into(), self.home_links(project, &own, &folder, &planned, &hidden)?));
         // Le texte que chaque page aurait, seulement si elle doit changer.
@@ -342,11 +394,7 @@ impl App {
         }
         // Ce qu'une source protégée (ou disparue) avait donné avant : on le retire.
         let mut gone = self.withheld(project, &spaces, &own)?;
-        for extra in ["Design/Charte-de-marque.md", "Interfaces/Contrat-d-interface.md"] {
-            if !plan.iter().any(|p| p.0 == extra) {
-                gone.push(extra.into());
-            }
-        }
+        gone.extend(empty);
         gone.sort();
         gone.dedup();
         gone.retain(|p| fs::read_to_string(folder.join(p)).is_ok_and(|t| AUTO.is_match(&t)));
@@ -419,7 +467,7 @@ impl App {
         for path in gone {
             let content = fs::read_to_string(folder.join(path))?;
             let rest = AUTO.replace(&content, "").trim().to_string();
-            if rest.is_empty() || (rest.starts_with('#') && !rest.contains('\n')) {
+            if !kept(&content) {
                 files.trash(folder, path)?;
             } else {
                 files.save_as(folder, path, format!("{rest}\n").as_bytes(), worker, Some(work))?;
@@ -505,6 +553,8 @@ impl App {
             if active { "#".into() } else { url.into_string().into() }
         };
         let events = Parser::new_ext(&relative, Options::ENABLE_TABLES).map(|e| match e {
+            // Une remarque cachée (les repères de SIX en sont) reste cachée.
+            Event::Html(h) | Event::InlineHtml(h) if h.trim().starts_with("<!--") && h.trim().ends_with("-->") => Event::Text(CowStr::Borrowed("")),
             Event::Html(h) | Event::InlineHtml(h) => Event::Text(h),
             Event::Start(Tag::Link { link_type, dest_url, title, id }) => Event::Start(Tag::Link { link_type, dest_url: safe(dest_url), title, id }),
             Event::Start(Tag::Image { link_type, dest_url, title, id }) => Event::Start(Tag::Image { link_type, dest_url: safe(dest_url), title, id }),
@@ -527,6 +577,23 @@ impl App {
     }
 }
 
+/// Une page garde-t-elle quelque chose une fois son bloc automatique retiré ?
+fn kept(content: &str) -> bool {
+    let rest = AUTO.replace(content, "").trim().to_string();
+    !(rest.is_empty() || (rest.starts_with('#') && !rest.contains('\n')))
+}
+
+fn unquote(s: &str) -> String {
+    let (b, mut out, mut i) = (s.as_bytes(), Vec::new(), 0);
+    while i < b.len() {
+        match (b[i], s.get(i + 1..i + 3).and_then(|h| u8::from_str_radix(h, 16).ok())) {
+            (b'%', Some(c)) => { out.push(c); i += 3; }
+            (c, _) => { out.push(c); i += 1; }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
 /// JSON lisible, en retrait d'un espace comme le moteur Python.
 fn pretty(v: &Value) -> String {
     let mut out = Vec::new();
@@ -539,4 +606,4 @@ fn escape(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&#x27;")
 }
 
-const CSS: &str = "body{margin:0;display:flex;font:16px/1.6 system-ui,sans-serif;color:#222}nav{width:240px;flex:none;padding:20px;border-right:1px solid #ddd;min-height:100vh;box-sizing:border-box}nav a{display:block;color:#444;text-decoration:none;padding:3px 0}nav b{display:block;margin-top:14px}main{max-width:760px;padding:24px 32px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}code{background:#f3f3f3;padding:1px 4px}pre{background:#f3f3f3;padding:10px;overflow:auto}";
+const CSS: &str = "body{margin:0;display:flex;font:16px/1.6 system-ui,sans-serif;color:#222}nav{width:240px;flex:none;padding:20px;border-right:1px solid #ddd;min-height:100vh;box-sizing:border-box}nav a{display:block;color:#444;text-decoration:none;padding:3px 0}nav b{display:block;margin-top:14px}main{max-width:760px;padding:24px 32px}table{border-collapse:collapse}img{max-width:100%;max-height:420px}td,th{border:1px solid #ccc;padding:4px 8px}code{background:#f3f3f3;padding:1px 4px}pre{background:#f3f3f3;padding:10px;overflow:auto}";

@@ -1,6 +1,6 @@
 //! La voix : du son au texte, avec le modèle de reconnaissance choisi par l'administrateur. Portage de `voice.py`.
 //! ACROM_STT_URL (format de transcription d'OpenAI), ACROM_STT_MODEL, ACROM_STT_KEY, ACROM_STT_LANG.
-//! Sans adresse, la dictée du navigateur prend le relais.
+//! Sans adresse, Whisper sur l'ordinateur (`whisper.rs`) ; le temps qu'il s'installe, la dictée du navigateur.
 
 use crate::error::{refused, Result};
 use reqwest::blocking::multipart::{Form, Part};
@@ -39,7 +39,7 @@ fn model() -> String {
 /// Ce que la page doit savoir pour choisir entre le modèle du serveur et la dictée du navigateur.
 pub fn status() -> Value {
     let base = base();
-    let Ok(url) = reqwest::Url::parse(&base) else { return json!({ "configured": false, "local": false, "model": null, "host": null }) };
+    let Ok(url) = reqwest::Url::parse(&base) else { return crate::whisper::status() };
     let host = url.host_str().unwrap_or_default();
     let named = url.port().map_or_else(|| host.to_string(), |p| format!("{host}:{p}"));
     json!({ "configured": true, "local": is_local(host), "model": model(), "host": named })
@@ -47,6 +47,9 @@ pub fn status() -> Value {
 
 pub fn transcribe(audio: Vec<u8>, mime: &str) -> Result<String> {
     let base = base();
+    if base.is_empty() && crate::whisper::ready() {
+        return crate::whisper::transcribe(&audio);
+    }
     if base.is_empty() {
         return Err(refused("Aucun modèle de reconnaissance vocale n'est configuré (ACROM_STT_URL)"));
     }

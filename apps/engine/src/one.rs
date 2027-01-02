@@ -101,16 +101,19 @@ fn known(app: &App) -> Result<Vec<Known>> {
                 "legal" => ("Légal", "Office"),
                 "finance" => ("Finance", "Office"),
                 "marketing" => ("Marketing", "Communication"),
-                "office" => ("Documents", "Office"),
+                "office" | "admin" => ("Documents", "Office"),
                 "knowledge" => ("Connaissances", "Knowledge"),
                 "image" => ("Images", "Image"),
                 "3d" => ("3D", "3D"),
                 "movie" => ("Vidéo", "Movie"),
                 "audio" => ("Audio", "Audio"),
-                "communication" => ("Communication", "Communication"),
+                "communication" | "mail" => ("Communication", "Communication"),
                 "custom" => ("Sur mesure", "Custom"),
                 _ => (k, "Office"),
             };
+            // Un Space ajouté à la main porte à l'écran « Nouveau » et son type, tant que personne ne l'a renommé.
+            let fresh = format!("Nouveau {kind}");
+            let default = if k.contains('~') { fresh.as_str() } else { default };
             let at = format!("{id}|{k}");
             let specs = state["spSpec"][&at].as_object().map(|o| o.values().map(plain).filter(|v| !v.is_empty()).collect::<Vec<_>>().join("\n")).unwrap_or_default();
             Space { key: k.into(), name: or(&state["spNames"][&at], default), r#type: kind.into(), specs: cut(&specs, 6000), need: cut(&plain(&state["spSpec"][&at]["need"]), 2000), agent: None, protect: (false, false) }

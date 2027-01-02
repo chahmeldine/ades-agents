@@ -11,6 +11,8 @@ const ENV: [&str; 15] = ["PATH", "Path", "PATHEXT", "SystemRoot", "SystemDrive",
 #[derive(Default)]
 struct Term {
     cwd: PathBuf,
+    /// Déjà posé dans son dossier de départ.
+    placed: bool,
     output: String,
     pid: Option<u32>,
     /// Une commande en sandbox : lever ce drapeau l'arrête.
@@ -47,6 +49,20 @@ fn term(key: &str, root: &Path) -> Shared {
 
 fn root_of(folder: &Path) -> Result<PathBuf> {
     Ok(dunce::canonicalize(folder)?)
+}
+
+/// Un terminal neuf démarre dans ce dossier du Space ; un terminal déjà ouvert reste où il est.
+pub fn start(key: &str, folder: &Path, from: &str) -> Result<()> {
+    let root = root_of(folder)?;
+    let held = term(key, &root);
+    let mut t = lock(&held);
+    if !from.is_empty() && !t.placed {
+        if let Some(at) = dunce::canonicalize(crate::files::inside(folder, from)?).ok().filter(|at| at.starts_with(&root) && at.is_dir()) {
+            t.cwd = at;
+        }
+    }
+    t.placed = true;
+    Ok(())
 }
 
 pub fn state(key: &str, folder: &Path) -> Result<Value> {

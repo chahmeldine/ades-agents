@@ -177,6 +177,30 @@ impl App {
         Ok(all)
     }
 
+    /// Identifiant et nom de « Mes skills ».
+    pub fn owned_skills(&self) -> Result<Vec<Value>> {
+        Ok(self.my_skills()?.iter().map(|(id, c)| { let n = name_of(c); json!({ "id": id, "name": if n.is_empty() { id } else { &n } }) }).collect())
+    }
+
+    /// Les skills d'un agent : ce que sa fiche dit, sinon la règle commune, sinon tous ceux de « Mes skills ».
+    fn skills_of(&self, project: &str, space: &str, level: &str) -> Result<Vec<(String, String)>> {
+        let rules = self.db.all("select project,skill,given from agent_skills where (project=? and space=? and level=?) or project=''", [project, space, level])?;
+        let given = |id: &str, own: bool| rules.iter().find(|r| r["skill"] == id && (r["project"] != "") == own).map(|r| r["given"] == 1);
+        Ok(self.my_skills()?.into_iter().filter(|(id, _)| given(id, true).or_else(|| given(id, false)).unwrap_or(true)).collect())
+    }
+
+    /// Ajoute un skill à un seul agent, ou le lui retire. Un skill encore absent de « Mes skills » y entre, sans aller aux autres agents.
+    pub fn give_skill(&self, project: &str, space: &str, level: &str, skill: &str, given: bool) -> Result<()> {
+        if !self.my_skills()?.iter().any(|s| s.0 == skill) {
+            if !given {
+                return Err(refused("Skill inconnu"));
+            }
+            self.add_skill(skill)?;
+            self.db.run("insert or replace into agent_skills values('','','',?,0)", [skill])?;
+        }
+        self.db.run("insert or replace into agent_skills values(?,?,?,?,?)", rusqlite::params![project, space, level, skill, given])
+    }
+
     pub fn add_skill(&self, id: &str) -> Result<()> {
         let skill = self.remote_skills()?.into_iter().find(|s| s["id"] == id).ok_or_else(|| refused("Skill inconnu"))?;
         fs::create_dir_all(self.skills_dir())?;
@@ -217,12 +241,16 @@ impl App {
     }
 
     /// L'outil de lecture, et la liste à montrer à l'agent.
-    pub fn skill_tool<'a>(&self) -> (Tool<'a>, String) {
-        let owned = self.my_skills().unwrap_or_default();
+    pub fn skill_tool<'a>(&'a self, mission: &str, agent: &str, (project, space, level): (&str, &str, &str)) -> (Tool<'a>, String) {
+        let (mission, agent) = (mission.to_string(), agent.to_string());
+        let owned = self.skills_of(project, space, level).unwrap_or_default();
         let names = owned.iter().map(|(id, c)| format!("- {id} : {}", describe(c).chars().take(160).collect::<String>())).collect::<Vec<_>>().join("\n");
         let tool = Tool::new("read_skill", "Lit un skill de « Mes skills ».", &[("id", "texte")], move |a| {
             let id = arg(a, "id");
-            Ok(owned.iter().find(|s| s.0 == id).map_or_else(|| "Skill inconnu.".into(), |s| s.1.clone()))
+            let Some(found) = owned.iter().find(|s| s.0 == id) else { return Ok("Skill inconnu.".into()) };
+            // L'Historique dit quels skills l'agent a vraiment lus.
+            self.event(&mission, "skill", &agent, Some(&found.0)).map_err(|_| "L'Historique n'a pas pu noter ce skill.")?;
+            Ok(found.1.clone())
         });
         (tool, if names.is_empty() { "(aucune)".into() } else { names })
     }

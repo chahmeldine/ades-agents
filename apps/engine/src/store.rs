@@ -586,6 +586,31 @@ impl App {
         Ok(format!("{} a répondu : il est maintenant utilisé par {}.", s(m, "name"), level.to_uppercase()))
     }
 
+    /// Le modèle que la personne a donné à cet agent ; sans choix, celui de son niveau.
+    pub fn agent_model(&self, project: &str, space: &str, level: &str) -> Result<Option<Value>> {
+        Ok(self.db.one("select choice from agent_models where project=? and space=? and level=?", [project, space, level])?.and_then(|r| serde_json::from_str(text(&r, "choice")).ok()))
+    }
+
+    /// Donne un modèle à un seul agent, ou le rend au modèle de son niveau.
+    pub fn set_agent_model(&self, project: &str, space: &str, level: &str, choice: Option<&Value>) -> Result<()> {
+        let Some(choice) = choice else {
+            return self.db.run("delete from agent_models where project=? and space=? and level=?", [project, space, level]);
+        };
+        drop(llm::ask_for(self, choice)?); // refusé tout de suite si ni abonnement ni clé ne le portent
+        self.db.run("insert or replace into agent_models values(?,?,?,?)", params![project, space, level, choice.to_string()])
+    }
+
+    /// Ce que la page Agents montre : le modèle de chaque niveau, et ceux donnés à un agent précis.
+    pub fn agents_of(&self, project: &str) -> Result<Value> {
+        let mut levels = Map::new();
+        for level in ["two", "three", "four", "five"] {
+            levels.insert(level.into(), llm::level_model(self, level)?);
+        }
+        let own: Vec<Value> = self.db.all("select space,level,choice from agent_models where project=?", [project])?.iter()
+            .map(|r| json!({ "space": r["space"], "level": r["level"], "model": serde_json::from_str::<Value>(text(r, "choice")).unwrap_or_default() })).collect();
+        Ok(json!({ "levels": levels, "own": own, "skills": self.owned_skills()?, "skillRules": self.db.all("select project,space,level,skill,given from agent_skills where project in (?,'')", [project])? }))
+    }
+
     /// La connexion est contrôlée une fois, puis chaque version est enregistrée.
     pub fn add_family(&self, models: &[Value], method: &str) -> Result<String> {
         let first = self.activate(&models[0], method)?;

@@ -52,7 +52,7 @@ pub(crate) fn find() -> Option<PathBuf> {
 
 pub(crate) struct Browser {
     child: Child,
-    socket: WebSocket<MaybeTlsStream<TcpStream>>,
+    pub(crate) socket: WebSocket<MaybeTlsStream<TcpStream>>,
     session: String,
     next: u64,
 }
@@ -66,9 +66,10 @@ impl Drop for Browser {
 
 impl Browser {
     /// Un profil par projet : une connexion faite une fois reste ouverte pour ce projet seulement.
-    fn start(profile: &Path, blocked: &[String]) -> Result<Browser> {
+    pub(crate) fn start(profile: &Path, blocked: &[String]) -> Result<Browser> {
         let binary = find().ok_or_else(|| refused("Aucun Chrome, Edge ou Chromium trouvé sur cette machine"))?;
         fs::create_dir_all(profile)?;
+        close_left_over(profile);
         let mut command = Command::new(binary);
         command.args(["--headless=new", "--remote-debugging-port=0", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--window-size=1280,900"])
             .arg(format!("--user-data-dir={}", profile.display()));
@@ -104,7 +105,29 @@ impl Browser {
         Ok(browser)
     }
 
-    fn send(&mut self, method: &str, params: Value) -> Result<Value> {
+    /// Envoie un ordre sans attendre la réponse ; rend son numéro, ou rien si la liaison est coupée.
+    pub(crate) fn post(&mut self, method: &str, params: Value) -> Option<u64> {
+        self.next += 1;
+        let message = json!({ "id": self.next, "method": method, "params": params, "sessionId": self.session });
+        match self.socket.send(Message::text(message.to_string())) {
+            Ok(()) => Some(self.next),
+            // La liaison est occupée : le message part au prochain passage.
+            Err(tungstenite::Error::Io(e)) if e.kind() == std::io::ErrorKind::WouldBlock => Some(self.next),
+            Err(_) => None,
+        }
+    }
+
+    /// Ferme proprement : les connexions faites sur les sites sont gardées dans le profil.
+    pub(crate) fn leave(mut self) {
+        let _ = self.socket.send(Message::text(json!({ "id": 0, "method": "Browser.close" }).to_string()));
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_secs(3) && matches!(self.child.try_wait(), Ok(None)) {
+            let _ = self.socket.flush();
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+
+    pub(crate) fn send(&mut self, method: &str, params: Value) -> Result<Value> {
         self.next += 1;
         let id = self.next;
         let mut message = json!({ "id": id, "method": method, "params": params });
@@ -145,6 +168,26 @@ impl Browser {
 
     fn look(&mut self) -> Result<Value> {
         self.eval(LOOK)
+    }
+}
+
+/// Au lancement : les navigateurs qu'un arrêt brutal a laissés ouverts.
+pub(crate) fn sweep(data: &Path) {
+    let Ok(all) = fs::read_dir(data.join("navigateur")) else { return };
+    for profile in all.flatten() {
+        close_left_over(&profile.path());
+    }
+}
+
+/// ADÈS arrêté d'un coup laisse son navigateur ouvert, et ce profil avec : on le ferme avant d'en lancer un autre.
+fn close_left_over(profile: &Path) {
+    let file = profile.join("DevToolsActivePort");
+    let Ok(text) = fs::read_to_string(&file) else { return };
+    let _ = fs::remove_file(&file);
+    let Some((port, path)) = text.trim().split_once('\n') else { return };
+    if let Ok((mut socket, _)) = tungstenite::connect(format!("ws://127.0.0.1:{}{}", port.trim(), path.trim())) {
+        let _ = socket.send(Message::text(json!({ "id": 1, "method": "Browser.close" }).to_string()));
+        std::thread::sleep(Duration::from_millis(1500));
     }
 }
 

@@ -293,6 +293,24 @@ pub fn ask_for(app: &App, choice: &Value) -> Result<Ask> {
     api(app, choice.clone())
 }
 
+/// Le modèle qui répond pour ce niveau quand personne n'a choisi : celui du Store, sinon celui de l'abonnement.
+pub fn level_model(app: &App, level: &str) -> Result<Value> {
+    if let Some(row) = app.db.one("select choice from levels where level=?", [level])? {
+        if let Ok(choice) = serde_json::from_str::<Value>(crate::db::text(&row, "choice")) {
+            return Ok(json!({ "id": choice["id"], "name": choice["name"] }));
+        }
+    }
+    let allowed = app.allowed();
+    Ok(match ["codex", "claude"].into_iter().find(|t| allowed.iter().any(|a| a == t)) {
+        Some("codex") => match codex_weight(level, &crate::store::codex_slugs()) {
+            Some(m) => json!({ "id": format!("openai/{m}"), "name": m }),
+            None => json!({ "id": "", "name": DEFAULT }),
+        },
+        Some(_) => json!({ "id": "", "name": format!("claude-{}", claude_weight(level)) }),
+        None => Value::Null,
+    })
+}
+
 /// Le modèle choisi dans la discussion, sinon celui du niveau dans le Store, sinon un abonnement autorisé.
 pub fn ask_level(app: &App, level: &str, pick: Option<&Value>) -> Result<Ask> {
     let choice = match pick {

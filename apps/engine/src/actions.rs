@@ -138,21 +138,35 @@ impl App {
         }));
 
         let (dir, save) = (folder.clone(), keep.clone());
-        tools.push(Tool::new("montage", "Monte une vidéo (.mp4) ou un son (.mp3, .wav). Écris le montage dans « path » (nom.montage.json) : la personne pourra le reprendre. « spec » : JSON {\"size\":\"1280x720\",\"clips\":[{\"file\":\"a.mp4\",\"from\":0,\"to\":4,\"text\":\"Titre\",\"fade\":0.5,\"volume\":1,\"mute\":false},{\"file\":\"photo.png\",\"seconds\":3}],\"music\":{\"file\":\"m.mp3\",\"volume\":0.3},\"out\":\"film.mp4\"}. Pour un son : des clips audio, sans titres.", &[("path", "texte"), ("spec", "JSON")], move |a| {
+        tools.push(Tool::new("montage", "Monte une vidéo (.mp4) ou un son (.mp3, .wav). Écris le montage dans « path » (nom.montage.json) : la personne pourra le reprendre. « spec » : JSON {\"size\":\"1280x720\",\"clips\":[{\"file\":\"a.mp4\",\"from\":0,\"to\":4,\"text\":\"Titre\",\"fade\":0.5,\"volume\":1,\"mute\":false},{\"file\":\"photo.png\",\"seconds\":3}],\"music\":{\"file\":\"m.mp3\",\"volume\":0.3},\"out\":\"film.mp4\"}. Pour un son : des clips audio, sans titres. Réglages d'un clip, en plus : speed (0.25 à 4), zoom, x, y (décalage, en part de l'image), rotate, flip, brightness, contrast, saturation (1 = inchangé), warmth (-1 à 1), blur, fadeIn, fadeOut, gap (vide noir avant ce clip, en secondes), \"transition\":{\"type\":\"fade|wipeleft|slideleft|circleopen\",\"seconds\":0.5} avec le clip d'avant. \"layers\":[{\"text\":\"Titre\" ou \"file\":\"logo.png\",\"at\":0,\"seconds\":3,\"x\":0.5,\"y\":0.85,\"size\":0.07,\"color\":\"#ffffff\",\"box\":true,\"fade\":0.3}] : titres et images posés sur la vidéo. \"tracks\":[{\"name\":\"Voix\",\"volume\":1,\"pan\":0,\"clips\":[{\"file\":\"voix.mp3\",\"at\":0,\"from\":0,\"to\":5,\"volume\":1,\"fadeIn\":0.5,\"fadeOut\":0.5}]}] : pistes de son jouées en même temps, pour une vidéo comme pour un son.", &[("path", "texte"), ("spec", "JSON")], move |a| {
             let path = arg(a, "path");
             let mut spec = list(a, "spec")?.into_iter().next().ok_or("« spec » est vide.")?;
             if !path.ends_with(".montage.json") {
                 return Err("« path » doit finir par .montage.json.".into());
             }
-            if spec["out"].as_str().is_none_or(str::is_empty) {
-                let sound = ["mp3", "wav", "m4a", "ogg", "flac", "aac"].contains(&studio::extension(spec["clips"][0]["file"].as_str().unwrap_or_default()).as_str());
-                spec["out"] = json!(format!("{}.{}", path.trim_end_matches(".montage.json"), if sound { "mp3" } else { "mp4" }));
-            }
+            spec["out"] = json!(studio::montage_out(&path, &spec));
             let out = spec["out"].as_str().unwrap_or_default().to_string();
             let bytes = studio::render_montage(&dir, &spec, &out).map_err(said)?;
             save(&path, serde_json::to_string_pretty(&spec).unwrap_or_default().as_bytes())?;
             save(&out, &bytes)
         }));
+
+        if kind == "3D" {
+            tools.push(Tool::new("sculta_spec", "La notice du langage Sculta, à lire avant d'écrire un modèle. « topic » vide : la page principale ; sinon patterns, deform, curves, uv, remesh, scene, stdlib ou limits.", &[("topic?", "texte")], move |a| self.sculta_spec(arg(a, "topic").trim()).map_err(said)));
+            let save = keep.clone();
+            tools.push(Tool::new("model_3d", "Fabrique un modèle 3D avec Sculta. « script » : le script complet ; il est gardé dans « path » (nom.sculta), que la personne peut modifier, et le modèle est écrit à côté (nom.glb). « formats » : en plus du .glb, parmi stl, 3mf, step, obj, usdz. Rend les dimensions, le volume et les défauts : corrige et rappelle l'outil s'il y en a. Chaque partie nommée est dans le modèle : commence par _ le nom des morceaux réunis ensuite (_anse), sinon ils y seront en double.", &[("path", "texte"), ("script", "texte"), ("formats?", "texte")], move |a| {
+                let (path, script) = (arg(a, "path"), arg(a, "script"));
+                let stem = path.strip_suffix(".sculta").filter(|s| !s.trim().is_empty()).ok_or("« path » doit finir par .sculta.")?;
+                let formats: Vec<String> = arg(a, "formats").split([',', ' ']).map(|f| f.trim().trim_start_matches('.').to_lowercase()).filter(|f| !f.is_empty() && f != "glb").collect();
+                let made = self.sculta(&script, &formats).map_err(said)?;
+                let mut lines = vec![save(&path, script.as_bytes())?];
+                for (ext, bytes) in &made.files {
+                    lines.push(save(&format!("{stem}.{ext}"), bytes)?);
+                }
+                lines.push(made.report);
+                Ok(lines.join("\n"))
+            }));
+        }
 
         if kind == "Communication" {
             let (p, s) = (project.clone(), space.clone());

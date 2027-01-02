@@ -7,7 +7,26 @@ use serde_json::{json, Value};
 use std::{collections::{BTreeMap, HashMap}, fs, sync::LazyLock};
 use unicode_normalization::{char::is_combining_mark, UnicodeNormalization};
 
-static LINK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[\[([^\[\]|\n]{1,120})(?:\|([^\[\]\n]{1,120}))?\]\]").expect("expression fixe"));
+static LINK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[\[([^\[\]|\n]{1,300})(?:\|([^\[\]\n]{1,300}))?\]\]").expect("expression fixe"));
+
+/// Un fichier d'un autre Space : `space:dossier/fichier.ext`.
+static ELSEWHERE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([\w~-]+):(.+\.\w{1,8})$").expect("expression fixe"));
+/// Un fichier montré dans la page : `{{space:fichier}}` ou `{{space:fichier#valeur}}`.
+static SHOWN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\{\{[ \t]*([\w~-]+:[^{}#\n]+?)[ \t]*(?:#[^{}\n]*)?\}\}").expect("expression fixe"));
+
+/// Le nom d'un fichier s'écrit-il dans `{{…}}` ?
+pub fn citable(path: &str) -> bool {
+    path.chars().all(|c| c.is_alphanumeric() || "_ ./'’()&,+@!-".contains(c)) && !path.contains("  ") && path.starts_with(|c: char| c.is_alphanumeric())
+}
+
+/// Et dans `[[…]]` ?
+pub fn linkable(path: &str) -> bool {
+    path.chars().count() <= 240 && !path.contains(['[', ']', '|', '\n'])
+}
+
+fn elsewhere(target: &str) -> Option<(String, String)> {
+    ELSEWHERE.captures(target.trim()).map(|m| (m[1].to_string(), m[2].trim().to_string()))
+}
 
 fn key(s: &str) -> String {
     let bare: String = s.trim().to_lowercase().nfd().filter(|c| !is_combining_mark(*c)).collect();
@@ -59,6 +78,8 @@ struct Node {
     back: Vec<String>,
     broken: Vec<String>,
     private: bool,
+    /// Les fichiers des autres Spaces que cette page montre ou relie.
+    files: Vec<(String, String)>,
 }
 
 fn nodes(app: &App, project: &str, space: &str) -> Result<Vec<Node>> {
@@ -66,12 +87,35 @@ fn nodes(app: &App, project: &str, space: &str) -> Result<Vec<Node>> {
     let idx = index(&texts);
     let mut nodes = Vec::new();
     for (path, text) in &texts {
-        nodes.push(Node { path: path.clone(), title: knowledge::title(path, text), out: Vec::new(), back: Vec::new(), broken: Vec::new(), private: app.locked(project, space, false, path, "")? });
+        nodes.push(Node { path: path.clone(), title: knowledge::title(path, text), out: Vec::new(), back: Vec::new(), broken: Vec::new(), private: app.locked(project, space, false, path, "")?, files: Vec::new() });
     }
     let at: HashMap<String, usize> = nodes.iter().enumerate().map(|(i, n)| (n.path.clone(), i)).collect();
+    let mut known: HashMap<(String, String), bool> = HashMap::new();
     for (i, text) in texts.values().enumerate() {
-        for m in LINK.captures_iter(&plain(text)) {
+        let text = plain(text);
+        let mut add = |node: &mut Node, target: &str| -> Result<bool> {
+            let Some(file) = elsewhere(target) else { return Ok(false) };
+            let there = match known.get(&file) {
+                Some(x) => *x,
+                None => {
+                    let x = app.reachable(project, &file.0, &file.1)?;
+                    known.insert(file.clone(), x);
+                    x
+                }
+            };
+            if there && !node.files.contains(&file) {
+                node.files.push(file);
+            }
+            Ok(there)
+        };
+        for m in SHOWN.captures_iter(&text) {
+            add(&mut nodes[i], &m[1])?;
+        }
+        for m in LINK.captures_iter(&text) {
             let title = m[1].trim().to_string();
+            if add(&mut nodes[i], &title)? {
+                continue;
+            }
             match idx.get(&key(&title)) {
                 None => {
                     if !nodes[i].broken.contains(&title) {
@@ -92,9 +136,43 @@ fn nodes(app: &App, project: &str, space: &str) -> Result<Vec<Node>> {
 
 pub fn scan(app: &App, project: &str, space: &str) -> Result<Value> {
     let nodes = nodes(app, project, space)?;
-    let edges: Vec<Value> = nodes.iter().flat_map(|n| n.out.iter().map(|to| json!({ "from": n.path, "to": to }))).collect();
+    let id = |f: &(String, String)| format!("{}:{}", f.0, f.1);
+    let edges: Vec<Value> = nodes.iter().flat_map(|n| n.out.iter().cloned().chain(n.files.iter().map(id)).map(|to| json!({ "from": n.path, "to": to }))).collect();
+    let mut files: Vec<&(String, String)> = nodes.iter().flat_map(|n| &n.files).collect();
+    files.sort();
+    files.dedup();
+    let files: Vec<Value> = files.into_iter().map(|f| json!({ "path": id(f), "title": f.1.rsplit('/').next(), "file": { "space": f.0, "path": f.1 } })).collect();
     let nodes: Vec<Value> = nodes.iter().map(|n| json!({ "path": n.path, "title": n.title, "out": n.out, "back": n.back, "broken": n.broken, "private": n.private })).collect();
-    Ok(json!({ "space": space, "nodes": nodes, "edges": edges }))
+    Ok(json!({ "space": space, "nodes": nodes, "files": files, "edges": edges }))
+}
+
+impl App {
+    /// Le fichier d'un autre Space existe et se lit depuis Knowledge.
+    fn reachable(&self, project: &str, space: &str, path: &str) -> Result<bool> {
+        if self.locked(project, space, false, path, "")? {
+            return Ok(false);
+        }
+        let Ok(folder) = self.files().space_dir(project, space) else { return Ok(false) };
+        Ok(files::inside(&folder, path).is_ok_and(|f| f.is_file()))
+    }
+
+    /// Les fichiers des autres Spaces qu'une note peut citer ; rien de protégé.
+    pub fn citable_files(&self, project: &str, own: &str) -> Result<Value> {
+        let (_, spaces) = crate::one::project_of(self, project)?.unwrap_or_default();
+        let mut out = Vec::new();
+        for (key, name, _) in spaces.into_iter().filter(|s| s.0 != own) {
+            if self.locked(project, &key, false, "", "")? {
+                continue;
+            }
+            for e in files::listing(&self.files().space_dir(project, &key)?).unwrap_or_default() {
+                let path = e["path"].as_str().unwrap_or_default();
+                if e["folder"] != true && path != "SPACE.md" && !path.contains("/.") && citable(path) && !self.locked(project, &key, false, path, "")? {
+                    out.push(json!({ "space": key, "spaceName": name, "path": path }));
+                }
+            }
+        }
+        Ok(Value::Array(out))
+    }
 }
 
 /// Ce que cite un fichier, ce qui le cite, et ce qui n'existe pas encore.
