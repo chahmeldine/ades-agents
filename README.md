@@ -23,16 +23,16 @@ ADES SYSTEM has an orchestration engine that coordinates agents, Spaces and miss
 macOS and Linux:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/chahmeldine/ades-agents/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/chahmeldine/ades-system/main/install.sh | sh
 ```
 
 Windows (PowerShell):
 
 ```powershell
-irm https://raw.githubusercontent.com/chahmeldine/ades-agents/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/chahmeldine/ades-system/main/install.ps1 | iex
 ```
 
-Both install the desktop application from the latest [published release](https://github.com/chahmeldine/ades-agents/releases). Until a release is published, or with `ADES_SERVEUR=1`, `install.sh` installs the server version with Docker and git into `~/ades` and opens it on `http://127.0.0.1:3000`. The packages are not signed yet. The application interface is in French. [Read the script](install.sh) · [Settings and server](Architecture/installer-chez-soi.md)
+Both install the desktop application from the latest [published release](https://github.com/chahmeldine/ades-system/releases). Until a release is published, or with `ADES_SERVEUR=1`, `install.sh` installs the server version with Docker and git into `~/ades` and opens it on `http://127.0.0.1:3000`. The packages are not signed yet. The application interface is in French. [Read the script](install.sh) · [Settings and server](Architecture/installer-chez-soi.md)
 
 ## What ADES SYSTEM is
 

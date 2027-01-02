@@ -139,7 +139,7 @@ Each one, with how to check that it works, is described in [Features](/produit/)
 
 ## Where the project stands
 
-ADES SYSTEM has been under construction since 9 December 2026. A first complete end-to-end version runs locally: a desktop application in Rust (Tauri and its engine) with a Nuxt interface and SQLite, and a server version with FastAPI + LangGraph. The open source software it uses is [credited here](https://github.com/chahmeldine/ades-agents/blob/main/THIRD-PARTY.md). Anything not done yet is marked "planned" in this documentation.
+ADES SYSTEM has been under construction since 9 December 2026. A first complete end-to-end version runs locally: a desktop application in Rust (Tauri and its engine) with a Nuxt interface and SQLite, and a server version with FastAPI + LangGraph. The open source software it uses is [credited here](https://github.com/chahmeldine/ades-system/blob/main/THIRD-PARTY.md). Anything not done yet is marked "planned" in this documentation.
 
 ## How to read this documentation
 

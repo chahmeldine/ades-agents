@@ -9,7 +9,7 @@ order: 1
 You need Docker and git. One command (macOS, Linux, or Windows with WSL):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/chahmeldine/ades-agents/main/install.sh | ADES_SERVEUR=1 sh
+curl -fsSL https://raw.githubusercontent.com/chahmeldine/ades-system/main/install.sh | ADES_SERVEUR=1 sh
 ```
 
 It downloads ADES SYSTEM into `~/ades`, builds it and starts it. Running it again updates. [Reading the script](../install.sh) before running it is a good habit. The script and the application speak French.
@@ -17,8 +17,8 @@ It downloads ADES SYSTEM into `~/ades`, builds it and starts it. Running it agai
 The same by hand:
 
 ```sh
-git clone https://github.com/chahmeldine/ades-agents.git
-cd ades-agents
+git clone https://github.com/chahmeldine/ades-system.git
+cd ades-system
 docker compose up -d
 ```
 
@@ -154,7 +154,7 @@ docker compose -f docker-compose.yml -f docker-compose.infisical.yml up -d
 This is the server version. You need Python 3.12 and Node 24. Build the interface once, then the backend serves it.
 
 ```sh
-cd ades-agents/apps/demo
+cd ades-system/apps/demo
 npm install
 npx nuxt generate
 

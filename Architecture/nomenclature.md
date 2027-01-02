@@ -15,7 +15,7 @@ order: 0
 | ADES SYSTEM | Agentic OS whose orchestration engine applies these principles |
 | DreamOrb | Lab for experiments and case studies |
 
-The brand name is **ADES SYSTEM**. The repository name is `ades-agents`.
+The brand name is **ADES SYSTEM**. The repository name is `ades-system`.
 
 ## Functional map
 

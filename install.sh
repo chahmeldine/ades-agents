@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installe ou met à jour ADES SYSTEM, puis le démarre.
-#   curl -fsSL https://raw.githubusercontent.com/chahmeldine/ades-agents/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/chahmeldine/ades-system/main/install.sh | sh
 # Sur macOS et Linux, installe l'application de bureau de la dernière version publiée.
 # Sans version publiée, ou avec ADES_SERVEUR=1, installe la version serveur avec Docker.
 # Réglages facultatifs : ADES_DIR (dossier, ~/ades), ADES_REPO (dépôt), ACROM_PORT (port, 3000).
@@ -11,7 +11,7 @@ die() { printf 'ADES SYSTEM  %s\n' "$*" >&2; exit 1; }
 
 # L'adresse du paquet de la dernière version publiée qui finit par $1 ; rien s'il n'y en a pas.
 package() {
-  curl -fsSL "${ADES_API:-https://api.github.com/repos/chahmeldine/ades-agents}/releases/latest" 2>/dev/null \
+  curl -fsSL "${ADES_API:-https://api.github.com/repos/chahmeldine/ades-system}/releases/latest" 2>/dev/null \
     | grep -o '"browser_download_url": *"[^"]*"' | cut -d'"' -f4 | grep -- "$1\$" | head -n 1
 }
 
@@ -50,7 +50,7 @@ main() {
   if [ "${ADES_SERVEUR:-0}" != 1 ] && desktop; then return 0; fi
 
   dir="${ADES_DIR:-$HOME/ades}"
-  repo="${ADES_REPO:-https://github.com/chahmeldine/ades-agents.git}"
+  repo="${ADES_REPO:-https://github.com/chahmeldine/ades-system.git}"
   port="${ACROM_PORT:-3000}"
 
   command -v git >/dev/null 2>&1 || die "Il manque git : https://git-scm.com/downloads"

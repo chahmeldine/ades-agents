@@ -88,7 +88,7 @@ Limite actuelle : les spécificités d'un Space sont écrites à **trois endroit
 
 ## Utiliser ADES SYSTEM sur ton PC
 
-Il faut Git, Node.js et Rust. Dans le dossier `ades-agents` :
+Il faut Git, Node.js et Rust. Dans le dossier `ades-system` :
 
 ```bash
 git pull

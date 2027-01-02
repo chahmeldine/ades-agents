@@ -33,7 +33,7 @@ What changed, in user words. Newest first. The reasons are in the [decision hist
 ### 2 January — Real screens, real technologies, sources credited
 - **Documentation**: the old mock-up pictures are replaced by screenshots of the application, one per Space.
 - **Technologies**: the pages now say that the desktop application and its engine are in Rust. Python, FastAPI and LangGraph are the server version.
-- **Open source software**: every project ADES SYSTEM uses is [credited with its licence](https://github.com/chahmeldine/ades-agents/blob/main/THIRD-PARTY.md). The next installers will carry the full licence texts.
+- **Open source software**: every project ADES SYSTEM uses is [credited with its licence](https://github.com/chahmeldine/ades-system/blob/main/THIRD-PARTY.md). The next installers will carry the full licence texts.
 
 ### 2 January — Version 0.6.1: the product is called ADES SYSTEM
 - **New name**: ADES SYSTEM replaces ADÈS in the application, the installers, the website and this documentation. Your projects and settings stay where they are.
