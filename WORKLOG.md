@@ -1,5 +1,11 @@
 # Journal des décisions
 
+## Licence AGPL-3.0 (2 janv. 2027)
+
+- **Quoi** : le dépôt est sous AGPL-3.0. Une version modifiée, même proposée en ligne, doit publier son code.
+- **Pourquoi** : garder le produit ouvert tout en empêchant une copie fermée vendue en service. Le détenteur des droits peut assouplir plus tard, pas l'inverse.
+- **Écarté** : MIT et Apache-2.0 (copie fermée permise), BUSL (pas une licence open source, alors que le site dit « open source »).
+
 ## Orphée et l'installateur Windows (2 janv. 2027)
 
 - **Quoi** : le mode pilote s'appelle « Orphée » (celui dont la voix ouvre les portes des Enfers). Ce n'est pas un agent de plus : TWO ou THREE garde son nom sur le pointeur.

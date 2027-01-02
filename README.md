@@ -159,6 +159,8 @@ ADES SYSTEM has one interface and two engines. The desktop application is entire
 | Server accounts and search | Better Auth, Qdrant, Meilisearch | `docker/` |
 | Website | Vue, esbuild | `apps/site` |
 
+ADES SYSTEM is free software under the [GNU AGPL-3.0](LICENSE). Anyone may use it, change it and share it. Whoever distributes a modified version, or offers it as an online service, must publish its source code under the same licence.
+
 ADES SYSTEM stands on many open source projects. They are credited in [THIRD-PARTY.md](THIRD-PARTY.md), with their licences.
 
 ## Documentation

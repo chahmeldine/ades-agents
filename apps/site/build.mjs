@@ -6,7 +6,7 @@ import { parseDocument } from "htmlparser2";
 
 const root = new URL(".", import.meta.url), at = (p) => new URL(p, root);
 const SITE = process.env.SITE_URL || "https://ades-system.pages.dev";
-const ABOUT = "ADES est un environnement agentique open source : des agents créent vos projets, leurs Spaces et leurs fichiers, et vous gardez la main.";
+const ABOUT = "ADES is an open source agentic environment: agents create your projects, their Spaces and their files, and you stay in control.";
 const text = (n) => n.data ?? (n.children ?? []).map(text).join("");
 const find = (n, test) => { if (test(n)) return n; for (const c of n.children ?? []) { const f = find(c, test); if (f) return f; } return null; };
 
@@ -54,7 +54,7 @@ export async function buildSite() {
     const js = Object.entries(metafile.outputs).find(([, o]) => o.entryPoint?.endsWith(`.build/${name}.mjs`))[0].replace(/^dist/, "");
     const body = await renderToString((await import(pathToFileURL(new URL(`${name}.page.mjs`, tmp).pathname.replace(/^\/([A-Z]:)/i, "$1")).href)).default());
     await writeFile(new URL(`${name}.html`, out), `<!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

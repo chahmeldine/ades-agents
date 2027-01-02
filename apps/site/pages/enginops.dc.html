@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>ADES, EnginOps</title>
@@ -161,7 +161,7 @@ class Component extends DCLogic {
     };
     this._raf = requestAnimationFrame(draw);
   }
-state = { menu: false, lang: 'fr' };
+state = { menu: false, lang: 'en' };
 componentWillUnmount() { cancelAnimationFrame(this._raf); }
 componentDidMount() {
     if (!window.__fx) { window.__fx = 1;
