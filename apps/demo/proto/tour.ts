@@ -39,7 +39,7 @@ export const appTour = (): Tour => ({
     { sel: "main button", label: "Modèles", click: true, title: "Modèles", text: "Les intelligences qui font tourner les agents : tes abonnements, tes clés ou des modèles installés sur ta machine." },
     { sel: "main button", label: "Outils", click: true, title: "Outils", text: "Ce que certains agents utilisent pour agir : navigateur, envoi, services connectés." },
     { sel: rail("Historique"), click: true, title: "Historique", text: "Tout ce que les agents ont fait, avec l'état de chaque mission." },
-    { sel: rail("Conversations avec ONE"), click: true, title: "À toi", text: "Décris-moi ton projet ici : je remplis sa fiche avec toi et je ne le crée que quand tu la valides. Pour la remplir seul, passe par « Créer à la main » sur la page Projets." },
+    { sel: rail("Conversations avec ONE"), click: true, title: "À toi", text: "Décris-moi ton projet ici : je remplis sa fiche avec toi et je ne le crée que quand tu la valides." },
   ],
 });
 

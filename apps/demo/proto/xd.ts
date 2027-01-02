@@ -74,14 +74,15 @@ export function readXd(bytes: Uint8Array, measure: (text: string, size: number, 
     if (hidden) base.hidden = true;
     if (BLENDS.includes(style.blendMode)) base.blend = style.blendMode;
     const fill = style.fill;
-    let color: string | undefined = "none", fillOpacity: number | undefined;
+    let color: string | undefined = "none", fillOpacity: number | undefined, gradient: any;
     if (fill?.type === "solid") { color = hex(fill.color) ?? "none"; fillOpacity = fill.color?.alpha; }
     if (fill?.type === "gradient") {
-      // Dégradé : on garde sa première couleur.
-      const stop = resources.resources?.gradients?.[fill.gradient?.ref]?.stops?.[0];
+      // Un dégradé droit est repris tel quel ; les autres gardent leur première couleur.
+      const stops = resources.resources?.gradients?.[fill.gradient?.ref]?.stops ?? [], stop = stops[0], { x1, y1, x2, y2, units } = fill.gradient ?? {};
+      if (stops.length > 1 && [x1, y1, x2, y2].every(Number.isFinite) && units === "objectBoundingBox") gradient = { type: "linear", from: [round(x1), round(y1)], to: [round(x2), round(y2)], stops: stops.map((s: any) => ({ at: s.offset ?? 0, color: hex(s.color) ?? "#b1b2b5", opacity: s.color?.alpha ?? 1 })) };
       color = hex(stop?.color) ?? "#b1b2b5"; fillOpacity = stop?.color?.alpha;
     }
-    const paint: any = { fill: color, ...(fillOpacity !== undefined && fillOpacity < 1 ? { fillOpacity } : {}) };
+    const paint: any = { fill: color, ...(gradient ? { gradient } : {}), ...(fillOpacity !== undefined && fillOpacity < 1 ? { fillOpacity } : {}) };
     if (style.stroke?.type === "solid") Object.assign(paint, { stroke: hex(style.stroke.color), strokeWidth: round((style.stroke.width ?? 1) * scaleX) });
     const drop = style.filters?.find((f: any) => /dropShadow/i.test(f.type) && f.visible !== false)?.params?.dropShadows?.[0];
     if (drop) paint.shadow = { color: hex(drop.color) ?? "#000000", opacity: drop.color?.alpha ?? 0.16, x: drop.dx ?? 0, y: drop.dy ?? 0, blur: drop.r ?? 0 };

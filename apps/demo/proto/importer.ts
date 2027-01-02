@@ -1,3 +1,4 @@
+import { spaceNamed } from "./types";
 import { currentModel } from "./models";
 // « Nouveau projet » de la maquette, branché sur un vrai dossier : un chemin dans le message lance l'analyse par ONE.
 import { reactive, watch } from "vue";
@@ -32,6 +33,7 @@ export function useImporter(logic: any) {
     if (!kepthere && local.pNew) save(kept());
     watch(kept, save);
     state.loaded = true;
+    loadHist(); // les missions se rangent avec les noms des Spaces, qui arrivent ici
   }).catch((e) => console.error("[projets]", e));
 
   /** Pré-remplit le Brief et les Specs quand les documents du projet ont changé. Ce que tu as écrit reste. */
@@ -86,9 +88,10 @@ export function useImporter(logic: any) {
       tip: u.map((x) => `${x.agent} · ${x.model || "?"} · ${kilo(x.tokens_in)} lus · ${kilo(x.tokens_out)} écrits${Object.keys(x.tools).length ? ` · outils : ${Object.entries(x.tools).map(([k, v]) => (v > 1 ? `${k} ×${v}` : k)).join(", ")}` : ""}`).join("\n") };
   };
   // Le détail d'une tâche : heures exactes, une ligne par tentative, total avec les sous-missions.
-  const HIDDEN = new Set(["wrote", "read", "output_schema"]);
+  const HIDDEN = new Set(["wrote", "read", "output_schema", "skill"]);
   const detailOf = (m: any) => ({
     created: m.created_at, ended: m.ended_at, seconds: m.seconds, verified: m.verified_at, validated: m.validated_at, answers: m.answers || 0,
+    sources: m.sources || [], usage: m.usage || [], skills: m.skills || [], reviews: m.reviews || [], executor: m.executor || "", verifier: m.verifier || "",
     attempts: m.attempts || [], timeline: (m.timeline || []).filter((e: any) => !HIDDEN.has(e.event)),
     total: { ...(m.total || {}), cost: Math.round(((m.total || {}).cost_usd || 0) * 92) / 100 },
   });
@@ -98,8 +101,9 @@ export function useImporter(logic: any) {
       const list = await $fetch<any[]>("/api/ui/missions"), names = logic.state.spNames || {};
       const spaceOf = (m: any) => {
         const name = String(m.agent_name || "").replace(/^(THREE|FIVE|SIX)-/, "");
-        const found = Object.keys(names).find((k) => k.startsWith(`${m.project_id}|`) && names[k] === name);
-        return m.level === "two" || m.level === "one" ? "" : found ? found.split("|")[1] : ROLE[name.toLowerCase()] ? name.toLowerCase() : /identit|design|graph/i.test(name) ? "graphic" : /doc|cahier|r[ée]dac/i.test(name) ? "write" : /finance/i.test(name) ? "finance" : "coding";
+        const ids = [...(logic.state.added?.[m.project_id] || []), ...((logic.state.pNew || []).find((p: any) => p.id === m.project_id)?.spaces || [])];
+        const found = spaceNamed(m.project_id, name, names, ids);
+        return m.level === "two" || m.level === "one" ? "" : found ? found : ROLE[name.toLowerCase()] ? name.toLowerCase() : /identit|design|graph/i.test(name) ? "graphic" : /doc|cahier|r[ée]dac/i.test(name) ? "write" : /finance/i.test(name) ? "finance" : "coding";
       };
       const realHist = list.map((m) => { const sp = spaceOf(m); return [m.project_id, sp, m.task, ROLE[sp] || "Codeur", when(m.created_at), STATE[m.status] || "doing"]; });
       const realExt = list.map((m) => {
@@ -112,7 +116,8 @@ export function useImporter(logic: any) {
         return { p: m.project_id, space: sp, spaceName: m.level === "two" ? "Projet" : names[`${m.project_id}|${sp}`] || sp, agent: m.agent_name, task: m.task, state: STATE[m.status] || "doing",
           day: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, mins: m.ended_at ? Math.max(1, Math.round((+new Date(m.ended_at) - +d) / 60000)) : 0,
           cost: Math.round((m.cost_usd || 0) * 92) / 100, tin: u.reduce((a, x) => a + x.tokens_in, 0), tout: u.reduce((a, x) => a + x.tokens_out, 0),
-          usage: u.map((x) => ({ model: x.model, tokens_in: x.tokens_in, tokens_out: x.tokens_out, cost: Math.round((x.cost_usd || 0) * 92) / 100 })) };
+          six: (m.reviews || []).some((r: any) => (r.criteria || []).some((c: any) => c.verifier === "SIX")), loops: (m.reviews || []).length,
+          usage: u.map((x) => ({ agent: x.agent, model: x.model, tokens_in: x.tokens_in, tokens_out: x.tokens_out, cost: Math.round((x.cost_usd || 0) * 92) / 100 })) };
       });
       metas = list.map((m) => ({ project: m.project_id, space: spaceOf(m), files: m.files || [] }));
       if (JSON.stringify(realHist) !== JSON.stringify(logic.state.realHist) || JSON.stringify(realMis) !== JSON.stringify(logic.state.realMis)) logic.setState({ realHist, realExt, realMis });
@@ -138,14 +143,6 @@ export function useImporter(logic: any) {
     logic.setState({ draft: { ...d, ...patch, msgs: [...d.msgs, ...more] }, genOpen: false });
   };
   const call = (url: string, body: any) => $fetch<any>(url, { method: "POST", body }).catch((e) => { throw new Error(e.data?.message ?? e.data?.statusMessage ?? e.message); });
-
-  /** La création à la main a sa propre page et sa propre fiche : la conversation avec ONE n'y est pour rien. */
-  async function byHand(id?: string, value: unknown = null) {
-    try {
-      const fiche = await call("/api/ui/sheet", { sheet: logic.state.manual?.fiche?.sheet ?? {}, ...(id ? { id } : {}), value });
-      logic.setState({ manual: { fiche } });
-    } catch (e: any) { logic.setState({ toast: e.message }); }
-  }
 
   async function scan(path: string, text: string) {
     add([me(text)]);
@@ -188,29 +185,24 @@ export function useImporter(logic: any) {
     if (draft.folder) return void generate(draft);
     void create(draft);
   }
-  /** La fiche remplie à la main est validée : aucun modèle n'est appelé. */
-  function confirmByHand() {
-    const fiche = logic.state.manual?.fiche;
-    if (!state.busy && fiche?.ready) void create({ msgs: [], items: [], fiche }, true);
-  }
-  async function create(draft: any, manual = false) {
+  async function create(draft: any) {
     state.busy = "gen";
     try {
       const id = `p${Date.now().toString(36)}`;
       const conversation = draft.msgs.map((m: any) => `${m.me ? "Personne" : "ONE"} : ${m.text}`);
-      const r = await call("/api/ui/create", { id, sheet: draft.fiche.sheet, validated: true, conversation, files: await attached(draft.items), manual, ...currentModel() });
+      const r = await call("/api/ui/create", { id, sheet: draft.fiche.sheet, validated: true, conversation, files: await attached(draft.items), ...currentModel() });
       const ROLES: Record<string, string> = { coding: "Codeur", graphic: "Designer", knowledge: "Documentaliste", write: "Rédacteur", image: "Illustrateur", "3d": "Modeleur", movie: "Monteur", audio: "Ingénieur son", mail: "Communicant" };
       const made: { key: string; name: string; type: string; objective: string; out: string; rules: string }[] = r.spaces;
       // Un second Space du même type (« coding~2 ») rejoint les Spaces ajoutés, que l'interface sait déjà afficher.
       const extra = made.filter((s) => s.key.includes("~")).map((s) => s.key);
       const entry = {
-        id, ...(manual ? { imported: false } : {}), name: r.name, blurb: r.blurb, brief: r.brief, spaces: made.filter((s) => !s.key.includes("~")).map((s) => s.key), origin: draft.msgs.filter((m: any) => m.me).map((m: any) => m.text), files: [],
+        id, name: r.name, blurb: r.blurb, brief: r.brief, spaces: made.filter((s) => !s.key.includes("~")).map((s) => s.key), origin: draft.msgs.filter((m: any) => m.me).map((m: any) => m.text), files: [],
         agents: made.map((s) => [ROLES[s.key.split("~")[0]!] || s.name, s.key, s.objective, ""]),
       };
       // L'objectif de chaque Space devient ses consignes, que ses agents lisent et que tu peux corriger.
       const spSpec = { ...logic.state.spSpec, ...Object.fromEntries(made.map((s) => [`${id}|${s.key}`, { obj: s.objective, out: s.out, rules: s.rules, need: s.need }])) };
-      logic.setState({ pNew: [...(logic.state.pNew || []), entry], spSpec, added: { ...logic.state.added, [id]: extra }, spNames: { ...(logic.state.spNames || {}), ...Object.fromEntries(made.map((s) => [`${id}|${s.key}`, s.name])) }, ...(manual ? { manual: null } : { draft: null }), genOpen: false, brEd: "", page: "project", project: id, sub: "brief", brTab: "obj", toast: `${r.name} est créé, avec ${made.length} Spaces : ${made.map((s) => s.name).join(", ")}.` });
-    } catch (e: any) { if (manual) logic.setState({ toast: `La création a échoué : ${e.message}` }); else add([one(`La création a échoué : ${e.message}`)]); }
+      logic.setState({ pNew: [...(logic.state.pNew || []), entry], spSpec, added: { ...logic.state.added, [id]: extra }, spNames: { ...(logic.state.spNames || {}), ...Object.fromEntries(made.map((s) => [`${id}|${s.key}`, s.name])) }, draft: null, genOpen: false, brEd: "", page: "project", project: id, sub: "brief", brTab: "obj", toast: `${r.name} est créé, avec ${made.length} Spaces : ${made.map((s) => s.name).join(", ")}.` });
+    } catch (e: any) { add([one(`La création a échoué : ${e.message}`)]); }
     state.busy = "";
   }
 
@@ -276,5 +268,5 @@ export function useImporter(logic: any) {
     out.pfDelLogo = () => logic.setState({ logos: { ...logos, [logic.state.project]: "" }, toast: "Logo retiré." });
     return out;
   }
-  return { patch, state, edit, confirm, byHand, confirmByHand };
+  return { patch, state, edit, confirm };
 }

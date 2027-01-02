@@ -1,5 +1,5 @@
 // Remplace les données factices de la maquette par les vraies, écran par écran (Vault et Modèles).
-import { parsePasswords, type Login } from "./passwords";
+import { loginKey, parsePasswords, siteOf, type Login } from "./passwords";
 import { h, reactive, watch } from "vue";
 import { useWorkspace } from "./workspace";
 import { useSync } from "./sync";
@@ -51,11 +51,11 @@ export function useLive(logic: any) {
   }
 
   // Un identifiant par appel : chacun garde son adresse, pour ne se remplir que sur son site.
-  async function importLogins(logins: Login[]) {
+  async function importLogins(logins: Login[], account = false) {
     if (!logins.length) return toast("Aucun identifiant complet dans ce fichier.");
     const s = logic.state;
-    const project = s.vLvl === "project" || s.vLvl === "space" ? s.vProj || s.project : undefined;
-    const space = s.vLvl === "space" ? s.vSp : undefined;
+    const project = !account && (s.vLvl === "project" || s.vLvl === "space") ? s.vProj || s.project : undefined;
+    const space = !account && s.vLvl === "space" ? s.vSp : undefined;
     let done = 0;
     for (const { key, value, label, url, username } of logins) {
       try { await $fetch("/api/vault", { method: "POST", body: { key, value, project, space, login: { label, url, username } } }); done++; }
@@ -141,18 +141,17 @@ export function useLive(logic: any) {
     const out = { ...vals };
     out.devOpen = () => { live.devices = true; };
     out.pwOpen = () => { live.passwords = true; };
-    // Proposé une fois, à la première ouverture d'un Space avec navigateur.
+    // Proposé une fois, dans le projet et après sa visite : tous ses Spaces peuvent avoir besoin d'un site.
     const s = logic.state;
-    if (s.reel && s.page === "space" && s.space === "coding" && !localStorage.getItem("ades.mdp")) { localStorage.setItem("ades.mdp", "1"); live.passwords = true; }
+    if (s.reel && s.page === "project" && s.tour?.[`projet:${s.project}`] && !localStorage.getItem("ades.mdp")) { localStorage.setItem("ades.mdp", "1"); live.passwords = true; }
     out.vAdd = () => {
       if (logic.state.vkind === "login") {
-        const [label, url, user, pass] = ["vl-label", "vl-url", "vl-user", "vl-pass"].map(field);
-        const l = label?.value.trim() ?? "", u = user?.value.trim() ?? "", secret = pass?.value ?? "";
-        const key = `LOGIN_${l.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 50)}`;
-        if (key === "LOGIN_" || !u || !secret) return toast("Il faut le service, l’identifiant et le mot de passe");
-        const address = url?.value.trim() ?? "";
-        for (const box of [label, url, user, pass]) if (box) box.value = "";
-        return save([[key, secret]], { label: l, url: address, username: u });
+        const [url, user, pass] = ["vl-url", "vl-user", "vl-pass"].map(field);
+        const address = url?.value.trim() ?? "", u = user?.value.trim() ?? "", secret = pass?.value ?? "", label = siteOf(address);
+        if (!label || !u || !secret) return toast("Il faut l’identifiant, le mot de passe et le lien");
+        const key = loginKey(label, u, logic.state.vsec ?? []);
+        for (const box of [url, user, pass]) if (box) box.value = "";
+        return save([[key, secret]], { label, url: address, username: u });
       }
       const name = field("vk-name"), value = field("vk-val");
       const n = String(name?.value ?? "").trim().toUpperCase().replace(/[\s-]+/g, "_"), v = value?.value ?? "";
@@ -168,7 +167,7 @@ export function useLive(logic: any) {
         return void importLogins(logins);
       }
       const entries = String(box?.value ?? "").split(/\r?\n/).flatMap((l) => {
-        const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*[=:]\s*(.+?)\s*$/.exec(l);
+        const m = /^\s*(?:[-*+>]\s+)?(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*[=:]\s*(.+?)\s*$/.exec(l);
         return m ? [[m[1]!.toUpperCase(), m[2]!.replace(/^(["'])(.*)\1$/, "$2")] as [string, string]] : [];
       });
       if (!entries.length) return toast("Aucun secret trouvé. Format attendu : NOM=valeur");
@@ -176,7 +175,7 @@ export function useLive(logic: any) {
       save(entries);
     };
     // On ne supprime ni ne modifie rien dans Infisical depuis la démo.
-    out.vaultRows = vals.vaultRows.map((r: any) => (r.isRow ? { ...r, remove: () => toast(`${r.name} : la suppression se fait dans ${vaultName}.`), edit: () => toast("Premier niveau seulement pour l'instant : tout le compte.") } : r));
+    out.vCards = vals.vCards.map((b: any) => ({ ...b, imp: out.pwOpen, rows: b.rows.map((r: any) => ({ ...r, remove: () => toast(`${r.name} : la suppression se fait dans ${vaultName}.`), edit: () => toast("Premier niveau seulement pour l'instant : tout le compte.") })) }));
 
     const tab = logic.state.storeTab || "agents";
     // « Ajouter mon skill » et « Ajouter mon modèle » partent d'une adresse.
@@ -269,7 +268,7 @@ export function useLive(logic: any) {
     });
     return ws.patch(out);
   }
-  return { live, patch, loadModels, loadVault, loadStore, ws };
+  return { live, patch, loadModels, loadVault, loadStore, importLogins, ws };
 }
 
 /** Les conversations avec ONE restent dans ce navigateur : on peut les rouvrir. */

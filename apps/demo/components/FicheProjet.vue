@@ -2,11 +2,10 @@
 // La fiche du projet : ce que ONE a compris, ce qui manque, et la seule porte vers la création.
 import { computed, ref } from "vue";
 
-// `manual` : la page « Créer à la main », qui a sa propre fiche, sans conversation.
-const props = defineProps<{ logic: any; importer: any; manual?: boolean }>();
-const fiche = computed(() => (props.manual ? props.logic.state.manual?.fiche : props.logic.state.draft?.fiche));
+const props = defineProps<{ logic: any; importer: any }>();
+const fiche = computed(() => props.logic.state.draft?.fiche);
 // Rien à montrer tant que la conversation ne parle pas d'un projet.
-const shown = computed(() => fiche.value && (props.manual || fiche.value.filled > 0 || props.logic.state.draft?.folder));
+const shown = computed(() => fiche.value && (fiche.value.filled > 0 || props.logic.state.draft?.folder));
 // Le minimum pour créer d'abord ; le reste est replié.
 const groups = computed(() => {
   const at = (level: number) => (fiche.value?.fields || []).filter((f: any) => f.level === level);
@@ -30,7 +29,7 @@ async function save(f: any) {
   }
   const value = f.type === "needs" ? picked.value : f.type === "list" ? text.value.split("\n").map((l) => l.trim()).filter(Boolean) : text.value.trim();
   editing.value = "";
-  await (props.manual ? props.importer.byHand(f.id, value) : props.importer.edit(f.id, value));
+  await props.importer.edit(f.id, value);
 }
 const SOURCE: Record<string, string> = { toi: "de la conversation", document: "d'un document", lien: "d'un lien", ONE: "proposé par ONE", main: "écrit par toi", recherche: "trouvé par ONE" };
 </script>
@@ -80,9 +79,9 @@ const SOURCE: Record<string, string> = { toi: "de la conversation", document: "d
         </li>
       </ul>
     </div>
-    <p v-if="!fiche.ready" class="note">Il manque {{ fiche.missing.length }} information{{ fiche.missing.length > 1 ? "s" : "" }} pour créer le projet. {{ manual ? "Remplis-les ici." : "Réponds dans la conversation, colle un lien, joins un document, ou remplis ici." }}</p>
+    <p v-if="!fiche.ready" class="note">Il manque {{ fiche.missing.length }} information{{ fiche.missing.length > 1 ? "s" : "" }} pour créer le projet. Réponds dans la conversation, colle un lien, joins un document, ou remplis ici.</p>
     <p v-else class="note">Le minimum est là. Le reste se complète au fil du projet : les agents le demanderont quand ils en auront besoin.</p>
-    <button type="button" class="creer" :disabled="!fiche.ready || busy" @click="manual ? importer.confirmByHand() : importer.confirm()">Je valide cette fiche : créer le projet</button>
+    <button type="button" class="creer" :disabled="!fiche.ready || busy" @click="importer.confirm()">Je valide cette fiche : créer le projet</button>
   </section>
 </template>
 <style scoped>

@@ -19,6 +19,21 @@ function rows(text: string): string[][] {
   return out.filter((r) => r.some(Boolean));
 }
 
+/** Le site d'un lien, port compris : c'est le nom affiché dans le Vault. */
+export function siteOf(link: string): string {
+  try { return new URL(link.includes("://") ? link : `https://${link}`).host.replace(/^www\./, "").slice(0, 60); } catch { return ""; }
+}
+
+/** La clé d'un identifiant : la même pour le même compte du même site, une autre pour un second compte. */
+export function loginKey(site: string, user: string, known: { name: string; label?: string; user?: string }[]): string {
+  const base = `LOGIN_${site.toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 46)}`;
+  const taken = new Map(known.map((k) => [k.name, k]));
+  for (let n = 1; ; n++) {
+    const key = n === 1 ? base : `${base}_${n}`, old = taken.get(key);
+    if (!old || (old.user === user && old.label === site)) return key;
+  }
+}
+
 /** Les identifiants du fichier, ou null si ce n'est pas un export de mots de passe. */
 export function parsePasswords(text: string): Login[] | null {
   const [head, ...body] = rows(text.replace(/^﻿/, ""));

@@ -20,6 +20,7 @@ apps/backend/build/
 apps/web/.nuxt/
 apps/web/.output/
 apps/web/dist/
+apps/demo/dist
 
 # ── Builds mobile (Flutter) ─────────────────────────────────────────
 mobile/build/

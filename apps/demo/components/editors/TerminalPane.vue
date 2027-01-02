@@ -1,15 +1,15 @@
 <script setup lang="ts">
-// Vrai terminal (PowerShell sur Windows) dans le dossier du Space.
+// Vrai terminal (PowerShell sur Windows) dans le dossier du Space, ou du projet ouvert.
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 
-const props = defineProps<{ ws: any }>();
+const props = defineProps<{ ws: any; dir?: string }>();
 const out = ref(""), cwd = ref(""), running = ref(false), command = ref(""), box = ref<HTMLElement>();
 const history: string[] = [];
 let back = 0, timer: any;
 async function call(body?: object) {
   clearTimeout(timer);
   try {
-    const r = await $fetch<any>("/api/ui/term", { method: body ? "POST" : "GET", query: props.ws.query(), headers: body ? { "x-acrom": "terminal" } : {}, body });
+    const r = await $fetch<any>("/api/ui/term", { method: body ? "POST" : "GET", query: props.ws.query({ dir: props.dir ?? "" }), headers: body ? { "x-acrom": "terminal" } : {}, body });
     const changed = r.output !== out.value, ended = running.value && !r.running;
     out.value = r.output; cwd.value = r.cwd; running.value = r.running;
     if (changed) nextTick(() => box.value && (box.value.scrollTop = box.value.scrollHeight));
@@ -30,7 +30,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 <template>
   <div class="term">
     <pre ref="box">{{ out || "Tape une commande : ls, git init, npm install, npm run dev…" }}</pre>
-    <form @submit.prevent="run"><span>›</span><input v-model="command" aria-label="Commande" spellcheck="false" autocomplete="off" :placeholder="running ? 'Commande en cours…' : ''" @keydown.up.prevent="recall(1)" @keydown.down.prevent="recall(-1)" /><button v-if="running" type="button" @click="call({ stop: true })">■ Arrêter</button></form>
+    <form @submit.prevent="run"><span>{{ cwd ? `${cwd} ›` : "›" }}</span><input v-model="command" aria-label="Commande" spellcheck="false" autocomplete="off" :placeholder="running ? 'Commande en cours…' : ''" @keydown.up.prevent="recall(1)" @keydown.down.prevent="recall(-1)" /><button v-if="running" type="button" @click="call({ stop: true })">■ Arrêter</button></form>
   </div>
 </template>
 <style scoped>

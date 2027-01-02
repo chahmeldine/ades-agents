@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { fromFigma } from "../proto/figma";
 import { readFigma } from "../proto/xd";
 
 const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2]);
@@ -34,5 +35,29 @@ describe("export Figma → Acrom", () => {
   });
   it("refuse un autre fichier", () => {
     expect(() => readFigma("{}")).toThrow(/module Figma/);
+  });
+});
+
+describe("fichier Figma lu par son lien", () => {
+  const box = (x: number, y: number, width: number, height: number) => ({ absoluteBoundingBox: { x, y, width, height }, size: { x: width, y: height }, relativeTransform: [[1, 0, 0], [0, 1, 0]] });
+  const board = (x: number, children: any[] = []) => ({ type: "FRAME", name: "Accueil", ...box(x, 50, 390, 844), fills: solid(0, 0, 0), children });
+  const page = (...children: any[]) => ({ type: "CANVAS", children });
+  it("reprend planches, groupes, texte, tracé, image et rotation", () => {
+    const r = fromFigma({ images: { h1: png.toString("base64") }, document: { type: "DOCUMENT", children: [page(board(-500, [
+      { type: "GROUP", ...box(0, 0, 0, 0), children: [{ type: "RECTANGLE", ...box(-480, 90, 200, 40), fills: solid(1, 0, 0), cornerRadius: 8 }] },
+      { type: "TEXT", ...box(-470, 200, 100, 24), characters: "Salut", fills: solid(1, 1, 1), style: { fontFamily: "Inter", fontWeight: 700, fontSize: 20, lineHeightPx: 24, textAlignHorizontal: "CENTER" } },
+      { type: "VECTOR", ...box(-460, 300, 40, 30), fills: solid(0, 1, 0), fillGeometry: [{ path: "M 0 0 L 40 0 L 20 30 Z" }] },
+      { type: "RECTANGLE", ...box(-450, 400, 100, 100), fills: [{ type: "IMAGE", imageRef: "h1" }] },
+      { type: "RECTANGLE", absoluteBoundingBox: { x: -400, y: 600, width: 20, height: 100 }, size: { x: 100, y: 20 }, relativeTransform: [[0, -1, 0], [1, 0, 0]], fills: solid(0, 0, 1) },
+    ])), page(board(3000))] } });
+    expect([r.boards, r.skipped]).toEqual([2, 0]);
+    const [frame, rect, text, path, image, turned, second] = r.nodes;
+    expect(frame).toMatchObject({ type: "frame", x: 0, y: 50, w: 390, h: 844, fill: "#000000" });
+    expect(rect).toMatchObject({ type: "rect", x: 20, y: 90, fill: "#ff0000", radius: 8 });
+    expect(text).toMatchObject({ type: "text", text: "Salut", font: "Inter", weight: 700, lineHeight: 1.2, align: "center" });
+    expect(path).toMatchObject({ type: "path", x: 40, y: 300, w: 40, h: 30 });
+    expect(image).toMatchObject({ type: "image", asset: "h1" });
+    expect(turned).toMatchObject({ rotation: 90, x: 120, y: 600, w: 100, h: 20 });
+    expect(second).toMatchObject({ type: "frame", x: 790 });
   });
 });

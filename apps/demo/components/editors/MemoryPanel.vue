@@ -46,7 +46,8 @@ watch(() => [ws.project, ws.entries.map((e: any) => e.at).join()], load, { immed
   </div>
 </template>
 <style scoped>
-.mem { margin-top: 6px; } .tabs { display: flex; gap: 6px; }
+.mem { margin-top: 6px; padding-top: 4px; border-top: 1px solid rgba(232,230,245,.08); } .tabs { display: flex; flex-direction: column; } .tabs button { text-align: left; color: #E8E6F5; padding: 7px 10px; } .tabs button:hover, .tabs button[aria-expanded="true"] { background: rgba(232,230,245,.07); }
+.line, .mem > p { padding: 0 10px; }
 button { border: 0; border-radius: 7px; background: transparent; color: #A79EFA; padding: 3px 7px; font: inherit; cursor: pointer; } button[aria-expanded="true"], button:hover { background: #1C1A2E; }
 .line { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 28px; } .acts { flex: none; }
 i { color: #9A97B5; font-style: normal; } p { margin: 6px 0; color: #A9A6C6; }

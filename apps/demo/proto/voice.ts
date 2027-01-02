@@ -25,7 +25,7 @@ export function useVoice(logic: any, ws: any) {
     const put = (heard: string) => { const text = `${before ? before + " " : ""}${heard}`.trim(); if (np) np.value = text; else ws.draft = text; };
     state.on = true;
     try {
-      current = await hear(put);
+      current = await hear({ partial: put });
       const heard = await current.text;
       if (heard.trim()) { put(heard); answer = true; send(); }
     } catch (e: any) { logic.setState({ toast: e.message }); }

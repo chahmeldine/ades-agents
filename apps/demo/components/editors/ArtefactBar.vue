@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // L'artefact du fichier ouvert : brouillon ou stable, versions, facts, liens. Vit dans le pied de l'éditeur.
-import { computed, ref, watch } from "vue";
-const props = defineProps<{ ws: any; before?: () => Promise<void> }>();
+import { computed, onBeforeUnmount, ref, watch } from "vue";
+const props = defineProps<{ ws: any; before?: () => Promise<void>; menu?: boolean }>();
 const ws = props.ws;
 const art = ref<any>(null), review = ref<{ toConfirm: any[]; obsolete: any[] }>({ toConfirm: [], obsolete: [] }), tab = ref(""), name = ref(""), value = ref(""), target = ref(""), mode = ref("vivant");
 const entry = computed(() => ws.entries.find((e: any) => e.path === ws.open));
@@ -27,6 +27,11 @@ async function loadReview() {
   const r = await $fetch<any>("/api/ui/review", { method: "POST", query: ws.query(), body: { spaces } }).catch(() => null);
   if (r) review.value = r;
 }
+// Dans une note, tout tient dans le menu « ··· ».
+const opened = ref(false), root = ref<HTMLElement>();
+const away = (e: PointerEvent) => { if (props.menu && !root.value?.contains(e.target as Node)) { opened.value = false; tab.value = ""; } };
+if (typeof document !== "undefined") document.addEventListener("pointerdown", away);
+onBeforeUnmount(() => document.removeEventListener("pointerdown", away));
 const waiting = computed(() => review.value.toConfirm.length + review.value.obsolete.length);
 const unconfirmed = (a: any) => (a?.facts ?? []).filter((f: any) => f.status !== "stable" || f.proposal).length;
 async function factAct(path: string, name: string, action: string, why = "") {
@@ -35,7 +40,7 @@ async function factAct(path: string, name: string, action: string, why = "") {
   await load();
 }
 let timer: any;
-watch(() => ws.open, () => { art.value = null; tab.value = ""; load(); }, { immediate: true });
+watch(() => ws.open, () => { art.value = null; tab.value = ""; opened.value = false; load(); }, { immediate: true });
 watch(() => entry.value?.at, () => { clearTimeout(timer); timer = setTimeout(load, 500); });
 async function act(body: any) {
   await props.before?.();
@@ -55,14 +60,19 @@ const spaceName = (key: string) => ws.names.spaces.find((s: any) => s.key === ke
 const show = (t: string) => { tab.value = tab.value === t ? "" : t; if (tab.value) { void load(); if (t === "p") void loadProt(); } };
 </script>
 <template>
-  <div v-if="art" class="art">
-    <span class="badge" :class="{ on: art.stable }">{{ art.stable ? "Stable" : "En cours" }}</span>
-    <button v-if="!art.stable" type="button" class="ok" @click="stable">Valider</button>
-    <button type="button" :aria-expanded="tab === 'v'" @click="show('v')">Versions</button>
-    <button type="button" :aria-expanded="tab === 'f'" @click="show('f')">Facts{{ art.facts.length ? ` (${art.facts.length})` : "" }}{{ unconfirmed(art) ? ` · ${unconfirmed(art)} à confirmer` : "" }}</button>
-    <button type="button" :aria-expanded="tab === 'p'" @click="show('p')">Protection</button>
-    <button type="button" :aria-expanded="tab === 'l'" @click="show('l')">Liens{{ art.links.length + art.usedBy.length ? ` (${art.links.length + art.usedBy.length})` : "" }}</button>
-    <button v-if="waiting" type="button" class="due" :aria-expanded="tab === 'r'" @click="show('r')">À revoir ({{ waiting }})</button>
+  <div v-if="art || menu" ref="root" :class="['art', { menu }]">
+    <span v-if="art && !menu" class="badge" :class="{ on: art.stable }">{{ art.stable ? "Stable" : "En cours" }}</span>
+    <button v-if="art && !art.stable && !menu" type="button" class="ok" @click="stable">Valider</button>
+    <slot />
+    <button v-if="menu" type="button" class="dots" :aria-expanded="opened" :aria-label="waiting ? `Plus, ${waiting} à revoir` : 'Plus'" title="Plus" @click="opened = !opened; tab = ''">···<span v-if="art && waiting" class="dot"></span></button>
+    <div v-if="!menu || opened" class="items">
+    <template v-if="art">
+    <button v-if="menu && !tab && !art.stable" type="button" @click="stable">Valider cette note</button>
+    <button v-if="!menu || !tab || tab === 'v'" type="button" :aria-expanded="tab === 'v'" @click="show('v')">Versions</button>
+    <button v-if="!menu || !tab || tab === 'f'" type="button" :aria-expanded="tab === 'f'" @click="show('f')">Facts{{ art.facts.length ? ` (${art.facts.length})` : "" }}{{ unconfirmed(art) ? ` · ${unconfirmed(art)} à confirmer` : "" }}</button>
+    <button v-if="!menu || !tab || tab === 'p'" type="button" :aria-expanded="tab === 'p'" @click="show('p')">Protection</button>
+    <button v-if="!menu || !tab || tab === 'l'" type="button" :aria-expanded="tab === 'l'" @click="show('l')">Liens{{ art.links.length + art.usedBy.length ? ` (${art.links.length + art.usedBy.length})` : "" }}</button>
+    <button v-if="waiting && (!menu || !tab || tab === 'r')" type="button" class="due" :aria-expanded="tab === 'r'" @click="show('r')">À revoir ({{ waiting }})</button>
     <div v-if="tab" class="pop">
       <template v-if="tab === 'v'">
         <div v-for="v in art.versions" :key="v.version" class="line">
@@ -121,12 +131,19 @@ const show = (t: string) => { tab.value = tab.value === t ? "" : t; if (tab.valu
         </form>
       </template>
     </div>
+    </template>
+    <slot name="more" />
+    </div>
   </div>
 </template>
 <style scoped>
-.art { display: flex; align-items: center; gap: 6px; margin-right: auto; position: relative; }
-.badge { padding: 1px 8px; border-radius: 999px; background: rgba(141,138,171,0.2); color: #E8E6F5; } .badge.on { background: rgba(123,110,246,0.25); color: #D9D5FF; }
-button { border: 0; border-radius: 7px; background: transparent; color: #A79EFA; padding: 3px 7px; font: inherit; cursor: pointer; }
+.art { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: 6px; margin-right: auto; position: relative; }
+.items { display: contents; }
+.menu { margin: 0; } .menu .dots { position: relative; font-weight: 700; letter-spacing: 1px; color: #C7C4DE; } .dot { position: absolute; top: 2px; right: 1px; width: 6px; height: 6px; border-radius: 50%; background: #7B6EF6; }
+.menu .items { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: min(340px, 80vw); max-height: 60vh; overflow: auto; display: flex; flex-direction: column; padding: 6px; border-radius: 12px; background: #252238; box-shadow: 0 12px 32px rgba(0,0,0,.5); font-size: 13px; }
+.menu .items > button { text-align: left; color: #E8E6F5; padding: 7px 10px; } .menu .items > button:hover, .menu .items > button[aria-expanded="true"] { background: rgba(232,230,245,.07); } .menu .items > button.due { background: transparent; color: #A79EFA; }
+.badge { white-space: nowrap; padding: 1px 8px; border-radius: 999px; background: rgba(141,138,171,0.2); color: #E8E6F5; } .badge.on { background: rgba(123,110,246,0.25); color: #D9D5FF; }
+button { border: 0; border-radius: 7px; background: transparent; color: #A79EFA; padding: 3px 7px; font: inherit; white-space: nowrap; cursor: pointer; }
 button:hover, button[aria-expanded="true"] { background: #1C1A2E; }
 .tag { padding: 0 7px; border-radius: 999px; background: rgba(123,110,246,0.25); color: #D9D5FF; font-style: normal; font-size: 11.5px; }
 button.due { color: #D9D5FF; background: rgba(123,110,246,0.25); } .acts { display: flex; gap: 2px; flex: none; }
@@ -137,4 +154,5 @@ button.ok { background: #7B6EF6; color: #0B0A12; font-weight: 600; }
 p { margin: 2px 0 6px; color: #A9A6C6; }
 form { display: flex; gap: 6px; margin-top: 4px; } input, select { min-width: 0; flex: 1; border: 0; border-radius: 8px; background: #0B0A12; color: #E8E6F5; padding: 6px 8px; font: inherit; }
 form select:last-of-type { flex: 0 0 auto; }
+.menu .pop { position: static; width: auto; max-height: none; overflow: visible; padding: 4px 10px 10px; background: transparent; }
 </style>
