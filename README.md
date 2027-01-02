@@ -111,11 +111,14 @@ Everything below works by hand and through the agents, on the same files.
 | Area | By hand and by agents |
 |---|---|
 | Office | Excel, CSV, Word; create PDF and PowerPoint; extract, remove, rotate and merge PDF pages; edit slide text in a copy |
-| Images | Compose visuals, retouch, generate (with your image API) |
+| Design | Mock-ups with boards, curves, shape merging and prototype; SVG files; import from Figma and Adobe XD |
+| Images | Compose visuals, retouch, open Photoshop files with their layers, generate (with your image API) |
+| 3D | A script gives a model; its numbers become sliders; export to `.glb`, `.stl`, `.3mf`, `.step`, `.obj`, `.usdz` |
 | Video and audio | Montage: cuts, order, titles, fades, music (ADÈS downloads ffmpeg by itself at first launch if the machine has none) |
 | Mail | Receive, read, write, reply, attach, send; automations on new mail or on a schedule |
 | Workflows | Node canvas with lists, a judge that sends work back, agents chained across Spaces, scheduled runs |
-| Coding | Files, terminal, Git branches; agents run commands |
+| Coding | One tab per application with editor, terminal and a real browser; one Git branch per mission |
+| Knowledge | The project's notes filed by themselves, with links, graph and online publication |
 
 Agents ask for your yes before: signing in to a sensitive site (bank, taxes), mailing an address you never gave or wrote to, and commands that delete, publish or reach the network. This command check is a list of known patterns, not a sandbox.
 

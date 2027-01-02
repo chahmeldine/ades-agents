@@ -1,18 +1,15 @@
-# Reprise (31 déc. 2026, soir)
+# Reprise (2 janv. 2027)
 
 ## Fait
-- Agents : classeurs, Word, PDF, PowerPoint, images, montage vidéo et son, mail, commandes, workflows (`actions.rs`).
-- Messagerie complète (`MailApp.vue`) et automatisations (nouveau mail, intervalle) ; l'agent peut envoyer.
-- Workflow à nœuds : listes, juge qui renvoie corriger, agents enchaînés entre Spaces, répétition.
-- À la main : table de montage, pages de PDF, texte de présentation. Version 0.5.0.
+- Version 0.6.0 : vue d'ensemble en cubes, accueil de chaque Space, un onglet par application dans Coding, studios (Design, SVG, Image, 3D, Movie, Audio, mail), Knowledge rangé, navigateur réel, mode pilote, dictée locale, fiche des agents. Détail et raisons : `WORKLOG.md`.
+- Site de présentation : `apps/site`.
 
 ## Vérifié
-- `cargo test -p ades-engine` (49), clippy sans avertissement, vitest `apps/demo` (71) ; essais à l'écran avec de faux services et un faux modèle.
+- Moteur 79 tests, interface 180 tests, clippy sans avertissement ; écrans essayés à la main sur un projet d'exemple.
 
 ## Reste
-- Essais réels : modèle d'IA, boîte mail, API d'images, cloudflared, macOS, Windows.
-- GPU loué, comptes et droits d'équipe, passkey et chiffrement de bout en bout de Connect.
-- ffmpeg est téléchargé au premier lancement (`ffmpeg.rs`, version figée, empreinte vérifiée) ; essayé sous Linux seulement. Version 0.5.1.
+- Un vrai modèle de bout en bout, une vraie boîte mail, macOS.
+- Agents : ontologie, contrat de mission, TWO informé quand la personne parle à THREE.
 
-## En attente de Cherif
-- Essayer puis publier la version 0.5.2 (brouillon) : sans cela la commande d'installation ne prend pas l'application de bureau.
+## En attente de la personne
+- Publier la version 0.6.0 (brouillon sur GitHub) : sans cela, le site et les commandes ne proposent pas l'application de bureau.

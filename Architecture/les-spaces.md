@@ -79,10 +79,12 @@ flowchart LR
 
 | What you see | What is behind it |
 |---|---|
+| The home page | the applications found in the folder (`package.json`, `pubspec.yaml`, `Cargo.toml`, `pyproject.toml`…, or a website alone), the connected repository, its branches and last commits |
+| One tab per application | its folder only: its files, its terminal, its page |
 | The explorer | the real content of the folder, without `node_modules`, `.git` or `.env` |
 | The editor | Monaco, the VS Code engine |
-| The browser | an iframe served by ADÈS, reloaded when the code changes, isolated by the server |
-| The terminal | a real shell, opened in the Space folder, **reserved for the person**. No agent has access to it |
+| The browser | a page of the Space: an iframe served by ADÈS, reloaded when the code changes, isolated by the server. Any other site: a real Chrome or Edge without a window, one per Space |
+| The terminal | a real shell, opened in the folder of the application, **reserved for the person**. Agents run their commands in their own shell, never in yours |
 
 ## The Documents Space
 

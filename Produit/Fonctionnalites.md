@@ -136,18 +136,47 @@ flowchart LR
 
 | Space type | What you see | What agents do there | State |
 |---|---|---|---|
-| Office | Word, Excel, PDF, Markdown documents | writing, legal, budget | built |
-| Knowledge | Markdown notes, links between ideas | keep the project knowledge, cite other Spaces | built: created with the project, Markdown editor with links |
-| Coding | code editor, terminal, browser | code on a dedicated branch | built |
-| Design | Figma-like canvas: boards, layers, export | mock-ups, illustrations, visual review | built |
-| Image | images | SVG, illustration drafts | agents only |
-| 3D | scene files | scenes and scripts | agents only |
-| Movie | editing plans | shots, durations, render scripts | agents only |
-| Audio | track plans | texts to speak, track plans | agents only |
-| Communication | mailbox of the mock-up | drafts of emails and campaigns, nothing leaves without you | agents only |
-| Custom | tailor-made widgets | business tools | agents only |
+| Office | Word, Excel, PDF, PowerPoint, Markdown | writing, legal, budget | built |
+| Knowledge | the graph of the notes, then pages with links | keep the project knowledge, cite other Spaces | built: created with the project |
+| Coding | the applications and the repository, then code editor, terminal and browser for each one | code on a dedicated branch per mission | built |
+| Design | canvas: boards, layers, curves, shape merging, prototype, export; a separate editor for SVG files | mock-ups, illustrations, visual review | built |
+| Image | retouching, layers, Photoshop files | visuals, retouching, generation with your image API | built; Photoshop masks and effects are not redrawn |
+| 3D | model, sliders, materials, measures, code, export | Sculta scripts that give a model | built; no animation |
+| Movie | media, player, timeline, titles, fades | cuts, order, titles, music | built |
+| Audio | tracks, volume, left and right, effects, export | editing plans | built |
+| Communication | mailbox: receive, write, reply, signatures, import | drafts and replies; an address you never gave waits for your yes | built; tried with fake mail servers only |
+| Custom | reader and browser side by side | business tools | tailor-made widgets are not built |
 
-"Agents only": the Space is created, its agents know what is expected and work on its files; the visual tool of the type (image editing, timeline, 3D scene…) is not built.
+Every Space opens on its **home page**: a summary counted on its real files, then the files to open. Knowledge opens on its graph and Communication on its mailbox. In Coding, Office and Custom the home page is a first tab that cannot be closed.
+
+### The overview of a project
+
+**What it is for.** See at a glance how the Spaces work together.
+
+- Each Space is a cube, with Knowledge at the centre. Clicking a cube opens the Space.
+- Each dot is a real mission. Inside a cube, it works in its own Space. Between two cubes, it has read files from another Space. White, it waits for you or is stuck.
+- A violet link with an arrow is a real exchange of files, and its direction. Hovering a dot says which task, who, when, and where it read.
+
+**Automated test.** Yes for the placement and the routes of the links.
+
+### Coding: one tab per application
+
+**What it is for.** See the applications of the Space, their type and the connected repository, then work on one at a time.
+
+**How to check.**
+- Clicking an application opens its tab: the explorer shows only its files, the terminal starts in its folder, and the browser shows only its page.
+- Coming back to the tab brings back the file you had open.
+- A Space has one connected repository, which can hold several applications.
+
+**Automated test.** Yes for the tabs, the types and the starting folder of the terminal.
+
+### Pilot mode and dictation
+
+**What it is for.** Click the head of TWO or THREE and speak: it drives the screen. Sending, publishing, deleting or approving waits for your yes, and one click stops it. `Ctrl + Shift + Space` dictates into any field.
+
+**How to check.** Dictation works with the network off, once installed (about 200 MB, at the first use). On a Mac, the browser dictation is used instead.
+
+**Automated test.** Yes for the rules; not tried with every model.
 
 ### The Knowledge Space
 

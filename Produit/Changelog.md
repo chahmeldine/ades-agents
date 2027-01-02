@@ -7,6 +7,24 @@ order: 3
 
 What changed, in user words. Newest first. The reasons are in the [decision history](/produit/historique).
 
+## January 2027
+
+### 2 January — Version 0.6.0: every Space has its real tool
+- **Overview of a project**: the Spaces are linked cubes with Knowledge at the centre. Each dot is a real mission; a violet arrow shows a real exchange of files.
+- **Every Space opens on a home page**: what it contains, counted on its real files. In Coding, each application has its card with its type (Nuxt, Python, website…) and opens in its own tab, with its editor, its terminal and its browser.
+- **Design**: curves, shape merging, gradients, non-destructive crop and eraser, keyboard shortcuts. SVG files open in their own editor. Figma projects come in from their link.
+- **Image**: Photoshop files open with their layers.
+- **Movie**: an editing studio with media, player and timeline. **Audio**: tracks, volume, left and right, effects, export.
+- **3D**: a script gives a model, and its numbers become sliders.
+- **Communication**: a full mailbox with signatures, and import from Thunderbird, `.eml` or `.mbox`.
+- **Knowledge**: the graph is the home screen; pages are filed by themselves (Tech, Design, Office, Media, Characters), with a breadcrumb and a preview in place.
+- **Coding**: one Git branch per mission. Agents never write on `main`.
+- **Browser widget**: a real Chrome or Edge window inside the Space, which the agent can drive. Sending a form waits for your yes.
+- **Pilot mode**: click the head of TWO or THREE, speak, and it drives the screen. **Dictation** runs on your computer (Windows and Linux).
+- **Agents page**: the hierarchy of each Space, with a sheet per agent to change its model and its skills.
+- **Vault**: two squares, secrets and logins.
+- Creating a project by hand is removed from the screen for now: a project is created with ONE.
+
 ## December 2026
 
 ### 23 December — One-command install and documentation in English
