@@ -16,8 +16,6 @@ Three linked hexagons forming an **A**. It also sums up the product: autonomous 
 
 The agents have a face: a head, and **as many eyes as their level**. You know who you are talking to before reading its name.
 
-![The six levels of agents, recognisable by their number of eyes](../architecture/assets/ades-logique.webp)
-
 When an agent works, its head animates. The animation stops if the system asks to reduce motion.
 
 ## Interface rules

@@ -20,7 +20,7 @@ type Mode = "repos" | "ecoute" | "pense" | "agit" | "parle" | "accord";
 const mode = ref<Mode>("repos"), heard = ref(""), told = ref(""), typed = ref(""), asking = ref(""), field = ref<HTMLInputElement>();
 const cursor = ref({ x: innerWidth / 2, y: innerHeight / 2, press: false });
 const said: { me: boolean; text: string }[] = [];
-const line = computed(() => ({ repos: told.value || "Écris ta demande, ou touche ma tête pour me parler.", ecoute: heard.value || "Je t'écoute…", pense: "Je regarde l'écran…", agit: told.value || "Je m'en occupe…", parle: told.value, accord: `Je peux ${asking.value} ?` })[mode.value]);
+const line = computed(() => ({ repos: told.value || "Je suis Orphée. Écris ta demande, ou touche ma tête pour me parler.", ecoute: heard.value || "Je t'écoute…", pense: "Je regarde l'écran…", agit: told.value || "Je m'en occupe…", parle: told.value, accord: `Je peux ${asking.value} ?` })[mode.value]);
 
 // La barre laisse voir ce que l'agent touche : elle passe en haut quand il travaille en bas.
 const haut = computed(() => cursor.value.y > innerHeight - 260 && Math.abs(cursor.value.x - innerWidth / 2) < 340);

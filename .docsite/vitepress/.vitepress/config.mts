@@ -36,7 +36,7 @@ export default defineConfig({
   },
   ignoreDeadLinks: true, // l'API est une page statique servie hors du routeur
   themeConfig: {
-    logo: brand.icon || undefined,
+    logo: brand.logo || brand.icon || undefined,
     nav: site.nav,
     sidebar: site.sidebar,
     search: { provider: 'local' },

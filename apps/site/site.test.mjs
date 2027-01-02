@@ -15,8 +15,8 @@ test("chaque lien et chaque image du site existe", async () => {
     await access(new URL(`dist${url === "/" ? "/index" : url}${/\.\w+$/.test(url) ? "" : ".html"}`, import.meta.url));
 });
 test("les dix Spaces ont leur capture", async () => {
-  assert.equal(new Set([...pages.index.matchAll(/\/captures\/([\w]+)\.webp/g)].map((m) => m[1])).size, 11);
-  assert.equal((await readdir(new URL("dist/captures/", import.meta.url))).length, 11);
+  assert.equal(new Set([...pages.index.matchAll(/\/captures\/([\w]+)\.webp/g)].map((m) => m[1])).size, 12);
+  assert.equal((await readdir(new URL("dist/captures/", import.meta.url))).length, 12);
 });
 test("plus rien de factice ni de périmé", () => {
   assert.doesNotMatch(Object.values(pages).join(""), /_blob|dc\.html|Accès privé|encore privé|WSL/);

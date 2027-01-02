@@ -12,13 +12,11 @@ Behind ADES SYSTEM is a philosophy: **[EnginOps](/architecture/enginops-spirale)
 
 This documentation is written for anyone: a newcomer to the project, a recruiter, a developer or an AI agent. The application's interface and the agents' messages are in French.
 
-## The whole logic in one picture
-
-![The ADES SYSTEM logic: one ONE agent, one TWO per project, one THREE per Space, FOURTH, FIVE and SIX agents in each Space](./architecture/assets/ades-logique.webp)
+## The whole logic in one table
 
 Just count the eyes:
 
-| In the picture | Agent | Looks after | In a company, this would be |
+| Its head | Agent | Looks after | In a company, this would be |
 |---|---|---|---|
 | 1 eye, at the top | **ONE** | all your projects | the advisor |
 | 2 eyes, a large box | **TWO** | one project | the project director |

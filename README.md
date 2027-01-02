@@ -48,8 +48,6 @@ Seven principles: understand before executing, make change explicit, progress wi
 
 ## The six agents
 
-![ONE at the top, one TWO per project, one THREE per Space, and in each Space FOURTH, FIVE and SIX agents](Architecture/assets/ades-logique.webp)
-
 | Agent | Role | Scope | Model |
 |---|---|---|---|
 | **ONE** | advises, creates projects | the account | MAX |
@@ -59,7 +57,7 @@ Seven principles: understand before executing, make change explicit, progress wi
 | **FIVE** | judges, with evidence | the criteria with no measurement | S |
 | **SIX** | measures and collects | one check | none: code |
 
-The number of eyes on the picture is the level. Details: [The agents](Architecture/les-agents.md).
+Each agent has as many eyes as its level. Details: [The agents](Architecture/les-agents.md).
 
 ## One mission, end to end
 

@@ -186,7 +186,7 @@ Every Space opens on its **home page**: a summary counted on its real files, the
 
 **Automated test.** Yes for the tabs, the types and the starting folder of the terminal.
 
-### Pilot mode and dictation
+### Orpheus, the pilot mode, and dictation
 
 **What it is for.** Click the head of TWO or THREE and speak: it drives the screen. Sending, publishing, deleting or approving waits for your yes, and one click stops it. `Ctrl + Shift + Space` dictates into any field.
 

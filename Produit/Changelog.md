@@ -9,6 +9,12 @@ What changed, in user words. Newest first. The reasons are in the [decision hist
 
 ## January 2027
 
+### 2 January — Version 0.6.2: Orpheus, and a real installer
+- **Orpheus**: the pilot mode has a name. Click the head of TWO or THREE, speak, and Orpheus drives the screen for you.
+- **Windows installer**: it carries the ADES look, in English and in French, with the ADES icon.
+- **History**: a task led by TWO is now shown under the name of TWO.
+- **Website**: the diagrams build from ONE downwards, the history is the real screen, and the site and this documentation have their icon.
+
 ### 2 January — The interface in English, a real photo editor
 - **English**: on a computer that is not set to French, the interface is now in English. What you and the agents write is left as it is. A few messages from the engine are still in French.
 - **Image**: icons instead of words to rotate, flip and crop. A panel to adjust light, colour, white balance and texture, on the whole picture or on one area, with automatic adjustment, nine filters and a before/after comparison.

@@ -66,7 +66,9 @@ export async function buildSite() {
 <meta property="og:image" content="${SITE}/partage.jpg">
 <link rel="canonical" href="${SITE}/${path}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${p.font.replace(/&/g, "&amp;")}">

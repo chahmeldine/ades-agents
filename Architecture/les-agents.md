@@ -8,16 +8,14 @@ order: 2
 
 The starting idea: a company already knows how to get many people working on one project, with roles, scopes and reports. ADES SYSTEM applies the same organisation to AI agents.
 
-![ONE at the top, two projects each with its TWO, four Spaces per project each with its THREE, and in each Space FOURTH, FIVE and SIX agents](./assets/ades-logique.webp)
+## Who looks after what
 
-## Reading the picture
-
-The number of eyes is the level. The boxes are the boundaries.
+An agent has as many eyes as its level.
 
 - **A single ONE** per account. It sees every project.
-- **One TWO per project.** The picture has two projects, so two TWOs, which know nothing of each other.
-- **One THREE per Space.** Here each project has four Spaces, so four THREEs.
-- **As many FOURTHs as needed** in a Space. Here eight.
+- **One TWO per project.** Two projects, so two TWOs, which know nothing of each other.
+- **One THREE per Space.** A project with four Spaces has four THREEs.
+- **As many FOURTHs as needed** in a Space.
 
 The names are the ones shown in the interface: `TWO-Orbite`, `THREE-Coding`, `FOURTH-Relecteur` (reviewer).
 

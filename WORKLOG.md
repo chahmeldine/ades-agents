@@ -1,5 +1,12 @@
 # Journal des décisions
 
+## Orphée et l'installateur Windows (2 janv. 2027)
+
+- **Quoi** : le mode pilote s'appelle « Orphée » (celui dont la voix ouvre les portes des Enfers). Ce n'est pas un agent de plus : TWO ou THREE garde son nom sur le pointeur.
+- **Écarté** : « Charon », déjà pris par la répartition des missions.
+- **Installateur** : habillé par les réglages de Tauri et un fichier `apps/desktop/windows/habillage.nsh`, sans copier le modèle de Tauri. Écarté : un modèle complet à nous, à reprendre à chaque version de Tauri.
+- **Illustration des six agents** : retirée de la documentation à la demande de Cherif.
+
 ## Interface en anglais (2 janv. 2027)
 
 - **Quoi** : l'interface reste écrite en français ; sur un ordinateur réglé dans une autre langue, `apps/demo/proto/lang.ts` la traduit à l'affichage d'après `en.txt` (« français = anglais »).
