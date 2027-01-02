@@ -6,7 +6,7 @@ import { parseDocument } from "htmlparser2";
 
 const root = new URL(".", import.meta.url), at = (p) => new URL(p, root);
 const SITE = process.env.SITE_URL || "https://ades-system.pages.dev";
-const ABOUT = "ADES SYSTEM est un environnement agentique open source : des agents créent vos projets, leurs Spaces et leurs fichiers, et vous gardez la main.";
+const ABOUT = "ADES est un environnement agentique open source : des agents créent vos projets, leurs Spaces et leurs fichiers, et vous gardez la main.";
 const text = (n) => n.data ?? (n.children ?? []).map(text).join("");
 const find = (n, test) => { if (test(n)) return n; for (const c of n.children ?? []) { const f = find(c, test); if (f) return f; } return null; };
 
