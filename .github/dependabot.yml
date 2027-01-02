@@ -2,6 +2,7 @@
 # Chaque dossier ci-dessous est un projet avec ses dépendances. Ajouter ici tout nouveau dossier d'application.
 version: 2
 updates:
+  - { package-ecosystem: npm, directory: /apps/site, schedule: { interval: weekly }, open-pull-requests-limit: 5 }
   - { package-ecosystem: npm, directory: /apps/demo, schedule: { interval: weekly }, open-pull-requests-limit: 5 }
   - { package-ecosystem: npm, directory: /apps/web, schedule: { interval: weekly }, open-pull-requests-limit: 5 }
   - { package-ecosystem: npm, directory: /apps/backend, schedule: { interval: weekly }, open-pull-requests-limit: 5 }

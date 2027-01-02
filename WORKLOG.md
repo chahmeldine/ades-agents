@@ -260,3 +260,11 @@ Mise à jour en chaîne (Chérif : « quand un fact est modifié, tout ce qui en
 - **Design** n'ouvre plus tout seul son dernier plan et n'en crée plus un d'office. **Knowledge** garde son graphe, **Communication** sa messagerie : ce sont déjà leurs accueils.
 - Le bouton « Accueil » de l'explorateur y ramène, comme « Graphe » dans Knowledge.
 - **Coding, Office et Custom** ont des widgets : leur accueil est un premier onglet à part, en page entière, qui ne se ferme pas. Cliquer une application ouvre son onglet (IDE, terminal, navigateur), limité à son dossier ; chaque onglet retient son fichier, a son propre terminal (qui démarre dans le dossier de l'application) et n'affiche que sa page. En entrant dans le Space, on arrive toujours sur l'accueil. Un fichier choisi depuis l'accueil s'ouvre dans l'onglet de son application. Écarté : l'accueil dans le widget IDE (premier essai), noyé au milieu des petits carrés.
+
+## Site de présentation (2 janv. 2027)
+
+- `apps/site` : les quatre pages dessinées par la personne dans Claude Design (accueil, EnginOps, glossaire, téléchargement), reprises telles quelles dans `pages/*.dc.html`. `build.mjs` les écrit en HTML complet, puis Vue les reprend dans le navigateur ; la page se lit donc sans JavaScript.
+- Remplacé, car factice ou périmé : la capture de l'accueil (vraie vue d'ensemble d'Atelier Luciole), les douze dessins de « Virtual Spaces » (dix vraies captures, une par type de Space), une adresse mail nominative, « accès privé » et « prochainement ».
+- Téléchargement : la page lit la dernière version publiée sur GitHub et propose ses fichiers. Écarté : des liens écrits dans la page, qui auraient pointé vers l'ancienne version à chaque sortie. Tant qu'aucune version n'est publiée, la carte dit « Bientôt ».
+- Écarté : réécrire les pages en composants Nuxt. Une page retouchée dans Claude Design se recopie ici sans traduction.
+- Captures : projet d'exemple Atelier Luciole, sans donnée réelle. Pour les refaire, 1440 × 900 en double définition, chat et explorateur repliés, puis WebP de 1800 px.

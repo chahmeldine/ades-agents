@@ -133,6 +133,7 @@ terraform/      provisioning infra (GitHub, Vercel, Cloudflare R2/CDN, Neon,
                 Render) — modules/ + environments/<projet>/
 secrets/        coffre-fort chiffré (SOPS + age) — ou Infisical (en ligne),
                 voir mcp-servers/secrets-sync/README.md
+apps/site/      site de présentation (pages .dc.html + build.mjs), déployé sur Vercel
 apps/web/       Nuxt 3 par défaut, Next.js en option (stack.json) — src/{app,features,shared}
 apps/api/       FastAPI + LangGraph : le backend (agents ONE → FOURTH). `pytest` pour les tests
 apps/backend/   ancien squelette NestJS, abandonné

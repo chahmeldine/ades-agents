@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [demo, backend, web, agents, api] # à garder aligné avec CI_APPS dans scripts/ci/ci.conf
+        app: [demo, site, backend, web, agents, api] # à garder aligné avec CI_APPS dans scripts/ci/ci.conf
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }

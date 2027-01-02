@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Lance une phase de vérification pour une application du monorepo.
-# Usage : scripts/ci/test-app.sh <app> <phase>     (app : demo|backend|web|agents|api ; phase : lint|unit|arch|audit|e2e)
+# Usage : scripts/ci/test-app.sh <app> <phase>     (app : demo|site|backend|web|agents|api ; phase : lint|unit|arch|audit|e2e)
 # Les rapports JUnit sont écrits dans <racine>/reports/. À appeler via scripts/ci/step.sh.
 set -euo pipefail
 
@@ -30,6 +30,8 @@ case "$phase" in
         JEST_JUNIT_OUTPUT_FILE="$root/reports/junit-backend.xml" npx jest --reporters=default --reporters=jest-junit ;;
       web|demo)
         npx vitest run --testTimeout=30000 --reporter=default --reporter=junit --outputFile.junit="$root/reports/junit-$app.xml" ;;
+      site)
+        node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$root/reports/junit-site.xml" ;;
       *) npm test ;;
     esac ;;
   arch)
