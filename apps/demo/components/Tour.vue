@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // La visite guidée : le curseur de ONE, dessiné par l'application, à côté de ta souris. Tu cliques : il se met en pause.
+import { named, say } from "~/proto/lang";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { appTour, projectTour, spaceTour, type Step, type Tour } from "~/proto/tour";
 
@@ -33,8 +34,8 @@ function start(next: Tour) { tour.value = next; at.value = 0; paused.value = fal
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 function find(s: Step): HTMLElement | null {
   if (!s.sel) return null;
-  const all = [...document.querySelectorAll<HTMLElement>(s.sel)];
-  return (s.label ? all.find((e) => e.textContent?.trim() === s.label) : all[0]) ?? null;
+  const all = [...document.querySelectorAll<HTMLElement>(named(s.sel))];
+  return (s.label ? all.find((e) => [s.label, say(s.label!)].includes(e.textContent?.trim())) : all[0]) ?? null;
 }
 /** Le curseur va jusqu'à la cible, l'entoure et, s'il le faut, clique. */
 async function play() {

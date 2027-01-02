@@ -1,5 +1,6 @@
 // Entendre et parler. Deux voies pour entendre : le modèle de reconnaissance choisi par l'administrateur (Whisper en local, par exemple),
 // sinon la dictée du navigateur. La voix de réponse est celle du système, sur l'ordinateur.
+import { LOCALE } from "./lang";
 import { ref } from "vue";
 
 type Status = { configured: boolean; local: boolean; model: string | null; host: string | null; wav?: boolean; offer?: boolean; state?: string; percent?: number; error?: string };
@@ -35,7 +36,7 @@ export function say(text: string): Promise<void> {
   if (!("speechSynthesis" in window) || !spoken(text)) return Promise.resolve();
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(spoken(text));
-  u.lang = "fr-FR";
+  u.lang = LOCALE;
   u.voice = speechSynthesis.getVoices().find((v) => v.lang.startsWith("fr")) ?? null;
   return new Promise((done) => {
     // Certains navigateurs n'annoncent pas la fin : une limite selon la longueur du texte.
@@ -119,7 +120,7 @@ function hearWithBrowser(ear: Ear): Hearing {
   const Recognition = recognizer();
   if (!Recognition) return { stop() {}, cancel() {}, text: Promise.reject(new Error("Ce navigateur ne reconnaît pas la voix : utilisez Chrome ou Edge, ou demandez à l'administrateur de brancher un modèle.")) };
   const rec = new Recognition();
-  rec.lang = "fr-FR"; rec.interimResults = true; rec.continuous = !!ear.pause;
+  rec.lang = LOCALE; rec.interimResults = true; rec.continuous = !!ear.pause;
   let heard = "", over = false, waves = () => {};
   // Les ondes suivent la vraie voix ; sans accès au son, la dictée marche quand même.
   if (ear.level) void navigator.mediaDevices?.getUserMedia({ audio: true }).then((stream) => {

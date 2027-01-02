@@ -255,7 +255,7 @@ watch(() => ws.open, async (path: string) => {
         <ul>
           <li v-for="m in list" :key="m.path">
             <button type="button" :class="{ on: open === m.path }" @click="show(m.path)">
-              <span class="who">{{ m.who || "(sans destinataire)" }}<small>{{ m.date.slice(0, 10) }}</small></span>
+              <span class="who"><b>{{ m.who || "(sans destinataire)" }}</b><small>{{ m.date.slice(0, 10) }}</small></span>
               <b>{{ m.subject || "(sans objet)" }}</b>
               <span class="dim">{{ m.preview }}</span>
             </button>
@@ -315,7 +315,7 @@ nav { display: flex; gap: 4px; padding-top: 8px; } nav button { flex: 1; backgro
 ul { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; }
 li button { width: 100%; text-align: left; background: transparent; display: flex; flex-direction: column; gap: 2px; margin-bottom: 2px; } li button:hover, li button.on { background: #1C1A2E; }
 li b, li span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
-.who { display: flex; justify-content: space-between; gap: 8px; } .who small { color: #8C89A8; } .none { padding: 12px; }
+.who { display: flex; justify-content: space-between; gap: 8px; } .who b { min-width: 0; font-weight: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .who small { flex: none; color: #8C89A8; } .none { padding: 12px; }
 article, .compose { flex: 1; min-width: 0; overflow: auto; padding: 14px 20px; display: flex; flex-direction: column; gap: 10px; }
 h2 { margin: 0; font-size: 18px; } header p { margin: 4px 0 0; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 14px; line-height: 1.55; margin: 0; flex: 1; }

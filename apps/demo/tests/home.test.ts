@@ -1,6 +1,6 @@
 // L'accueil d'un Space : des comptes justes, tirés des fichiers, et les applications d'un Space de code.
 import { expect, test } from "vitest";
-import { ago, apps, label, piles } from "../proto/home";
+import { ago, apps, folders, label, piles, within } from "../proto/home";
 const files = (...paths: string[]) => paths.map((path, at) => ({ path, at, folder: false }));
 const counts = (type: string, ...paths: string[]) => Object.fromEntries(piles(type, files(...paths)).map((p) => [p.id, p.files.length]));
 
@@ -26,4 +26,12 @@ test("des noms et des dates qui se lisent", () => {
   const now = new Date(2027, 0, 2, 9).getTime(), day = 86400000;
   expect([ago(now, now), ago(now - day, now), ago(now - 4 * day, now), ago(now - 40 * day, now)]).toEqual(["aujourd'hui", "hier", "il y a 4 jours", "23 nov. 2026"]);
   expect([label("a/Annonce.montage.json"), label("Bougie Cèdre.glb")]).toEqual(["Annonce", "Bougie Cèdre"]);
+});
+
+test("parcourt un Space Office par dossiers", () => {
+  const all = files("SPACE.md", "Note.docx", "Finance/Budget.xlsx", "Finance/2027/Aides.pdf", "Clients/Devis.docx");
+  expect(folders(all).map((f) => [f.name, f.files])).toEqual([["Clients", 1], ["Finance", 2]]);
+  expect(folders(all, "Finance").map((f) => f.path)).toEqual(["Finance/2027"]);
+  expect(within(all).map((e) => e.path)).toEqual(["Note.docx"]);
+  expect(within(all, "Finance").map((e) => e.path)).toEqual(["Finance/Budget.xlsx"]);
 });

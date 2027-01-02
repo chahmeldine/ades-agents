@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fileOf, filesIn, fromEditor, onlyFiles, peekOf, refKey, refsIn, toEditor, trail } from "../components/editors/wiki";
+import { fileOf, fileTrail, filesIn, fromEditor, onlyFiles, peekOf, refKey, refsIn, toEditor, trail } from "../components/editors/wiki";
 
 describe("notes du Knowledge", () => {
   it("donne le chemin d'une page, avec les pages de chaque étage", () => {
@@ -11,6 +11,13 @@ describe("notes du Knowledge", () => {
     expect(trail("STACK.md", files).map((s) => s.name)).toEqual(["Accueil", "STACK"]);
     expect(trail("STACK.md", files)[1]!.pages.map((p) => p.path)).toEqual(["Accueil.md", "STACK.md"]);
     expect([trail("Accueil.md", files).length, trail("", files), trail("a.png", files)]).toEqual([1, [], []]);
+  });
+  it("donne le chemin d'un fichier de bureau depuis son Space", () => {
+    const t = fileTrail("Finance/2027/Budget.xlsx", ["SPACE.md", "Note.md", "Finance/Aides.pdf", "Finance/2027/Budget.xlsx", "Finance/2027/.cache"], "Documents");
+    expect(t.map((s) => s.name)).toEqual(["Documents", "Finance", "2027", "Budget.xlsx"]);
+    expect(t[1]!.pages.map((p) => p.name)).toEqual(["2027 / Budget.xlsx", "Aides.pdf"]);
+    expect(t[0]!.pages).toHaveLength(3);
+    expect(fileTrail("", [], "Documents")).toEqual([]);
   });
   it("montre sur place une image, une vidéo ou un son, pas le reste", () => {
     expect(["a/b.SVG", "a.mp4", "a.mp3", "a.glb", "a.md"].map(peekOf)).toEqual(["image", "video", "audio", "", ""]);

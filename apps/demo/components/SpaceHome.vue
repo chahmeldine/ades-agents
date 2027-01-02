@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // L'accueil d'un Space : une synthèse de ce qu'il contient, puis ses fichiers à ouvrir.
+import { LOCALE } from "~/proto/lang";
 import { computed, ref, watch } from "vue";
-import { ICONS, ago, apps, label, piles, visible, type Entry } from "~/proto/home";
+import { ICONS, ago, apps, folders, label, piles, visible, within, type Entry } from "~/proto/home";
 import { NAMES, loadRepo, repo } from "~/proto/repo";
 const props = defineProps<{ ws: any; make: readonly (readonly [string, () => unknown])[] }>();
 const ws = props.ws;
@@ -9,7 +10,15 @@ const coding = computed(() => ws.type === "Coding");
 const here = computed(() => ws.names.spaces.find((s: any) => s.key === ws.space));
 const name = computed(() => (here.value?.name === `Nouveau ${ws.type}` ? `Space ${ws.type}` : here.value?.name ?? `Space ${ws.type}`));
 const goal = computed(() => String(here.value?.specs ?? "").match(/Objectif : ([^\n]+)/)?.[1] ?? "");
-const list = computed(() => (coding.value ? [] : piles(ws.type, ws.entries)));
+// Un Space Office se parcourt par dossiers, comme sur un ordinateur ; les autres, par sorte de contenu.
+const office = computed(() => ws.type === "Office"), dir = ref("");
+const dirs = computed(() => (office.value ? folders(ws.entries, dir.value) : []));
+const path = computed(() => dir.value.split("/").filter(Boolean).map((text, i, all) => ({ text, to: all.slice(0, i + 1).join("/") })));
+const scope = computed(() => (dir.value ? ws.entries.filter((e: Entry) => e.path.startsWith(`${dir.value}/`)) : ws.entries));
+watch(() => [ws.spaceKey, scope.value.length], ([key], [old]) => { if (key !== old || (dir.value && !scope.value.length)) dir.value = ""; });
+const last = computed(() => (office.value && !dir.value && dirs.value.length ? visible(ws.entries).sort((a, b) => b.at - a.at).slice(0, 4) : []));
+const list = computed(() => (coding.value ? [] : piles(ws.type, scope.value)));
+const iconOf = (e: Entry) => piles(ws.type, [e])[0]!.icon;
 const code = computed(() => (coding.value ? apps(ws.entries, here.value?.name ?? "Application") : []));
 const total = computed(() => visible(ws.entries).length);
 const mine = computed(() => repo.key === ws.spaceKey && repo.ready);
@@ -17,7 +26,8 @@ watch(() => [ws.spaceKey, ws.entries, coding.value], () => { if (coding.value &&
 
 const only = ref("");
 watch(list, (l) => { if (!l.some((p) => p.id === only.value)) only.value = ""; });
-const groups = computed(() => list.value.filter((p) => !only.value || p.id === only.value));
+// Une sorte choisie en haut montre tous ses fichiers, où qu'ils soient ; sinon, seulement ceux du dossier ouvert.
+const groups = computed(() => (only.value || !office.value ? list.value : piles(ws.type, within(ws.entries, dir.value))).filter((p) => !only.value || p.id === only.value));
 const most = (p: { id: string }) => (only.value === p.id ? 400 : 8);
 const figures = computed(() => (coding.value
   ? [{ id: "app", n: code.value.length, text: code.value.length > 1 ? "applications" : "application", icon: ICONS.app },
@@ -31,9 +41,9 @@ const kinds = computed(() => [...new Set(code.value.map((a) => a.kind))].map((k)
 const kind = ref("");
 const shownApps = computed(() => code.value.filter((a) => !kinds.value.some((x) => x.k === kind.value) || a.kind === kind.value));
 // Un Space Design garde ses imports dans l'explorateur ; ailleurs, le premier fichier importé s'ouvre.
-const bring = () => ws.pickFiles(async (files: File[]) => { const added = await ws.upload(files, ws.dir, ws.space, false); if (added[0] && ws.type !== "Design") ws.openFile(added[0]); });
+const bring = () => ws.pickFiles(async (files: File[]) => { const added = await ws.upload(files, dir.value || ws.dir, ws.space, false); if (added[0] && ws.type !== "Design") ws.openFile(added[0]); });
 const open = (e: Entry) => ws.openFile(e.path, true);
-const numeral = (n: number) => n.toLocaleString("fr-FR");
+const numeral = (n: number) => n.toLocaleString(LOCALE);
 </script>
 <template>
   <div class="accueil"><div class="page">
@@ -56,11 +66,16 @@ const numeral = (n: number) => n.toLocaleString("fr-FR");
         <p v-else class="vide">Aucun dépôt relié. « Connecter GitHub ou GitLab » est en haut à gauche.</p>
       </section>
     </template>
-    <section v-for="p in groups" v-else :key="p.id"><h2>{{ p.files.length > 1 ? p.many : p.one }}</h2><div class="cartes">
+    <template v-else>
+    <nav v-if="office && dir" class="chemin" aria-label="Dossier ouvert"><button type="button" @click="dir = ''">{{ name }}</button><template v-for="(s, i) in path" :key="s.to"><i>/</i><button type="button" :aria-current="i === path.length - 1 ? 'page' : undefined" @click="dir = s.to">{{ s.text }}</button></template></nav>
+    <section v-if="dirs.length && !only"><h2>Dossiers</h2><div class="cartes larges dossiers"><button v-for="d in dirs" :key="d.path" type="button" class="carte app" :title="d.path" @click="dir = d.path"><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICONS.folder" /></svg><span class="mots"><b>{{ d.name }}</b><small>{{ d.files }} {{ d.files > 1 ? "fichiers" : "fichier" }} · {{ ago(d.at) }}</small></span></button></div></section>
+    <section v-if="last.length && !only"><h2>Derniers fichiers modifiés</h2><div class="cartes"><button v-for="e in last" :key="e.path" type="button" class="carte" :title="e.path" @click="open(e)"><span class="vue"><img v-if="IMAGE.test(e.path)" :src="ws.raw(e.path)" alt="" loading="lazy" /><svg v-else viewBox="0 0 24 24" aria-hidden="true"><path :d="iconOf(e)" /></svg></span><span class="mots"><b>{{ label(e.path) }}</b><small>{{ [folder(e.path), ago(e.at)].filter(Boolean).join(" · ") }}</small></span></button></div></section>
+    <section v-for="p in groups" :key="p.id"><h2>{{ p.files.length > 1 ? p.many : p.one }}</h2><div class="cartes">
       <button v-for="e in p.files.slice(0, most(p))" :key="e.path" type="button" class="carte" :title="e.path" @click="open(e)">
         <span class="vue"><img v-if="IMAGE.test(e.path)" :src="ws.raw(e.path)" alt="" loading="lazy" /><video v-else-if="VIDEO.test(e.path)" :src="ws.raw(e.path)" preload="metadata" muted /><svg v-else viewBox="0 0 24 24" aria-hidden="true"><path :d="p.icon" /></svg></span>
         <span class="mots"><b>{{ label(e.path) }}</b><small>{{ [folder(e.path), ago(e.at)].filter(Boolean).join(" · ") }}</small></span></button>
     </div><button v-if="p.files.length > most(p)" type="button" class="suite" @click="only = p.id">Voir les {{ p.files.length }}</button></section>
+    </template>
   </div></div>
 </template>
 <style scoped>
@@ -77,6 +92,7 @@ section { margin-top: 30px; } h2 { margin: 0 0 12px; font-size: 15px; font-weigh
 .vue { height: 96px; display: grid; place-items: center; background: #1C1A2E; overflow: hidden; } .vue svg { width: 30px; height: 30px; } .vue img, .vue video { width: 100%; height: 96px; object-fit: contain; } .vue img { box-sizing: border-box; padding: 8px; background: repeating-conic-gradient(#6F6C8C 0 25%, #8C89A8 0 50%) 0 0 / 14px 14px; }
 .mots { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 9px 12px 11px; } .mots b { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } small { color: #8C89A8; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cartes.larges { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); } .type { flex: 0 0 auto; margin-left: auto; padding: 4px 10px; border-radius: 999px; background: #252238; color: #D9D5FF; font-size: 12px; font-weight: 600; }
+.chemin { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 24px 0 -8px; color: #5E5B7A; } .chemin i { font-style: normal; } .chemin button { padding: 5px 8px; border-radius: 8px; background: transparent; color: #A9A6C6; } .chemin button:hover { background: #1C1A2E; } .chemin [aria-current] { color: #E8E6F5; font-weight: 600; } .cartes.dossiers { grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); }
 .types { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; } .types button { padding: 6px 12px; border-radius: 999px; background: #151423; font-size: 13px; } .types button:hover { background: #1C1A2E; } .types .choisi { background: #252238; box-shadow: inset 0 0 0 1.5px #7B6EF6; }
 .carte.app { flex-direction: row; align-items: center; padding: 8px 14px 8px 16px; } .carte.app svg { flex: 0 0 auto; }
 .suite { margin-top: 10px; padding: 6px 0; background: transparent; color: #A79EFA; font-size: 13px; } .vide { margin: 24px 0 0; color: #A9A6C6; line-height: 1.5; } section .vide { margin: 0; }

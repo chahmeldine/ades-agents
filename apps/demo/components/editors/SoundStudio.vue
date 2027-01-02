@@ -5,6 +5,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowReactive, w
 import Ico from "./Ico.vue";
 import Slide from "./Slide.vue";
 import { drag, useProject } from "./project";
+import { french } from "../../proto/lang";
 import { level, loudest, Mixer, reach, record, type Heard } from "./sound";
 import { changeRange, clamp, clock, copyRange, end, insert, keepRange, lasting, open, removeRange, reverseRange, SOUND, span, split, step, uid, VIDEO, type Sound, type SoundTrack } from "./timeline";
 
@@ -299,7 +300,7 @@ const percent = (v: number) => `${Math.round(v * 100)} %`;
               <div class="name"><button type="button" title="Supprimer la piste" @click.stop="dropTrack(i)"><Ico name="close" /></button><input v-model="t.name" aria-label="Nom de la piste" @change="changed" /></div>
               <div class="duo"><button type="button" :aria-pressed="!!t.mute" @click="t.mute = !t.mute; changed()">Muet</button><button type="button" :aria-pressed="!!t.solo" @click="t.solo = !t.solo; changed()">Solo</button></div>
               <label>Volume<Slide :value="t.volume ?? 1" min="0" max="2" step="0.01" @input="t.volume = +($event.target as HTMLInputElement).value" @change="changed" @dblclick="t.volume = 1; changed()" /><b>{{ percent(t.volume ?? 1) }}</b></label>
-              <label>G / D<Slide :value="t.pan ?? 0" :origin="0" min="-1" max="1" step="0.05" @input="t.pan = +($event.target as HTMLInputElement).value" @change="changed" @dblclick="t.pan = 0; changed()" /><b>{{ !t.pan ? "C" : t.pan < 0 ? `G ${Math.round(-t.pan * 100)}` : `D ${Math.round(t.pan * 100)}` }}</b></label>
+              <label>G / D<Slide :value="t.pan ?? 0" :origin="0" min="-1" max="1" step="0.05" @input="t.pan = +($event.target as HTMLInputElement).value" @change="changed" @dblclick="t.pan = 0; changed()" /><b>{{ !t.pan ? "C" : t.pan < 0 ? `${french ? "G" : "L"} ${Math.round(-t.pan * 100)}` : `${french ? "D" : "R"} ${Math.round(t.pan * 100)}` }}</b></label>
             </div>
             <canvas :ref="hold(i)" :style="{ width: `${view}px`, height: `${TALL - 2}px`, left: `${HEAD}px` }" @pointerdown="press($event, i)" @dblclick="whole(i)"></canvas>
           </div>

@@ -9,6 +9,13 @@ What changed, in user words. Newest first. The reasons are in the [decision hist
 
 ## January 2027
 
+### 2 January — The interface in English, a real photo editor
+- **English**: on a computer that is not set to French, the interface is now in English. What you and the agents write is left as it is. A few messages from the engine are still in French.
+- **Image**: icons instead of words to rotate, flip and crop. A panel to adjust light, colour, white balance and texture, on the whole picture or on one area, with automatic adjustment, nine filters and a before/after comparison.
+- **Office**: folders open in the side panel as they do in Knowledge, with a breadcrumb above the document and folder cards on the home page.
+- **Custom**: a page opens as an interface you can use, next to the browser. One click shows its code.
+- **Screenshots**: a new example project, Luciole, on the website and in this documentation.
+
 ### 2 January — Real screens, real technologies, sources credited
 - **Documentation**: the old mock-up pictures are replaced by screenshots of the application, one per Space.
 - **Technologies**: the pages now say that the desktop application and its engine are in Rust. Python, FastAPI and LangGraph are the server version.

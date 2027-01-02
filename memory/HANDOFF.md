@@ -1,5 +1,11 @@
 # Reprise (2 janv. 2027)
 
+## 2 janv. 2027 : interface en anglais et nouvelles captures
+
+- Fait : interface en anglais hors ordinateur français, éditeur d'image (réglages, filtres, icônes), dossiers dépliables et fil d'ariane dans Office, page utilisable dans Custom, captures du site et de la doc sur le projet d'exemple « Luciole ».
+- Vérifié : tests de l'interface, chaque Space ouvert à l'écran en anglais.
+- Reste : messages du moteur encore en français ; ces nouveautés ne sont pas dans la 0.6.1, il faut une 0.6.2.
+
 ## 2 janv. 2027 : ADES SYSTEM
 
 - En ligne : site https://ades-system.pages.dev (Cloudflare Pages, `npm run deploy` dans `apps/site`), doc https://ades-system-docs.vercel.app (projet Vercel `acrom-docs`, à redéployer à la main).

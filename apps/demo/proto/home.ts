@@ -1,4 +1,5 @@
 // L'accueil d'un Space : ce qu'il contient, compté depuis ses vrais fichiers. Aucun dessin ici.
+import { LOCALE } from "./lang";
 export interface Entry { path: string; folder?: boolean; size?: number; at: number }
 /** Une sorte de contenu : son nom (un, plusieurs), son icône et ses fichiers. */
 export interface Pile { id: string; one: string; many: string; icon: string; files: Entry[] }
@@ -50,6 +51,22 @@ export function piles(type: string, entries: Entry[]): Pile[] {
   return list;
 }
 
+export interface Folder { name: string; path: string; files: number; at: number }
+/** Les dossiers rangés directement dans « dir », avec le nombre de fichiers qu'ils contiennent en tout. */
+export function folders(entries: Entry[], dir = ""): Folder[] {
+  const out = new Map<string, Folder>(), base = dir ? `${dir}/` : "";
+  for (const e of visible(entries)) {
+    if (!e.path.startsWith(base)) continue;
+    const rest = e.path.slice(base.length), cut = rest.indexOf("/");
+    if (cut < 0) continue;
+    const name = rest.slice(0, cut), f = out.get(name) ?? { name, path: base + name, files: 0, at: 0 };
+    f.files++; f.at = Math.max(f.at, e.at); out.set(name, f);
+  }
+  return [...out.values()].sort((a, b) => a.name.localeCompare(b.name, "fr"));
+}
+/** Les fichiers posés directement dans « dir ». */
+export const within = (entries: Entry[], dir = "") => visible(entries).filter((e) => e.path.slice(0, Math.max(0, e.path.lastIndexOf("/"))) === dir);
+
 export interface App { name: string; dir: string; kind: string; files: number; main: string }
 const MANIFEST: [string, string][] = [["nuxt.config.ts", "Nuxt"], ["nuxt.config.js", "Nuxt"], ["next.config.js", "Next.js"], ["next.config.mjs", "Next.js"], ["next.config.ts", "Next.js"], ["pubspec.yaml", "Flutter"], ["Cargo.toml", "Rust"], ["pyproject.toml", "Python"], ["requirements.txt", "Python"], ["go.mod", "Go"], ["composer.json", "PHP"], ["pom.xml", "Java"], ["package.json", "JavaScript"], ["index.html", "Site web"]];
 /** Les applications d'un Space de code : chaque dossier qui porte sa propre fiche (package.json, pubspec.yaml…), ou un site posé hors d'une application. */
@@ -75,7 +92,7 @@ const DAY = 86400000;
 /** « aujourd'hui », « hier », « il y a 4 jours », puis la date. */
 export function ago(at: number, now = Date.now()) {
   const start = (t: number) => new Date(t).setHours(0, 0, 0, 0), days = Math.round((start(now) - start(at)) / DAY);
-  return days <= 0 ? "aujourd'hui" : days === 1 ? "hier" : days < 7 ? `il y a ${days} jours` : new Date(at).toLocaleDateString("fr-FR", { day: "numeric", month: "short", ...(new Date(at).getFullYear() === new Date(now).getFullYear() ? {} : { year: "numeric" }) });
+  return days <= 0 ? "aujourd'hui" : days === 1 ? "hier" : days < 7 ? `il y a ${days} jours` : new Date(at).toLocaleDateString(LOCALE, { day: "numeric", month: "short", ...(new Date(at).getFullYear() === new Date(now).getFullYear() ? {} : { year: "numeric" }) });
 }
 /** Le nom d'un fichier sans ce qui ne parle qu'à la machine. */
 export const label = (path: string) => path.slice(path.lastIndexOf("/") + 1).replace(/\.(montage|flow|canvas)\.json$|\.[^.]+$/i, "");

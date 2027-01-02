@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // L'artefact du fichier ouvert : brouillon ou stable, versions, facts, liens. Vit dans le pied de l'éditeur.
+import { LOCALE } from "~/proto/lang";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 const props = defineProps<{ ws: any; before?: () => Promise<void>; menu?: boolean }>();
 const ws = props.ws;
@@ -55,7 +56,7 @@ async function addFact() {
   if (await act({ action: "fact", name: name.value.trim().replace(/\s+/g, "_"), value: value.value.trim() })) name.value = value.value = "";
 }
 async function addLink() { if (target.value && (await act({ action: "link", target: target.value, mode: mode.value }))) target.value = ""; }
-const when = (ts: string) => new Date(ts).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const when = (ts: string) => new Date(ts).toLocaleString(LOCALE, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const spaceName = (key: string) => ws.names.spaces.find((s: any) => s.key === key)?.name ?? key;
 const show = (t: string) => { tab.value = tab.value === t ? "" : t; if (tab.value) { void load(); if (t === "p") void loadProt(); } };
 </script>

@@ -1,5 +1,6 @@
 // Affiche design/Acrom.dc.html tel quel : même balisage, mêmes styles, même logique de maquette.
 // Seules constructions de la maquette : <sc-for>, <sc-if> et {{ chemin }}.
+import { LOCALE } from "./lang";
 import { parseDocument } from "htmlparser2";
 import { h, reactive } from "vue";
 import source from "../../../design/Acrom.dc.html?raw";
@@ -46,7 +47,7 @@ class DCLogic {
   setState(patch: any) { Object.assign(this.state, typeof patch === "function" ? patch(this.state) : patch); }
 }
 export function createLogic() {
-  const Component = new Function("DCLogic", `${logic}\nreturn Component;`)(DCLogic);
+  const Component = new Function("DCLogic", `${logic.replaceAll("'fr-FR'", `'${LOCALE}'`)}\nreturn Component;`)(DCLogic);
   const c = new Component();
   c.state = reactive(c.state);
   return c as DCLogic & { renderVals(): Record<string, any>; componentDidMount?(): void };

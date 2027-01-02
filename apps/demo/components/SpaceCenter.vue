@@ -25,6 +25,7 @@ const SvgFile = defineAsyncComponent(() => import("./editors/SvgFile.vue"));
 const ImageEditor = defineAsyncComponent(() => import("./editors/ImageEditor.vue"));
 const MovieStudio = defineAsyncComponent(() => import("./editors/MovieStudio.vue"));
 const MailApp = defineAsyncComponent(() => import("./editors/MailApp.vue"));
+const PageView = defineAsyncComponent(() => import("./editors/PageView.vue"));
 const SlidesView = defineAsyncComponent(() => import("./editors/SlidesView.vue"));
 const props = defineProps<{ ws: any; mode: string }>();
 const ws = props.ws;
@@ -47,6 +48,7 @@ const kindOf = (p: string) => {
   if (["mp4", "webm", "mov", "m4v"].includes(x)) return "video";
   if (["obj", "stl", "glb", "gltf"].includes(x) && !coding.value) return "model";
   if (x === "docx") return "docx";
+  if (ws.type === "Custom" && (x === "html" || x === "htm")) return "page";
   if (x === "pptx") return "slides";
   if (!coding.value && (x === "xlsx" || x === "csv")) return "table";
   if (x === "xlsx") return "table";
@@ -75,7 +77,7 @@ async function load() {
     }
     if (k === "binary") return;
     let text = "", sheets: any[] | undefined;
-    if (k === "code" || k === "doc" || k === "canvas" || k === "flow" || k === "montage" || k === "svg") text = await (await fetch(ws.raw(path) + `&t=${Date.now()}`)).text();
+    if (k === "code" || k === "page" || k === "doc" || k === "canvas" || k === "flow" || k === "montage" || k === "svg") text = await (await fetch(ws.raw(path) + `&t=${Date.now()}`)).text();
     if (k === "table") sheets = (await $fetch<any>("/api/ui/table", { query: ws.query({ path }) })).sheets;
     if (k === "docx") text = (await $fetch<any>("/api/ui/html", { query: ws.query({ path }) })).html;
     // Un son ou une vidéo s'ouvre dans son studio ; les retouches vont dans « nom-retouche.montage.json », jamais dans le fichier d'origine.
@@ -208,6 +210,7 @@ const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = 
       <button v-if="hasNotes" type="button" class="plain" @click="NEW[0]?.[1]()">+ Nouvelle note</button>
     </KnowledgePanel>
     <Crumbs v-if="knowledge && ws.open" :ws="ws" :open="(p: string) => ws.openFile(p)" />
+    <Crumbs v-else-if="ws.open && !ws.full && ['Office', 'Coding', 'Custom'].includes(ws.type)" :ws="ws" :open="(p: string) => ws.openFile(p)" :space="spaceFiles.name(ws.space)" />
     <Peek v-if="peek" :path="peek.path" :src="spaceFiles.raw(peek.space, peek.path)" :space="spaceFiles.name(peek.space)" @close="peek = null" @go="ws.openIn(peek.space, peek.path)" />
     <MailApp v-if="mailing" :ws="ws" />
         <div v-else-if="!ws.open && hasNotes" class="notes">
@@ -230,6 +233,7 @@ const importFiles = () => ws.pickFiles(async (files: File[]) => { const added = 
         <div v-else-if="kind === 'binary'" class="empty"><p>Ce type de fichier ne s'ouvre pas encore ici.</p><a class="act main" :href="ws.raw(ws.open)" :download="ws.open.split('/').pop()">Télécharger</a></div>
         <template v-else-if="loaded">
           <component :is="kind === 'audio' || (kind === 'montage' && sounding) ? SoundStudio : MovieStudio" v-if="['montage', 'audio', 'video'].includes(kind)" :key="'m' + loaded.key" :text="loaded.text" :path="loaded.path" :ws="ws" :flush="flush" @change="change" />
+          <PageView v-else-if="kind === 'page'" :key="'p' + loaded.key" :ws="ws" :path="loaded.path" :text="loaded.text" @change="change" />
           <FlowEditor v-else-if="kind === 'flow'" :key="'f' + loaded.key" :text="loaded.text" :path="loaded.path" :ws="ws" :flush="flush" @change="change" />
           <DesignCanvas v-else-if="kind === 'canvas'" :key="loaded.key" :text="loaded.text" :name="loaded.path" :ws="ws" @change="change" />
           <SvgFile v-else-if="kind === 'svg'" :key="'v' + loaded.key" :text="loaded.text" :src="ws.raw(ws.open)" :name="loaded.path" @change="change" />

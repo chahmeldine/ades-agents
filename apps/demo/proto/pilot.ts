@@ -58,7 +58,7 @@ function text(skip: string) {
 }
 
 // Ce qui part, s'efface ou engage la personne : jamais sans son oui.
-const FINAL = /(^|[^\p{L}])(send|submit|publish|post|delete|remove|buy|pay|checkout|order|subscribe|sign in|sign up|log in|accept|réserver|résilier|inscrire|s'inscrire|envoyer|publier|d[ée]ployer|mettre en ligne|supprimer|effacer|vider|jeter|corbeille|retirer|restaurer|écraser|remplacer|valider|accepter|refuser|autoriser|confirmer|oui|fusionner|merge|commit|push|pousser|payer|acheter|commander|abonner|installer|connecter|relier|délier|désactiver|révoquer|partager|inviter)(?!\p{L})/iu;
+const FINAL = /(^|[^\p{L}])(approve|refuse|reject|allow|confirm|yes|restore|replace|overwrite|erase|clear|empty|trash|deploy|install|connect|link|unlink|share|invite|revoke|turn off|disable|cancel subscription|book|reserve|register|send|submit|publish|post|delete|remove|buy|pay|checkout|order|subscribe|sign in|sign up|log in|accept|réserver|résilier|inscrire|s'inscrire|envoyer|publier|d[ée]ployer|mettre en ligne|supprimer|effacer|vider|jeter|corbeille|retirer|restaurer|écraser|remplacer|valider|accepter|refuser|autoriser|confirmer|oui|fusionner|merge|commit|push|pousser|payer|acheter|commander|abonner|installer|connecter|relier|délier|désactiver|révoquer|partager|inviter)(?!\p{L})/iu;
 export const engages = (label: string) => FINAL.test(label);
 
 /** Un élément d'un vrai site, dans le widget Navigateur ; `x` et `y` sont sa place sur ton écran. */
@@ -94,7 +94,7 @@ export function needsYes(a: Act, e?: HTMLElement): string {
     const on = document.activeElement as HTMLElement | null;
     if (on?.closest("[data-adresse]")) return "";
     if (on?.closest(".term")) return `lancer la commande « ${clean((on as HTMLInputElement).value ?? "", 120)} »`;
-    if (on && !on.isContentEditable && on.tagName !== "BODY" && (on.closest("form") || on.closest("aside[aria-label^='Chat']"))) return "envoyer ce qui est écrit";
+    if (on && !on.isContentEditable && on.tagName !== "BODY" && (on.closest("form") || on.closest(named("aside[aria-label^='Chat']")))) return "envoyer ce qui est écrit";
   }
   if (a.do === "key" && /(^|\+)(delete|suppr|backspace)$/i.test(a.key ?? "") && !(document.activeElement as HTMLElement)?.matches("input, textarea, [contenteditable=true]")) return "supprimer ce qui est sélectionné";
   return "";

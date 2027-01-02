@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Vrai terminal (PowerShell sur Windows) dans le dossier du Space, ou du projet ouvert.
+import { say } from "../../proto/lang";
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 
 const props = defineProps<{ ws: any; dir?: string }>();
@@ -29,7 +30,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 </script>
 <template>
   <div class="term">
-    <pre ref="box">{{ out || "Tape une commande : ls, git init, npm install, npm run dev…" }}</pre>
+    <pre ref="box">{{ out || say("Tape une commande : ls, git init, npm install, npm run dev…") }}</pre>
     <form @submit.prevent="run"><span>{{ cwd ? `${cwd} ›` : "›" }}</span><input v-model="command" aria-label="Commande" spellcheck="false" autocomplete="off" :placeholder="running ? 'Commande en cours…' : ''" @keydown.up.prevent="recall(1)" @keydown.down.prevent="recall(-1)" /><button v-if="running" type="button" @click="call({ stop: true })">■ Arrêter</button></form>
   </div>
 </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // L'atelier 3D : à gauche les dimensions, les matières et le code ; à droite le modèle, ses vues et ses exports.
 // Un modèle « .sculta » se règle dans son script ; un .glb, .stl ou .obj se règle ici et s'enregistre en copie.
+import { LOCALE } from "~/proto/lang";
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -205,7 +206,7 @@ const hide = () => { if (!part.value) hidden.clear(); else if (!hidden.delete(pa
 // ——— Dimensions d'un modèle sans script.
 const AXES = [["x", "Largeur"], ["z", "Profondeur"], ["y", "Hauteur"]] as const;
 const inMm = computed(() => (["stl", "obj"].includes(ext.value) ? 1 : 1000)), scaleUnit = computed(() => ({ m: 1, cm: 100, mm: 1000, um: 1e6, in: 39.3701, ft: 3.28084 } as Record<string, number>)[unit.value] ?? 1000);
-const measure = (v: number) => (v * (scripted ? scaleUnit.value : inMm.value)).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+const measure = (v: number) => (v * (scripted ? scaleUnit.value : inMm.value)).toLocaleString(LOCALE, { maximumFractionDigits: 1 });
 function stretch(axis: "x" | "y" | "z", f: number) { const r = f / factor[axis]; if (tied.value) for (const a of ["x", "y", "z"] as const) factor[a] *= r; else factor[axis] = f; touched.value = true; place(false); }
 function turn(axis: "x" | "y") { turned.rotateOnWorldAxis(new THREE.Vector3(axis === "x" ? 1 : 0, axis === "y" ? 1 : 0, 0), Math.PI / 2); touched.value = true; place(true); }
 
@@ -284,7 +285,7 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); turnNo++; eye?.disconnect(); 
 
         <section v-if="scripted"><h3>Dimensions<span><button type="button" title="Annuler" :disabled="!past.length" @click="undo"><Ico name="undo" /></button><button type="button" title="Rétablir" :disabled="!future.length" @click="redo"><Ico name="redo" /></button></span></h3>
           <component :is="g.part ? 'details' : 'div'" v-for="(g, i) in groups" :key="g.part" :open="g.part && i < 2 ? true : undefined"><summary v-if="g.part">{{ g.part }}</summary>
-            <label v-for="s in g.list" :key="s.key" class="knob"><span>{{ s.label }}</span><b>{{ s.value.toLocaleString("fr-FR") }}{{ s.whole ? "" : ` ${unit}` }}</b><Slide :min="reach(s)[0]" :max="Math.max(reach(s)[1], s.value)" :step="reach(s)[2]" :value="s.value" @input="write(resized(code, s, +($event.target as HTMLInputElement).value))" @change="keep" /></label>
+            <label v-for="s in g.list" :key="s.key" class="knob"><span>{{ s.label }}</span><b>{{ s.value.toLocaleString(LOCALE) }}{{ s.whole ? "" : ` ${unit}` }}</b><Slide :min="reach(s)[0]" :max="Math.max(reach(s)[1], s.value)" :step="reach(s)[2]" :value="s.value" @input="write(resized(code, s, +($event.target as HTMLInputElement).value))" @change="keep" /></label>
           </component>
           <p v-if="!rules.length" class="dim">Ce script n'a pas de nombre à régler ici : ouvre l'onglet Code.</p>
         </section>
@@ -315,7 +316,7 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); turnNo++; eye?.disconnect(); 
       <p v-if="flaw" class="flaw" role="alert">{{ flaw }}</p>
       <div v-if="mode === 'four'" class="names" aria-hidden="true"><span>Dessus</span><span>Iso</span><span>Face</span><span>Côté</span></div>
       <div class="seg side"><button type="button" title="Tourner tout seul" :aria-pressed="spin" @click="spin = !spin"><Ico name="turn" /></button><button type="button" title="Recentrer" @click="place(true)"><Ico name="home" /></button><button type="button" title="Enregistrer une image de la vue" @click="photo"><Ico name="camera" /></button><button type="button" title="Plein écran" @click="wide"><Ico name="full" /></button><button type="button" title="Zoomer" @click="zoom(0.8)"><Ico name="plus" /></button><button type="button" title="Dézoomer" @click="zoom(1.25)"><Ico name="minus" /></button></div>
-      <footer><span v-if="faces" :class="['ok', { no: !closed }]">{{ closed ? "Fermé, prêt à imprimer" : "Maillage ouvert" }}</span><code v-if="faces">{{ measure(dims.x) }} × {{ measure(dims.z) }} × {{ measure(dims.y) }} {{ unit }}</code><span v-if="faces">{{ names.length }} pièce{{ names.length > 1 ? "s" : "" }}</span><span v-if="faces">{{ faces.toLocaleString("fr-FR") }} faces</span>
+      <footer><span v-if="faces" :class="['ok', { no: !closed }]">{{ closed ? "Fermé, prêt à imprimer" : "Maillage ouvert" }}</span><code v-if="faces">{{ measure(dims.x) }} × {{ measure(dims.z) }} × {{ measure(dims.y) }} {{ unit }}</code><span v-if="faces">{{ names.length }} pièce{{ names.length > 1 ? "s" : "" }}</span><span v-if="faces">{{ faces.toLocaleString(LOCALE) }} faces</span>
         <div class="out"><button type="button" :disabled="busy || !faces" @click="send('stl')">.STL</button><button type="button" :disabled="busy || !faces" :aria-expanded="menu" @click.stop="menu = !menu">Exporter</button><div v-if="menu" class="menu"><button v-for="f in FORMATS" :key="f" type="button" @click="send(f)">.{{ f.toUpperCase() }}</button></div></div></footer>
     </div>
   </div>

@@ -1,3 +1,4 @@
+import { LOCALE } from "./lang";
 import { spaceNamed } from "./types";
 import { currentModel } from "./models";
 // « Nouveau projet » de la maquette, branché sur un vrai dossier : un chemin dans le message lance l'analyse par ONE.
@@ -76,7 +77,7 @@ export function useImporter(logic: any) {
   // Historique réel : chaque mission d'agent, avec son état, sa durée et son coût.
   const ROLE: Record<string, string> = { coding: "Codeur", graphic: "Designer", knowledge: "Documentaliste", write: "Rédacteur", legal: "Juriste", marketing: "Growth" };
   const STATE: Record<string, string> = { done: "done", to_validate: "done", waiting: "wait", asking: "wait", validated: "done", doing: "doing", running: "doing", blocked: "block", refused: "block", failed: "block" };
-  const when = (iso: string, year = true) => { const d = new Date(iso); return `${d.getDate()} ${d.toLocaleString("fr-FR", { month: "short" })}${year ? ` ${d.getFullYear()}` : ""} · ${d.toTimeString().slice(0, 5)}`; };
+  const when = (iso: string, year = true) => { const d = new Date(iso); return `${d.getDate()} ${d.toLocaleString(LOCALE, { month: "short" })}${year ? ` ${d.getFullYear()}` : ""} · ${d.toTimeString().slice(0, 5)}`; };
   // Tokens d'une mission : lus et écrits, modèle(s), détail par agent (info-bulle).
   const kilo = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(".", ",")} k` : String(n));
   const usageOf = (m: any) => {

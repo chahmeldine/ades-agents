@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Un PDF dessiné page par page avec pdf.js : il se lit pareil dans le navigateur et dans l'application de bureau.
+import Ico from "./Ico.vue";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 const props = defineProps<{ ws: any; path: string }>();
 const box = ref<HTMLElement | null>(null), note = ref("Ouverture…"), total = ref(0), zoom = ref(1);
@@ -90,7 +91,7 @@ onBeforeUnmount(() => { run++; doc?.destroy(); });
       <input v-model="picked" placeholder="Pages : 1-3,5" aria-label="Pages à traiter" />
       <button type="button" class="word" @click="onPages('extract')">Extraire</button>
       <button type="button" class="word" @click="onPages('remove')">Supprimer</button>
-      <button type="button" class="word" @click="onPages('turn')">Tourner</button>
+      <button type="button" aria-label="Tourner" title="Tourner" @click="onPages('turn')"><Ico name="turn" /></button>
       <select v-if="others.length" aria-label="Ajouter un autre PDF à la suite" @change="join"><option value="">Ajouter un PDF…</option><option v-for="o in others" :key="o" :value="o">{{ o }}</option></select>
       <span role="status">{{ problem }}</span>
       <span>{{ total ? `${total} page${total > 1 ? "s" : ""}` : "" }}</span>

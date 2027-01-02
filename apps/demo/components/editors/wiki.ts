@@ -41,6 +41,15 @@ export function trail(open: string, files: string[]): Step[] {
   ];
 }
 
+/** Le chemin d'un fichier de bureau ou de code : le Space, ses dossiers, puis le fichier. Chaque étage donne ce qu'il contient. */
+export function fileTrail(open: string, files: string[], space: string): Step[] {
+  if (!open) return [];
+  const up = open.split("/").slice(0, -1), sorted = files.filter((f) => f !== "SPACE.md" && !/(^|\/)\./.test(f)).sort((a, b) => a.localeCompare(b, "fr"));
+  const inside = (dir: string) => sorted.filter((f) => !dir || f.startsWith(`${dir}/`)).map((f) => ({ name: f.slice(dir ? dir.length + 1 : 0).replaceAll("/", " / "), path: f }));
+  const beside = sorted.filter((f) => f.split("/").slice(0, -1).join("/") === up.join("/")).map((f) => ({ name: f.split("/").pop()!, path: f }));
+  return [{ name: space, pages: inside("") }, ...up.map((name, i) => ({ name, pages: inside(up.slice(0, i + 1).join("/")) })), { name: open.split("/").pop()!, path: open, pages: beside }];
+}
+
 /** Avant l'éditeur : les repères deviennent des lignes de texte (masquées à l'écran). */
 export const toEditor = (markdown: string) => markdown.replace(MARKER, "\n⟦$1⟧\n");
 /** Après l'éditeur : liens, renvois et repères retrouvent leur écriture. */

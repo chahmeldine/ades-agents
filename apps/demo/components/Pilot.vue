@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Le mode pilote : tu parles à l'agent, il pilote l'écran avec son pointeur. Une brume violette dit qu'il a la main.
 // Un clic de ta part ou Échap l'arrête tout de suite ; ce qui part ou s'efface attend ton oui.
+import { named } from "~/proto/lang";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { canHear, hear, hush, say, voiceNews, type Hearing } from "~/proto/mic";
 import { currentModel } from "~/proto/models";
@@ -60,7 +61,7 @@ async function serve(wish: string, mine: number) {
     const s = logic.state, strict = level === "three" ? ", nav" : "";
     if (level === "three" && (ws.project !== home.project || s.space !== home.space || s.page !== "space")) return finish("Je reste dans mon Space : pour le reste, demande à TWO.", mine);
     const mute = s.page === "vault" || (s.page === "project" && s.sub === "vault") || !!s.vm || !!document.querySelector("input[type=password]") || /(^|\/)\.env|\.(key|pem|p12|pfx)$/i.test(ws.open ?? "");
-    const { targets, screen, page } = look(`aside[aria-label='Chat avec ${level === "two" ? "TWO" : "THREE"}']${strict}`, mute);
+    const { targets, screen, page } = look(`${named(`aside[aria-label='Chat avec ${level === "two" ? "TWO" : "THREE"}']`)}${strict}`, mute);
     // Le widget Navigateur : ce que le vrai navigateur affiche se pilote comme le reste.
     await ws.drive?.(true);
     const site: Site | null = ws.site ?? null, seen = site && !mute && visible(site.box()) ? await site.look() : null;
@@ -156,7 +157,7 @@ async function leave() { if (leaving) return; leaving = true; halt(); mode.value
 // La tête quitte la conversation, descend, et la pilule s'ouvre autour d'elle ; la croix la ramène à sa place.
 const face = ref<HTMLElement>(), open = ref(false), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let leaving = false;
-const seat = () => [...document.querySelectorAll<HTMLElement>(`button[aria-label^="Parler à ${level.toUpperCase()}"]`)].find((e) => e.getBoundingClientRect().width > 0);
+const seat = () => [...document.querySelectorAll<HTMLElement>(named(`button[aria-label^="Parler à ${level.toUpperCase()}"]`))].find((e) => e.getBoundingClientRect().width > 0);
 /** Le trajet, en courbe, entre la place de la tête et le bas de l'écran. */
 async function fly(back: boolean) {
   const e = face.value!, from = seat()?.getBoundingClientRect(), to = e.getBoundingClientRect();
@@ -247,6 +248,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid #a79efa; outline-
 </style>
 <style>
 /* La place de la tête reste vide tant qu'elle est en bas. */
-html[data-parti="two"] button[aria-label^="Parler à TWO"] svg, html[data-parti="three"] button[aria-label^="Parler à THREE"] svg { visibility: hidden; }
-html[data-parti="two"] button[aria-label^="Parler à TWO"], html[data-parti="three"] button[aria-label^="Parler à THREE"] { box-shadow: inset 0 0 0 1.5px #3a3560; }
+html[data-parti="two"] button:is([aria-label^="Parler à TWO"], [data-fr^="Parler à TWO"]) svg, html[data-parti="three"] button:is([aria-label^="Parler à THREE"], [data-fr^="Parler à THREE"]) svg { visibility: hidden; }
+html[data-parti="two"] button:is([aria-label^="Parler à TWO"], [data-fr^="Parler à TWO"]), html[data-parti="three"] button:is([aria-label^="Parler à THREE"], [data-fr^="Parler à THREE"]) { box-shadow: inset 0 0 0 1.5px #3a3560; }
 </style>

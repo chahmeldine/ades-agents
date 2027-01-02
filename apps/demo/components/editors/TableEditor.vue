@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Tableur simple pour Excel et CSV : valeurs modifiables, lignes, colonnes, feuilles.
+import { LOCALE } from "~/proto/lang";
 import { computed, ref } from "vue";
 import { shown } from "../../proto/formula";
 
@@ -22,7 +23,7 @@ const addColumn = () => rows.value.forEach((r) => r.push(""));
 function removeRow(r: number) { rows.value.splice(r, 1); if (!rows.value.length) addRow(); changed(); }
 const total = computed(() => {
   const sums = rows.value[0]!.map((_, c) => rows.value.reduce((t, _, i) => { const v = shown(rows.value, i, c), n = Number(v.replace(/\s/g, "").replace(",", ".")); return v && Number.isFinite(n) ? { sum: t.sum + n, n: t.n + 1 } : t; }, { sum: 0, n: 0 }));
-  return sums.map((s) => (s.n > 1 ? s.sum.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) : ""));
+  return sums.map((s) => (s.n > 1 ? s.sum.toLocaleString(LOCALE, { maximumFractionDigits: 2 }) : ""));
 });
 </script>
 <template>

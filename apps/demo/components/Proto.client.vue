@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { speak } from "~/proto/lang";
 import Automations from "./Automations.vue";
 import { watch, computed, h, onBeforeUnmount, onMounted, reactive } from "vue";
 import DevicesDialog from "./DevicesDialog.vue";
@@ -85,6 +86,7 @@ let hide: ReturnType<typeof setTimeout>;
 watch(() => logic.state.toast, (t) => { clearTimeout(hide); if (t) hide = setTimeout(() => logic.setState({ toast: "" }), 2500); });
 onMounted(() => {
   logic.componentDidMount?.();
+  speak();
 });
 function added(message: string) { live.url = ""; logic.setState({ toast: message }); loadStore(); loadModels(); }
 function connected(message: string) { live.tool = ""; logic.setState({ toast: message }); loadStore(); loadVault(); }

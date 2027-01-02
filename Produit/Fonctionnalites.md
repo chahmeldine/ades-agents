@@ -140,12 +140,12 @@ flowchart LR
 | Knowledge | the graph of the notes, then pages with links | keep the project knowledge, cite other Spaces | built: created with the project |
 | Coding | the applications and the repository, then code editor, terminal and browser for each one | code on a dedicated branch per mission | built |
 | Design | canvas: boards, layers, curves, shape merging, prototype, export; a separate editor for SVG files | mock-ups, illustrations, visual review | built |
-| Image | retouching, layers, Photoshop files | visuals, retouching, generation with your image API | built; Photoshop masks and effects are not redrawn |
+| Image | rotate, flip, crop, light and colour, filters, layers, Photoshop files | visuals, retouching, generation with your image API | built; Photoshop masks and effects are not redrawn |
 | 3D | model, sliders, materials, measures, code, export | Sculta scripts that give a model | built; no animation |
 | Movie | media, player, timeline, titles, fades | cuts, order, titles, music | built |
 | Audio | tracks, volume, left and right, effects, export | editing plans | built |
 | Communication | mailbox: receive, write, reply, signatures, import | drafts and replies; an address you never gave waits for your yes | built; tried with fake mail servers only |
-| Custom | reader and browser side by side | business tools | tailor-made widgets are not built |
+| Custom | a page to use as an interface, next to the browser | business tools | tailor-made widgets are not built |
 
 Every Space opens on its **home page**: a summary counted on its real files, then the files to open. Knowledge opens on its graph and Communication on its mailbox. In Coding, Office and Custom the home page is a first tab that cannot be closed.
 
@@ -165,13 +165,13 @@ Every Space opens on its **home page**: a summary counted on its real files, the
 
 | Office | Design |
 |---|---|
-| ![A quarterly budget](./assets/office.webp) | ![Mock-ups of a shop](./assets/design.webp) |
+| ![Folders and documents](./assets/office.webp) | ![Mock-ups of a shop](./assets/design.webp) |
 | **Image** | **3D** |
-| ![A visual being retouched](./assets/image.webp) | ![A city square made from a script](./assets/3d.webp) |
+| ![A photo being adjusted](./assets/image.webp) | ![A pair of headphones](./assets/3d.webp) |
 | **Movie** | **Audio** |
 | ![Video montage](./assets/movie.webp) | ![Tracks and effects](./assets/audio.webp) |
 | **Communication** | **Custom** |
-| ![The mailbox](./assets/communication.webp) | ![A workflow](./assets/custom.webp) |
+| ![The mailbox](./assets/communication.webp) | ![A shop next to its automation page](./assets/custom.webp) |
 
 ### Coding: one tab per application
 

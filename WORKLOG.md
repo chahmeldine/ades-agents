@@ -1,5 +1,13 @@
 # Journal des décisions
 
+## Interface en anglais (2 janv. 2027)
+
+- **Quoi** : l'interface reste écrite en français ; sur un ordinateur réglé dans une autre langue, `apps/demo/proto/lang.ts` la traduit à l'affichage d'après `en.txt` (« français = anglais »).
+- **Pourquoi** : une seule source de texte, aucun composant réécrit, et pas de réglage ajouté à l'écran.
+- **Garde-fou** : un test vérifie que chaque bouton qui engage la personne (supprimer, envoyer, publier…) est aussi reconnu en anglais par le mode pilote.
+- **Écarté** : une bibliothèque de traduction avec des clés, qui obligeait à reprendre la cinquantaine de composants et la maquette.
+- **Limite** : les messages du moteur Rust et les pages que SIX range dans Knowledge restent en français.
+
 À remplir au fil du projet.
 
 ## ADÈS, OS agentique (22 déc. 2026)

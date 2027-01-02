@@ -1,3 +1,4 @@
+import { named } from "./lang";
 import { apps, type App } from "./home";
 import { currentModel } from "./models";
 import { isDesign } from "./types";
@@ -120,7 +121,7 @@ export function useWorkspace(logic: any, toast: (t: string) => void) {
     if (n) logic.setState({ brTxt, brAuto, brUpd: { ...logic.state.brUpd, [project]: "par TWO · à l'instant" } });
   }
   const scrollChat = () => setTimeout(() => {
-    const box = document.querySelector('textarea[aria-label^="Message à T"]')?.closest("aside");
+    const box = document.querySelector(named('textarea[aria-label^="Message à T"]'))?.closest("aside");
     box?.querySelectorAll<HTMLElement>("div").forEach((d) => { if (d.scrollHeight > d.clientHeight && getComputedStyle(d).overflowY === "auto") d.scrollTop = d.scrollHeight; });
   }, 60);
   async function send() {
@@ -164,7 +165,7 @@ export function useWorkspace(logic: any, toast: (t: string) => void) {
   }, true);
   if (typeof document !== "undefined") document.addEventListener("paste", (e) => {
     const t = e.target as HTMLElement | null;
-    if (!t?.matches?.('textarea[aria-label^="Message à T"]')) return;
+    if (!t?.matches?.(named('textarea[aria-label^="Message à T"]'))) return;
     const files = [...(e.clipboardData?.files ?? [])];
     if (!files.length) return;
     e.preventDefault();
@@ -252,7 +253,7 @@ export function useWorkspace(logic: any, toast: (t: string) => void) {
     }
     // Code et graphisme : arborescence dépliable. Documents : un dossier à la fois (comme un Drive).
     // SPACE.md reste dans le dossier mais n'apparaît pas : les consignes se lisent dans les réglages du Space.
-    const design = isDesign(ws.type), tree = ws.type === "Coding" || ws.type === "Knowledge" || design;
+    const design = isDesign(ws.type), tree = ws.type === "Coding" || ws.type === "Knowledge" || ws.type === "Office" || design;
     const level = (folder: string) => ws.entries.filter((e) => e.path !== "SPACE.md" && parent(e.path) === folder).sort((a, b) => Number(b.folder) - Number(a.folder) || a.path.localeCompare(b.path));
     const walk = (folder: string, depth: number): any[] => level(folder).flatMap((e) => [{ ...e, depth }, ...(tree && e.folder && ws.expanded[e.path] ? walk(e.path, depth + 1) : [])]);
     out.exRows = walk(tree ? ws.root : ws.dir, 0).map((e) => {
