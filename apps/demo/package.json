@@ -17,7 +17,7 @@
     "@openai/codex": "^0.175.0",
     "@tiptap/extension-image": "^3.35.2",
     "@tiptap/extension-list": "^3.35.2",
-    "@tiptap/extension-table": "^3.35.2",
+    "@tiptap/extension-table": "^3.35.3",
     "@tiptap/extensions": "^3.35.2",
     "@tiptap/pm": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
