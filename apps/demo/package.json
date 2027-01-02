@@ -47,7 +47,7 @@
     "@types/three": "^0.180.0",
     "html-minifier-terser": "file:stubs/html-minifier-terser-8.0.1-ades.0.tgz",
     "parse5": "^8.1.1",
-    "typescript": "^5.6.0",
+    "typescript": "^7.1.2",
     "vitest": "^5.0.3"
   },
   "overrides": {
