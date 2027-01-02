@@ -12,7 +12,7 @@ ADES SYSTEM has an orchestration engine that coordinates agents, Spaces and miss
 
 ![Nuxt](https://img.shields.io/badge/Nuxt_3-7B6EF6) ![TypeScript](https://img.shields.io/badge/TypeScript-7B6EF6) ![FastAPI](https://img.shields.io/badge/FastAPI-7B6EF6) ![LangGraph](https://img.shields.io/badge/LangGraph-7B6EF6) ![SQLite](https://img.shields.io/badge/SQLite-7B6EF6)
 
-[Documentation](https://ades-agents-docs.vercel.app) · [Self-hosting](https://ades-agents-docs.vercel.app/architecture/installer-chez-soi) · [Changelog](https://ades-agents-docs.vercel.app/produit/changelog)
+[Website](https://ades-system.pages.dev) · [Documentation](https://ades-system-docs.vercel.app) · [Self-hosting](https://ades-system-docs.vercel.app/architecture/installer-chez-soi) · [Changelog](https://ades-system-docs.vercel.app/produit/changelog)
 
 </div>
 
@@ -142,7 +142,7 @@ Video titles, composed visuals and PDF creation also need Chrome, Edge or Chromi
 
 ## Documentation
 
-**Online: https://ades-agents-docs.vercel.app**
+**Online: https://ades-system-docs.vercel.app**
 
 - [Overview](Spec.md) · [Features](Produit/Fonctionnalites.md) · [Changelog](Produit/Changelog.md)
 - [How it works](Architecture/comment-ca-marche.md) · [Architecture](Architecture/Architecture.md) · [Decision history](Produit/Historique.md) · [Design](design/Design.system.md)
