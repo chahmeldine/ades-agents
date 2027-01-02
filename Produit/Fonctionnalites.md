@@ -132,7 +132,7 @@ flowchart LR
 
 **What it is for.** Split a project into work areas, each with its tool.
 
-![The Spaces of a sample project, with the TWO conversation on the right](./assets/spaces.jpg)
+![The Spaces of a sample project](./assets/spaces.webp)
 
 | Space type | What you see | What agents do there | State |
 |---|---|---|---|
@@ -151,6 +151,8 @@ Every Space opens on its **home page**: a summary counted on its real files, the
 
 ### The overview of a project
 
+![The overview: ten Spaces as cubes, linked to Knowledge](./assets/ensemble.webp)
+
 **What it is for.** See at a glance how the Spaces work together.
 
 - Each Space is a cube, with Knowledge at the centre. Clicking a cube opens the Space.
@@ -159,7 +161,21 @@ Every Space opens on its **home page**: a summary counted on its real files, the
 
 **Automated test.** Yes for the placement and the routes of the links.
 
+### What the Spaces look like
+
+| Office | Design |
+|---|---|
+| ![A quarterly budget](./assets/office.webp) | ![Mock-ups of a shop](./assets/design.webp) |
+| **Image** | **3D** |
+| ![A visual being retouched](./assets/image.webp) | ![A city square made from a script](./assets/3d.webp) |
+| **Movie** | **Audio** |
+| ![Video montage](./assets/movie.webp) | ![Tracks and effects](./assets/audio.webp) |
+| **Communication** | **Custom** |
+| ![The mailbox](./assets/communication.webp) | ![A workflow](./assets/custom.webp) |
+
 ### Coding: one tab per application
+
+![An application open with its editor, its terminal and its browser](./assets/coding.webp)
 
 **What it is for.** See the applications of the Space, their type and the connected repository, then work on one at a time.
 
@@ -179,6 +195,8 @@ Every Space opens on its **home page**: a summary counted on its real files, the
 **Automated test.** Yes for the rules; not tried with every model.
 
 ### The Knowledge Space
+
+![The graph of the project notes](./assets/knowledge.webp)
 
 **What it is for.** It is a Notion for the project, readable from ADES SYSTEM. It structures and gathers all the project information: design, software architecture, legal information, lore (with several sections if there are several), social networks and stats, changelog and history. There is only one per project, created with it. The project's "Documentation" menu opens it.
 
@@ -287,7 +305,11 @@ There is no "Legal" or "Finance" type: they are Office-type Spaces that you set 
 
 **What it is for.** Find every mission again: request, agent, model, tokens read and written, tools called, result. One click opens the file at the changed line, or the mock-up on the changed element.
 
-![The History of a project: missions, tokens, cost, then the task list](./assets/historique.jpg)
+![The History of a project: each mission, its agent and who asked for it](./assets/historique.webp)
+
+The **En direct** (Live) page shows the same mission while it runs, from the request to your approval:
+
+![A mission step by step: request, distribution, production, check, your approval](./assets/en-direct.webp)
 
 **Why.** "What did it do while I was away, and what did it cost me?"
 

@@ -4,7 +4,7 @@ title: "Design system"
 
 # Design system
 
-The identity of ADÈS: **a violet night, a single accent colour, few words.** What is shown below is drawn from the project tokens (`app-manifest/design-tokens.json`, taken from the mock-up): if a token changes, this page changes.
+The identity of ADES SYSTEM: **a violet night, a single accent colour, few words.** What is shown below is drawn from the project tokens (`app-manifest/design-tokens.json`, taken from the mock-up): if a token changes, this page changes.
 
 <DesignSystem />
 

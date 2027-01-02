@@ -32,6 +32,19 @@ flowchart TB
   V --- INF["Infisical<br/>or local encrypted vault"]
 ```
 
+## Two engines, one interface
+
+| | Desktop application | Server version |
+|---|---|---|
+| For whom | you, on your computer | you or a team, on a server |
+| Install | the installer of the [website](https://ades-system.pages.dev/telecharger) | `docker compose up -d` |
+| Engine | **Rust**: axum, tokio (`apps/engine`) | Python: FastAPI (`apps/api`) |
+| Agents | orchestrated by the Rust engine, mission state in SQLite | LangGraph |
+| Window | Tauri 2, in Rust (`apps/desktop`) | your browser |
+| Interface | Nuxt 3, static files (`apps/demo`) | the same |
+
+The diagram above shows the server version. In the desktop application, the Rust engine takes the place of FastAPI and LangGraph.
+
 ## The three ideas that hold it together
 
 1. **What must be safe lives in code, not in a prompt.** File confinement, one branch per mission, refusing to integrate an unapproved document: these are conditions the server executes. A model cannot negotiate them.
@@ -64,9 +77,10 @@ flowchart TB
 
 | Part | Today | Later |
 |---|---|---|
-| Interface | Nuxt 3, built as static files | the same, plus desktop (Tauri) and mobile (Flutter) |
-| API | FastAPI (`apps/api`) | FastAPI |
-| Agents | LangGraph, inside the backend | LangGraph |
+| Desktop application | Rust: Tauri 2 and its engine (`apps/engine`) | the same, signed |
+| Interface | Nuxt 3, built as static files | the same, plus mobile (Flutter) |
+| Server API | FastAPI (`apps/api`) | FastAPI |
+| Server agents | LangGraph, inside the backend | LangGraph |
 | Database | SQLite | SQLite locally, Postgres on a VPS |
 | Files | disk | disk, object storage as an option |
 | Accounts | Better Auth, in Docker | Better Auth |
@@ -77,7 +91,10 @@ flowchart TB
 ```text
 repository/
 ├── apps/
-│   ├── api/         the backend: FastAPI + LangGraph
+│   ├── engine/      the desktop engine, in Rust
+│   ├── desktop/     the desktop application: Tauri
+│   ├── api/         the server engine: FastAPI + LangGraph
+│   ├── site/        the presentation website
 │   ├── demo/        the Nuxt interface (its old Nitro server is to be removed)
 │   ├── backend/     old NestJS skeleton, abandoned
 │   ├── web/         target front end, Nuxt 3

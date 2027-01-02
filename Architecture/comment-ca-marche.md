@@ -6,11 +6,24 @@ order: 0
 
 # How it works
 
-ADES SYSTEM in one technical sentence: **a Nuxt interface, a FastAPI backend, agents orchestrated by LangGraph, and folders on a disk.**
+ADES SYSTEM in one technical sentence: **a Nuxt interface, an engine that runs the agents, and folders on a disk.** The engine is in Rust in the desktop application, and in Python on a server.
 
 This page explains the whole thing, from the install command to the delivered work (approved by you only if you asked for it). The table [at the bottom](#what-works-what-remains) says what already works and what is left to do.
 
-## Two ways to run it
+## Two engines, one interface
+
+| | Desktop application | Server version |
+|---|---|---|
+| For whom | you, on your computer | you or a team, on a server |
+| Install | the installer of the [website](https://ades-system.pages.dev/telecharger) | `docker compose up -d` |
+| Engine | **Rust**: axum, tokio (`apps/engine`) | Python: FastAPI (`apps/api`) |
+| Agents | orchestrated by the Rust engine, mission state in SQLite | LangGraph |
+| Window | Tauri 2, in Rust (`apps/desktop`) | your browser |
+| Interface | Nuxt 3, static files (`apps/demo`) | the same |
+
+The rest of this page describes the server version. The rules, the Spaces and the files are the same in both.
+
+## Running the server version
 
 It is the same ADES SYSTEM and the same command. Only the machine changes.
 
@@ -164,9 +177,9 @@ In all three cases the interface is the same and so is the rule: no key value go
 
 Agents, skills, models and tools to share or install will come from an **online service**, the Store. Your installation only holds its interface and the install functions. Nothing heavy to host.
 
-## Later: desktop and mobile
+## Later: mobile
 
-The backend will not change. A desktop app (Rust, with Tauri) and a mobile app (Flutter) will use the same API.
+A mobile app (Flutter) will use the same API.
 
 ## What works, what remains
 
@@ -190,5 +203,6 @@ State as of 17 December 2026.
 | Dedicated on-demand container to run the code of a Coding Space | ⬜ today code runs in the person's container |
 | Postgres on a VPS | ⬜ SQLite everywhere today |
 | Online Store | ⬜ |
-| Desktop, mobile | ⬜ |
+| Desktop application, with its Rust engine | ✅ since January 2027 |
+| Mobile | ⬜ |
 | Remove the old backend (`apps/demo/server`) and the NestJS skeleton (`apps/backend`) | ⬜ still in the repository, no longer used by Docker |

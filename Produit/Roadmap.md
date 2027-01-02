@@ -15,16 +15,16 @@ Decided on 29 December 2026. This page lists what V1 must do, and what already e
 
 | # | Feature | Today |
 |---|---|---|
-| 1 | Desktop application | started, in Rust: it installs and opens, but most of the engine is not ported yet |
+| 1 | Desktop application | built, in Rust (Tauri and a Rust engine), for Windows, macOS and Linux; the packages are not signed |
 | 2 | Subscription detection | in the desktop application: Claude Code and Codex; Antigravity is only reported as installed or not |
 | 3 | Using subscriptions | partial: ChatGPT through Codex, API keys; no Claude Code, no Antigravity |
 | 4 | Spend and tokens | partial: tokens and cost per mission and per project; no global page |
 | 5 | Model selector | partial: a model per level and a choice in the conversation; no per-agent setting |
-| 6 | ADÈS Connect | not built |
+| 6 | ADES Connect | partial: access through a Cloudflare tunnel, tried with a fake tunnel only; no end-to-end encryption |
 | 7 | Local models and rented compute | partial: Ollama; no rented GPU |
-| 8 | Node workflow | not built |
-| 9 | Browser in Spaces | partial: preview in the Coding Space; agents do not browse |
-| 10 | Browser passwords | not built |
+| 8 | Node workflow | built; tried with a fake model only |
+| 9 | Browser in Spaces | built: a real Chrome or Edge that the agent can drive |
+| 10 | Browser passwords | built: read directly on Mac and Linux, from the exported file on Windows and Firefox |
 
 ## 1. Desktop application
 
@@ -78,7 +78,7 @@ Every model of every subscription has a weight. Each agent gets a default model 
 
 Your choice stays until you change it. An agent never moves on its own to a more expensive model.
 
-## 6. ADÈS Connect
+## 6. ADES Connect
 
 Access to your installation from anywhere, from V1, iOS and Android included.
 

@@ -2,17 +2,19 @@
 title: "Overview"
 ---
 
-# What is ADÈS?
+# What is ADES SYSTEM?
 
-**ADÈS is an agentic OS.** You describe a project, its orchestration engine coordinates AI agents in their Spaces, and you approve the important decisions. You install it yourself, with your own models and keys.
+![The overview of a project: its Spaces as linked cubes, and the conversation with TWO](./produit/assets/ensemble.webp)
 
-Behind ADÈS is a philosophy: **[EnginOps](/architecture/enginops-spirale)**, engineer the process and not just the product, and its cycle **S.P.I.R.A.L.E**: Specification, Prescription, Iteration, Review, Application, Lookout, Evolution. Its principles: clarity before execution, explicit change, progress without regression, repeatability and recovery, evidence before approval, automation with accountability, continuous observation and adaptation.
+**ADES SYSTEM is an agentic OS.** You describe a project, its orchestration engine coordinates AI agents in their Spaces, and you approve the important decisions. You install it yourself, with your own models and keys.
+
+Behind ADES SYSTEM is a philosophy: **[EnginOps](/architecture/enginops-spirale)**, engineer the process and not just the product, and its cycle **S.P.I.R.A.L.E**: Specification, Prescription, Iteration, Review, Application, Lookout, Evolution. Its principles: clarity before execution, explicit change, progress without regression, repeatability and recovery, evidence before approval, automation with accountability, continuous observation and adaptation.
 
 This documentation is written for anyone: a newcomer to the project, a recruiter, a developer or an AI agent. The application's interface and the agents' messages are in French.
 
 ## The whole logic in one picture
 
-![The ADÈS logic: one ONE agent, one TWO per project, one THREE per Space, FOURTH, FIVE and SIX agents in each Space](./architecture/assets/ades-logique.webp)
+![The ADES SYSTEM logic: one ONE agent, one TWO per project, one THREE per Space, FOURTH, FIVE and SIX agents in each Space](./architecture/assets/ades-logique.webp)
 
 Just count the eyes:
 
@@ -36,9 +38,9 @@ A single AI agent can produce. Once ten of them work on a real project, four que
 - **Who reviewed it?** An agent judging its own work agrees with itself.
 - **What does it cost?** The biggest model ends up renaming files.
 
-## How ADÈS works
+## How ADES SYSTEM works
 
-ADÈS Agents is the agentic system; EnginOps is its philosophy, S.P.I.R.A.L.E its operational framework, DreamOrb its proving ground.
+ADES SYSTEM is the agentic system; EnginOps is its philosophy, S.P.I.R.A.L.E its operational framework, DreamOrb its proving ground.
 
 The diagram below is the **target**. What is built today is stated component by component, further down. The six levels are detailed in [The agents](/architecture/les-agents).
 
@@ -110,7 +112,7 @@ flowchart LR
 
 ## Who it is for
 
-| | What they are looking for | What ADÈS gives them |
+| | What they are looking for | What ADES SYSTEM gives them |
 |---|---|---|
 | **Someone alone with a project** | not doing everything themselves | a team of agents already organised |
 | **A freelancer or small team** | running several projects at once | one box per project, never mixed |
@@ -139,13 +141,13 @@ Each one, with how to check that it works, is described in [Features](/produit/)
 
 ## Where the project stands
 
-ADÈS has been under construction since 9 December 2026. A first complete end-to-end version runs locally: Nuxt interface, FastAPI + LangGraph engine, SQLite. Anything not done yet is marked "planned" in this documentation.
+ADES SYSTEM has been under construction since 9 December 2026. A first complete end-to-end version runs locally: a desktop application in Rust (Tauri and its engine) with a Nuxt interface and SQLite, and a server version with FastAPI + LangGraph. The open source software it uses is [credited here](https://github.com/chahmeldine/ades-agents/blob/main/THIRD-PARTY.md). Anything not done yet is marked "planned" in this documentation.
 
 ## How to read this documentation
 
 | I wonder… | I go to |
 |---|---|
-| What exactly does ADÈS do? | [Product](/produit/) |
+| What exactly does ADES SYSTEM do? | [Product](/produit/) |
 | What changed recently? | [Changelog](/produit/changelog) |
 | Why is it built this way? | [Decision history](/produit/historique) |
 | What does it look like? | [Design](/design/) |

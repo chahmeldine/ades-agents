@@ -151,7 +151,7 @@ docker compose -f docker-compose.yml -f docker-compose.infisical.yml up -d
 
 ## Developing without Docker
 
-You need Python 3.12 and Node 24. Build the interface once, then the backend serves it.
+This is the server version. You need Python 3.12 and Node 24. Build the interface once, then the backend serves it.
 
 ```sh
 cd ades-agents/apps/demo

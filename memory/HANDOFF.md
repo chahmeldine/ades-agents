@@ -3,7 +3,8 @@
 ## 2 janv. 2027 : ADES SYSTEM
 
 - En ligne : site https://ades-system.pages.dev (Cloudflare Pages, `npm run deploy` dans `apps/site`), doc https://ades-system-docs.vercel.app (projet Vercel `acrom-docs`, à redéployer à la main).
-- En attente de la personne : publier la version 0.6.1 (brouillon GitHub), renommer le dépôt en `ades-system` (puis remplacer `ades-agents` dans les liens et les commandes d'installation), supprimer l'ancien projet Vercel `ades-agents`.
+- En attente de la personne : publier la version 0.6.1 (brouillon GitHub), renommer le dépôt en `ades-system` (puis remplacer `ades-agents` dans les liens et les commandes d'installation), choisir la licence du projet (AGPL-3.0 conseillée, Apache-2.0 ou MIT) pour ajouter `LICENSE`.
+- Briques tierces citées dans `THIRD-PARTY.md` ; textes complets dans `THIRD-PARTY-LICENSES.txt` (`node scripts/licences.mjs`), joints aux installeurs à partir de la prochaine version : la 0.6.1 ne les contient pas.
 
 ## Fait
 - Version 0.6.0 : vue d'ensemble en cubes, accueil de chaque Space, un onglet par application dans Coding, studios (Design, SVG, Image, 3D, Movie, Audio, mail), Knowledge rangé, navigateur réel, mode pilote, dictée locale, fiche des agents. Détail et raisons : `WORKLOG.md`.

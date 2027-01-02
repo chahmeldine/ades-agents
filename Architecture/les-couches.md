@@ -42,7 +42,7 @@ flowchart TB
 | Layer | It does | It never does | Today | Could be replaced by |
 |---|---|---|---|---|
 | 1. Interface | display, allow editing by hand | decide a permission | Nuxt 3, Monaco, Konva, TipTap | a desktop or mobile app |
-| 2. Server | check every request, apply the rules | trust a model | FastAPI | FastAPI |
+| 2. Server | check every request, apply the rules | trust a model | Rust (desktop), FastAPI (server) | the same |
 | 3. Agents | understand, plan, write, delegate | touch the disk or the keys directly | Claude Agent SDK, Codex, or another model | any provider |
 | 4. Tools and Vault | execute a precise action | improvise | TypeScript code, Infisical | other tools, another vault |
 | 5. Data | keep | depend on ADES SYSTEM to be read | folders, Git, SQLite | Postgres, S3 storage |

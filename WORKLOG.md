@@ -276,3 +276,11 @@ Mise à jour en chaîne (Chérif : « quand un fact est modifié, tout ce qui en
 - Version 0.6.1 : les installeurs 0.6.0 portent l'ancien nom et n'ont jamais été publiés.
 - Site : hébergé sur Cloudflare Pages (`npm run deploy` dans `apps/site`), à la demande de la personne, au lieu de Vercel.
 - Site : « chiffré de bout en bout » retiré pour ADES Connect, car ce n'est pas encore construit.
+
+## Vrais écrans, vraies technologies, sources citées (2 janv. 2027)
+
+- Les captures de la doc viennent du projet d'exemple « Atelier Luciole », jamais d'un vrai projet.
+- La doc ne parlait que de FastAPI et LangGraph : c'est la version serveur. L'application de bureau a son moteur en Rust (`apps/engine`). Les deux sont maintenant distingués.
+- Licences : inventaire de toutes les dépendances. Aucune n'impose de licence au projet. MIT, Apache, BSD et les autres demandent de garder leur mention : `THIRD-PARTY.md` (lisible) et `THIRD-PARTY-LICENSES.txt` (textes complets, généré).
+- FFmpeg est sous GPL : il reste un programme séparé, téléchargé et lancé tel quel, jamais intégré au code.
+- Le SDK d'Anthropic (ancien serveur Node, `apps/demo/server`) n'est pas open source ; il n'est livré ni dans l'application ni dans l'image Docker.
