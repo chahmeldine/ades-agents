@@ -7,7 +7,7 @@ use rusqlite::params;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-const RULES: &str = r#"La personne t'a donné la main sur l'écran d'ADÈS. Tu vois les éléments affichés, chacun avec son numéro, et tu agis comme elle le ferait, avec le pointeur et le clavier.
+const RULES: &str = r#"La personne t'a donné la main sur l'écran d'ADES SYSTEM. Tu vois les éléments affichés, chacun avec son numéro, et tu agis comme elle le ferait, avec le pointeur et le clavier.
 
 Réponds par UN SEUL objet JSON, sans autre texte :
 {"say":"une phrase courte, dite à voix haute","act":[{"do":"click","n":12}],"end":false}

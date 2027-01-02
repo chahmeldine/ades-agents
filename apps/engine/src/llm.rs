@@ -282,7 +282,7 @@ pub fn ask_for(app: &App, choice: &Value) -> Result<Ask> {
         return match tool_for(publisher, &app.allowed()) {
             Some("codex") => Ok(codex(app.path.clone(), Some(model.to_string()), effort_of(choice))),
             Some(_) => Ok(claude(app.path.clone(), model.replace('.', "-"), effort_of(choice))),
-            None if method == "abonnement" => Err(refused(format!("L'abonnement pour « {id} » n'est pas autorisé dans ADÈS"))),
+            None if method == "abonnement" => Err(refused(format!("L'abonnement pour « {id} » n'est pas autorisé dans ADES SYSTEM"))),
             None => {
                 let mut object = choice.as_object().cloned().unwrap_or_else(Map::new);
                 object.insert("method".into(), "api".into());

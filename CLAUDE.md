@@ -35,7 +35,7 @@ Next.js (sauf comme stack du projet Orbite de démo), Recharts, MinIO, Supabase,
 
 ## Anciens noms
 
-Le produit s'appelle « ADÈS » ; « ades-agents » n'est que le nom du dépôt et d'un éventuel domaine. ADÈS s'est appelé Atta, Vollen, Anthrill puis Acrom selon les docs. Partout : lire « ADÈS ». Les identifiants du code (`ACROM_*`, `.acrom`, `apps/api/acrom/`) gardent l'ancien nom. Dans les docs de référence, « matrice » = « Projet » à l'écran.
+Le produit s'appelle « ADES SYSTEM » (décidé le 2 janv. 2027) ; c'est le nom affiché partout. « ADÈS », Atta, Vollen, Anthrill et Acrom sont ses anciens noms dans les docs : lire « ADES SYSTEM ». La fonction d'accès à distance garde le nom « ADES Connect ». Les identifiants du code (`ACROM_*`, `.acrom`, `apps/api/acrom/`) gardent l'ancien nom. Dans les docs de référence, « matrice » = « Projet » à l'écran.
 
 ## Vocabulaire
 

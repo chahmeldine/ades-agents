@@ -150,7 +150,7 @@ impl App {
         let target = root.join("ADES").join(name);
         let workspace = dunce::canonicalize(&self.workspace).unwrap_or_else(|_| self.workspace.clone());
         if target.starts_with(&workspace) || workspace.starts_with(&target) {
-            return Err(refused("Ce dossier contient déjà les fichiers d'ADÈS"));
+            return Err(refused("Ce dossier contient déjà les fichiers d'ADES SYSTEM"));
         }
         fs::create_dir_all(&target)?;
         self.db.run("delete from cloud_seen where project=? and space=?", [project, space])?;

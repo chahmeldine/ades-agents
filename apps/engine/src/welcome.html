@@ -2,7 +2,7 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ADÈS</title>
+<title>ADES SYSTEM</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <style>
   * { box-sizing: border-box; }
@@ -72,7 +72,7 @@
 </style>
 <div class="langs" role="group" aria-label="Langue / Language"><button data-lang="fr">FR</button><button data-lang="en">EN</button></div>
 <div id="stage">
-  <canvas id="logo" width="720" height="720" role="img" aria-label="ADÈS"></canvas>
+  <canvas id="logo" width="720" height="720" role="img" aria-label="ADES SYSTEM"></canvas>
 
   <section id="s1">
     <h1 data-t="hello"></h1>
@@ -230,7 +230,7 @@ play()
 
 // ---- les textes. Une langue de plus = une colonne de plus ici.
 const TEXT = {
-  fr: { hello: 'Bienvenue sur ADÈS', intro: "Ici, des agents travaillent pour toi. Pour ça, il leur faut au moins un modèle d'IA : connectons-en un.", start: 'Commencer',
+  fr: { hello: 'Bienvenue sur ADES SYSTEM', intro: "Ici, des agents travaillent pour toi. Pour ça, il leur faut au moins un modèle d'IA : connectons-en un.", start: 'Commencer',
     searching: 'Je cherche les IA sur ton ordinateur…', searchingLead: 'Abonnements installés et modèles locaux.', found1: "J'ai trouvé 1 IA prête", found: "J'ai trouvé {n} IA prêtes", none: "Je n'ai trouvé aucune IA prête",
     foundLead: 'Active, installe ou ajoute ce que tes agents ont le droit d’utiliser.', noneLead: 'Installe un outil ou ajoute une clé API. Sans IA, tes agents ne pourront pas répondre.',
     other: 'Autre modèle', done: 'Terminé', close: 'Fermer', otherHint: 'Avec une clé API, ou installé sur ton ordinateur', tabApi: 'Clé API', tabLocal: 'Sur mon ordinateur', download: 'Télécharger', pick: 'Choisis un fournisseur', pullName: 'Nom du modèle, ex. llama3.2', library: 'Voir les modèles disponibles ↗', noOllama: 'Pour installer un modèle sur ton ordinateur, installe d’abord Ollama, puis vérifie à nouveau.', noModel: 'Aucun modèle installé pour l’instant : télécharges-en un.', downloading: 'Téléchargement de {name}… {percent} %',
@@ -238,8 +238,8 @@ const TEXT = {
     connected: 'Connecté', not_connected: 'Installé. Connecte-toi dans cet outil.', not_installed: 'Pas installé sur cet ordinateur', unknown: 'Installé, connexion non vérifiable', install: 'Installer ↗',
     onDevice: 'Sur ton ordinateur, gratuit et privé', use: 'Utiliser', used: '✓ Ajouté', ollama: 'Aucun pour l’instant', ollamaHint: 'Installe Ollama, télécharge un modèle, puis reviens ici.',
     paste: 'Colle ta clé {name}', checking: 'Je vérifie la clé et je fais répondre le modèle…', testing: 'Je teste {name}…', answered: '✓ {message}', failed: '⚠ {message}', cannot: 'Impossible de connecter ce modèle.',
-    preparing: 'Je prépare ton espace', saving: 'J’enregistre tes choix…', tools: 'Je prépare les outils…', opening: 'J’ouvre ADÈS…', retry: 'Impossible d’enregistrer. Réessaie.' },
-  en: { hello: 'Welcome to ADÈS', intro: 'Here, agents work for you. They need at least one AI model: let’s connect one.', start: 'Get started',
+    preparing: 'Je prépare ton espace', saving: 'J’enregistre tes choix…', tools: 'Je prépare les outils…', opening: 'J’ouvre ADES SYSTEM…', retry: 'Impossible d’enregistrer. Réessaie.' },
+  en: { hello: 'Welcome to ADES SYSTEM', intro: 'Here, agents work for you. They need at least one AI model: let’s connect one.', start: 'Get started',
     searching: 'Looking for AI on your computer…', searchingLead: 'Installed subscriptions and local models.', found1: 'I found 1 AI ready to use', found: 'I found {n} AIs ready to use', none: 'I found no AI ready to use',
     foundLead: 'Turn on, install or add what your agents are allowed to use.', noneLead: 'Install a tool or add an API key. Without an AI, your agents cannot answer.',
     other: 'Another model', done: 'Done', close: 'Close', otherHint: 'With an API key, or installed on your computer', tabApi: 'API key', tabLocal: 'On my computer', download: 'Download', pick: 'Choose a provider', pullName: 'Model name, e.g. llama3.2', library: 'See available models ↗', noOllama: 'To install a model on your computer, install Ollama first, then check again.', noModel: 'No model installed yet: download one.', downloading: 'Downloading {name}… {percent}%',
@@ -247,7 +247,7 @@ const TEXT = {
     connected: 'Connected', not_connected: 'Installed. Sign in inside this tool.', not_installed: 'Not installed on this computer', unknown: 'Installed, sign-in cannot be checked', install: 'Install ↗',
     onDevice: 'On your computer, free and private', use: 'Use', used: '✓ Added', ollama: 'None yet', ollamaHint: 'Install Ollama, download a model, then come back here.',
     paste: 'Paste your {name} key', checking: 'Checking the key and asking the model to answer…', testing: 'Testing {name}…', answered: '✓ {name} answered.', failed: '⚠ {message}', cannot: 'Could not connect this model.',
-    preparing: 'Setting up your space', saving: 'Saving your choices…', tools: 'Preparing the tools…', opening: 'Opening ADÈS…', retry: 'Could not save. Try again.' },
+    preparing: 'Setting up your space', saving: 'Saving your choices…', tools: 'Preparing the tools…', opening: 'Opening ADES SYSTEM…', retry: 'Could not save. Try again.' },
 }
 let lang = 'fr'
 try { lang = localStorage.getItem('ades-lang') || (navigator.language.startsWith('fr') ? 'fr' : 'en') } catch { /* stockage refusé */ }

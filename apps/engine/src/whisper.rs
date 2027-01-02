@@ -17,7 +17,7 @@ const PACKAGES: [(&str, &str, &str, &str); 4] = [
 const MODEL: (&str, &str) = ("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin", "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb");
 const MODEL_SIZE: u64 = 190_085_487;
 /// Les mots d'ADÈS, pour que le modèle les reconnaisse.
-const WORDS: &str = "ADÈS, ONE, TWO, THREE, FOURTH, FIVE, SIX, Space, Vault, Store, widget.";
+const WORDS: &str = "ADES SYSTEM, ONE, TWO, THREE, FOURTH, FIVE, SIX, Space, Vault, Store, widget.";
 
 #[derive(Default)]
 struct State {
@@ -267,7 +267,7 @@ pub(crate) fn tidy(text: &str) -> String {
         (r"(?i)\b(à|dis à|demande à|avec|voir) (?:tout|tou|toux|tu|two)( d'| de |[,.!?]|$)", "$1 TWO$2"),
         (r"(?i)\b(à|avec|voir) (?:tri|trie|tris|tree|three|free)\b", "$1 THREE"),
         (r"(?i)\b(à|avec|voir) (?:one|wan|ouane)\b", "$1 ONE"),
-        (r"(?i)\b(?:hadès|hades|adès|ades)\b", "ADÈS"),
+        (r"(?i)\b(?:hadès|hades|adès|ades)\b", "ADES SYSTEM"),
         (r"\s+", " "),
     ].into_iter().map(|(r, to)| (Regex::new(r).expect("expression fixe"), to)).collect());
     let mut out = text.to_string();

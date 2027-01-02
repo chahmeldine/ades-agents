@@ -1,4 +1,4 @@
-# ADÈS desktop application
+# ADES SYSTEM desktop application
 
 A native application for Windows, macOS and Linux, written in Rust (Tauri 2). No terminal, no Docker, no Python.
 

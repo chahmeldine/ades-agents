@@ -4,7 +4,7 @@ group: "Start here"
 order: 1
 ---
 
-# Self-hosting ADÈS
+# Self-hosting ADES SYSTEM
 
 You need Docker and git. One command (macOS, Linux, or Windows with WSL):
 
@@ -12,7 +12,7 @@ You need Docker and git. One command (macOS, Linux, or Windows with WSL):
 curl -fsSL https://raw.githubusercontent.com/chahmeldine/ades-agents/main/install.sh | ADES_SERVEUR=1 sh
 ```
 
-It downloads ADÈS into `~/ades`, builds it and starts it. Running it again updates. [Reading the script](../install.sh) before running it is a good habit. The script and the application speak French.
+It downloads ADES SYSTEM into `~/ades`, builds it and starts it. Running it again updates. [Reading the script](../install.sh) before running it is a good habit. The script and the application speak French.
 
 The same by hand:
 
@@ -22,7 +22,7 @@ cd ades-agents
 docker compose up -d
 ```
 
-Open `http://127.0.0.1:3000`. ADÈS has you create the first account: it is the administrator. The first launch builds the image, allow 5 to 10 minutes; later ones take a few seconds.
+Open `http://127.0.0.1:3000`. ADES SYSTEM has you create the first account: it is the administrator. The first launch builds the image, allow 5 to 10 minutes; later ones take a few seconds.
 
 ## What runs
 
@@ -44,7 +44,7 @@ flowchart TB
 
 The first account is **level 1 · ONE**: full access, it adds people and creates teams. Nobody can sign up on their own.
 
-Everything happens on `http://127.0.0.1:3000/compte` (account page, or the button at the top right of ADÈS): add a person, remove access, change your password, sign out.
+Everything happens on `http://127.0.0.1:3000/compte` (account page, or the button at the top right of ADES SYSTEM): add a person, remove access, change your password, sign out.
 
 ## Working together
 
@@ -90,7 +90,7 @@ All optional, in a `.env` file next to `docker-compose.yml`.
 
 ## On a server
 
-Put an HTTPS proxy in front (Caddy, Traefik, nginx), leave ADÈS on `127.0.0.1`, and add to `.env`:
+Put an HTTPS proxy in front (Caddy, Traefik, nginx), leave ADES SYSTEM on `127.0.0.1`, and add to `.env`:
 
 ```sh
 ACROM_HOSTS=ades.mydomain.com
@@ -116,7 +116,7 @@ Accounts are in the `porte` volume, each person's data in an `acrom-user-…` vo
 
 With nothing configured, everyone has a local encrypted vault.
 
-**Central OpenBao (the simplest, all local or on your server).** One command adds OpenBao: each account and team gets its isolated space, and each person a sign-in account with the same email and password as ADÈS.
+**Central OpenBao (the simplest, all local or on your server).** One command adds OpenBao: each account and team gets its isolated space, and each person a sign-in account with the same email and password as ADES SYSTEM.
 
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.openbao.yml up -d
@@ -132,16 +132,16 @@ ACROM_INFISICAL_ADMIN_CLIENT_SECRET=
 ACROM_INFISICAL_ORG_ID=
 ```
 
-**Each ADÈS account (and team) then gets its vault when created**: an Infisical project and a machine identity that sees only it. No action from the person. Infisical does not allow creating a real sign-in account on someone's behalf (signing up requires their email): the vault is therefore isolated by project and identity, and the person does not need to sign in to Infisical. Mind your plan: each vault consumes one machine identity.
+**Each ADES SYSTEM account (and team) then gets its vault when created**: an Infisical project and a machine identity that sees only it. No action from the person. Infisical does not allow creating a real sign-in account on someone's behalf (signing up requires their email): the vault is therefore isolated by project and identity, and the person does not need to sign in to Infisical. Mind your plan: each vault consumes one machine identity.
 
 **Option: your own Infisical account.** To keep your secrets with you rather than in the central vault, you can connect your account from your account page ("Mon Vault", My Vault), once, in two minutes:
 
 1. Create your free account on app.infisical.com.
-2. Create an "ADÈS" project and copy its **Project ID**.
+2. Create an "ADES SYSTEM" project and copy its **Project ID**.
 3. In that project, add a machine identity (role *Member*), open Universal Auth, copy the **Client ID** and create a **Client Secret**.
-4. Paste the three values into "Mon Vault". ADÈS checks, copies the keys already entered locally, then files everything in your account.
+4. Paste the three values into "Mon Vault". ADES SYSTEM checks, copies the keys already entered locally, then files everything in your account.
 
-**Each ADÈS project is a folder in that same Infisical account** (`project-name--identifier`), created automatically. A key stored at the root applies to all your projects; a key in a project folder takes precedence over the root one for that project only. A team has its own Infisical account, connected by the ONE account.
+**Each ADES SYSTEM project is a folder in that same Infisical account** (`project-name--identifier`), created automatically. A key stored at the root applies to all your projects; a key in a project folder takes precedence over the root one for that project only. A team has its own Infisical account, connected by the ONE account.
 
 To **host Infisical yourself**, with one vault per person and per team:
 

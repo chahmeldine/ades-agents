@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { buildSite } from "./build.mjs";
 
 const names = await buildSite();
-const pages = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await readFile(new URL(`dist/${n === "index" ? "" : `${n}/`}index.html`, import.meta.url), "utf8")])));
+const pages = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await readFile(new URL(`dist/${n}.html`, import.meta.url), "utf8")])));
 
 test("les quatre pages sont complètes sans JavaScript", () => {
   assert.deepEqual(names.sort(), ["enginops", "glossaire", "index", "telecharger"]);
@@ -12,7 +12,7 @@ test("les quatre pages sont complètes sans JavaScript", () => {
 });
 test("chaque lien et chaque image du site existe", async () => {
   for (const html of Object.values(pages)) for (const [, url] of html.matchAll(/(?:href|src)="(\/[^"#]*)/g))
-    await access(new URL(`dist${url}${/\.\w+$/.test(url) ? "" : `${url === "/" ? "" : "/"}index.html`}`, import.meta.url));
+    await access(new URL(`dist${url === "/" ? "/index" : url}${/\.\w+$/.test(url) ? "" : ".html"}`, import.meta.url));
 });
 test("les dix Spaces ont leur capture", async () => {
   assert.equal(new Set([...pages.index.matchAll(/\/captures\/([\w]+)\.webp/g)].map((m) => m[1])).size, 11);

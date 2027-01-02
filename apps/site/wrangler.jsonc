@@ -1,0 +1,6 @@
+// Cloudflare Pages : npm run deploy construit le site et l'envoie.
+{
+  "name": "ades-system",
+  "compatibility_date": "2027-01-01",
+  "pages_build_output_dir": "dist"
+}

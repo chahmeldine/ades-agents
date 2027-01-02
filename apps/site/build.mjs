@@ -5,8 +5,8 @@ import { build } from "esbuild";
 import { parseDocument } from "htmlparser2";
 
 const root = new URL(".", import.meta.url), at = (p) => new URL(p, root);
-const SITE = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
-const ABOUT = "ADES est un environnement agentique open source : des agents créent vos projets, leurs Spaces et leurs fichiers, et vous gardez la main.";
+const SITE = process.env.SITE_URL || "https://ades-system.pages.dev";
+const ABOUT = "ADES SYSTEM est un environnement agentique open source : des agents créent vos projets, leurs Spaces et leurs fichiers, et vous gardez la main.";
 const text = (n) => n.data ?? (n.children ?? []).map(text).join("");
 const find = (n, test) => { if (test(n)) return n; for (const c of n.children ?? []) { const f = find(c, test); if (f) return f; } return null; };
 
@@ -53,8 +53,7 @@ export async function buildSite() {
     const p = pages[name], path = name === "index" ? "" : name;
     const js = Object.entries(metafile.outputs).find(([, o]) => o.entryPoint?.endsWith(`.build/${name}.mjs`))[0].replace(/^dist/, "");
     const body = await renderToString((await import(pathToFileURL(new URL(`${name}.page.mjs`, tmp).pathname.replace(/^\/([A-Z]:)/i, "$1")).href)).default());
-    await mkdir(new URL(path ? `${path}/` : "./", out), { recursive: true });
-    await writeFile(new URL(`${path ? `${path}/` : ""}index.html`, out), `<!doctype html>
+    await writeFile(new URL(`${name}.html`, out), `<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -63,7 +62,9 @@ export async function buildSite() {
 <meta name="description" content="${ABOUT}">
 <meta property="og:title" content="${p.title}">
 <meta property="og:description" content="${ABOUT}">
-<meta property="og:type" content="website">${SITE ? `\n<meta property="og:image" content="${SITE}/partage.jpg">\n<link rel="canonical" href="${SITE}/${path}">` : ""}
+<meta property="og:type" content="website">
+<meta property="og:image" content="${SITE}/partage.jpg">
+<link rel="canonical" href="${SITE}/${path}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">

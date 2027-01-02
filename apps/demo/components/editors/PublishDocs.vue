@@ -54,7 +54,7 @@ void load();
       </template>
       <template v-else>
         <p>Toutes les notes du projet deviennent un site, avec une adresse. Les notes protégées n'y sont pas.</p>
-        <button type="button" class="choice" :disabled="busy" @click="publish(['acrom'])">Adresse d'ADÈS</button>
+        <button type="button" class="choice" :disabled="busy" @click="publish(['acrom'])">Adresse d'ADES SYSTEM</button>
         <button type="button" class="choice" :disabled="busy" @click="publish(['vercel'])">Vercel</button>
       </template>
       <p v-if="note" role="status" class="bad">{{ note }}</p>

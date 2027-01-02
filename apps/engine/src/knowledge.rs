@@ -515,7 +515,7 @@ impl App {
             let pages: serde_json::Map<String, Value> = out.files.iter().filter(|f| f.0.ends_with(".md")).map(|f| (f.0[..f.0.len() - 3].to_string(), f.1.clone().into())).collect();
             self.db.run("insert into docs_public(project,token,ts,pages) values(?,?,?,?) on conflict(project) do update set token=excluded.token, ts=excluded.ts, pages=excluded.pages",
                 params![project, token, now(), json!({ "name": name, "pages": pages, "menu": out.menu }).to_string()])?;
-            json!({ "name": "Adresse d'ADÈS", "ok": true, "kind": "site", "detail": "en ligne", "token": token })
+            json!({ "name": "Adresse d'ADES SYSTEM", "ok": true, "kind": "site", "detail": "en ligne", "token": token })
         };
         let ok = step["ok"].as_bool().unwrap_or(false);
         let detail = step["detail"].as_str().unwrap_or_default();

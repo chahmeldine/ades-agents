@@ -8,5 +8,5 @@ export default defineNuxtConfig({
   // Écoute locale uniquement : l'application peut lire des dossiers et lancer des agents.
   devServer: { host: "127.0.0.1" },
   // Favicon : le logo ADÈS (design/logo/acrom-logo.svg).
-  app: { head: { title: "ADÈS", link: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }] } },
+  app: { head: { title: "ADES SYSTEM", link: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }] } },
 });

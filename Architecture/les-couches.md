@@ -6,7 +6,7 @@ order: 0
 
 # How the layers work
 
-ADÈS is a stack of five layers. Each one talks only to its neighbour, and each one can be replaced without touching the others.
+ADES SYSTEM is a stack of five layers. Each one talks only to its neighbour, and each one can be replaced without touching the others.
 
 ```mermaid
 flowchart TB
@@ -45,7 +45,7 @@ flowchart TB
 | 2. Server | check every request, apply the rules | trust a model | FastAPI | FastAPI |
 | 3. Agents | understand, plan, write, delegate | touch the disk or the keys directly | Claude Agent SDK, Codex, or another model | any provider |
 | 4. Tools and Vault | execute a precise action | improvise | TypeScript code, Infisical | other tools, another vault |
-| 5. Data | keep | depend on ADÈS to be read | folders, Git, SQLite | Postgres, S3 storage |
+| 5. Data | keep | depend on ADES SYSTEM to be read | folders, Git, SQLite | Postgres, S3 storage |
 
 ## One request, end to end
 

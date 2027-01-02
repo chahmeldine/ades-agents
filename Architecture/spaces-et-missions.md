@@ -18,7 +18,7 @@ flowchart TD
     S3 --> A3["pages"]
 ```
 
-A **project** is a real folder on disk. A **Space** is a subfolder with its tool, its agents and its specs. Everything can be opened without ADÈS.
+A **project** is a real folder on disk. A **Space** is a subfolder with its tool, its agents and its specs. Everything can be opened without ADES SYSTEM.
 
 ## A mission
 
@@ -36,7 +36,7 @@ stateDiagram-v2
     Approved --> [*]
 ```
 
-**ADÈS works on its own.** What THREE has checked becomes `stable` without waiting for you: you can edit everything or go back to an earlier version. You step in only in three cases:
+**ADES SYSTEM works on its own.** What THREE has checked becomes `stable` without waiting for you: you can edit everything or go back to an earlier version. You step in only in three cases:
 
 - **You asked for it**: "show me first", "I want to approve", or an instruction in the Space specs. The mission stops at "To approve".
 - **Information is missing**: THREE asks you a precise question in its discussion (FOURTH never talks to you: it passes it to THREE). Your answer restarts the mission.

@@ -24,7 +24,7 @@ export const appTour = (): Tour => ({
   id: "app",
   who: "ONE",
   steps: [
-    { scene: "bonjour", title: "Salut, je suis ONE", text: "Je suis ton assistant. C'est moi qui t'aide à créer tes projets. Je te montre comment ADÈS fonctionne, puis où sont les choses. Tu peux passer à tout moment." },
+    { scene: "bonjour", title: "Salut, je suis ONE", text: "Je suis ton assistant. C'est moi qui t'aide à créer tes projets. Je te montre comment ADES SYSTEM fonctionne, puis où sont les choses. Tu peux passer à tout moment." },
     { scene: "immeuble", title: "Imagine une entreprise", text: "Ton compte, c'est l'immeuble. Chaque projet occupe un étage. Sur cet étage, chaque Space est un bureau : les développeurs, les designers, la comptabilité." },
     { scene: "bureau", title: "Dans chaque bureau", text: "Un responsable, THREE, et son équipe, FOURTH. Tu parles au responsable : il répartit le travail, le vérifie, puis te le soumet. Tu peux aussi travailler toi-même dans le bureau, avec eux." },
     { scene: "roles", title: "Qui fait quoi", text: "Toi, tu diriges et tu valides. Moi, ONE, je crée les projets. Chaque projet a son directeur, TWO, qui reçoit tes demandes et les confie aux bureaux." },

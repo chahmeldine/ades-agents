@@ -506,7 +506,7 @@ impl App {
                 let plan = self.create_plan(ctx, mission, &json!(steps)).map_err(said_no)?;
                 Ok(self.advance_plan(&plan).map_err(said_no)? + &note)
             }),
-            Tool::new("plan_work", "Quand le travail touche plusieurs Spaces, ou qu'un Space a besoin de ce qu'un autre produit : pose un plan. Chaque étape est {id, space, task, after?, needs?}. « after » : les id d'étapes à finir avant. « needs » : ce que l'étape doit recevoir d'un autre Space, [{space, what}] où « what » est un fichier ou un fact. ADÈS remet lui-même ces informations à THREE, dans l'ordre, et s'arrête si l'une manque. Pour une seule tâche dans un seul Space, utilise delegate.", &[("steps", "liste de {id, space, task, after?: liste d'id, needs?: liste de {space, what}}")], move |a| {
+            Tool::new("plan_work", "Quand le travail touche plusieurs Spaces, ou qu'un Space a besoin de ce qu'un autre produit : pose un plan. Chaque étape est {id, space, task, after?, needs?}. « after » : les id d'étapes à finir avant. « needs » : ce que l'étape doit recevoir d'un autre Space, [{space, what}] où « what » est un fichier ou un fact. ADES SYSTEM remet lui-même ces informations à THREE, dans l'ordre, et s'arrête si l'une manque. Pour une seule tâche dans un seul Space, utilise delegate.", &[("steps", "liste de {id, space, task, after?: liste d'id, needs?: liste de {space, what}}")], move |a| {
                 let plan = self.create_plan(ctx, mission, &a["steps"]).map_err(said_no)?;
                 self.advance_plan(&plan).map_err(said_no)
             }),

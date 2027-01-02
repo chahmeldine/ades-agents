@@ -83,7 +83,7 @@ flowchart LR
 | One tab per application | its folder only: its files, its terminal, its page |
 | The explorer | the real content of the folder, without `node_modules`, `.git` or `.env` |
 | The editor | Monaco, the VS Code engine |
-| The browser | a page of the Space: an iframe served by ADÈS, reloaded when the code changes, isolated by the server. Any other site: a real Chrome or Edge without a window, one per Space |
+| The browser | a page of the Space: an iframe served by ADES SYSTEM, reloaded when the code changes, isolated by the server. Any other site: a real Chrome or Edge without a window, one per Space |
 | The terminal | a real shell, opened in the folder of the application, **reserved for the person**. Agents run their commands in their own shell, never in yours |
 
 ## The Documents Space
@@ -100,7 +100,7 @@ When an agent must read a PDF, a Word or an Excel file, the server extracts the 
 
 ## SPACE.md
 
-It is the pocket memory of the Space. ADÈS keeps it up to date:
+It is the pocket memory of the Space. ADES SYSTEM keeps it up to date:
 
 ```md
 # Site
@@ -117,10 +117,10 @@ Un site vitrine d'une page. Pas de framework.
 - 2026-12-14 10:32 · THREE-Site · terminé · Ajouter la page Tarifs
 
 ## Notes
-Tout ce qui est écrit ici n'est jamais réécrit par ADÈS.
+Tout ce qui est écrit ici n'est jamais réécrit par ADES SYSTEM.
 ```
 
-The sections are: goal and rules, figures, log, notes. What you write under Notes is never rewritten by ADÈS. An agent entering the Space reads this file and knows where it is, what is expected and what has already been done.
+The sections are: goal and rules, figures, log, notes. What you write under Notes is never rewritten by ADES SYSTEM. An agent entering the Space reads this file and knows where it is, what is expected and what has already been done.
 
 ## Adding a new Space type
 

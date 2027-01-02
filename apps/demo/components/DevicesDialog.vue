@@ -26,7 +26,7 @@ onBeforeUnmount(() => clearInterval(timer));
   <div class="veil" @click.self="emit('close')">
     <div class="box" role="dialog" aria-label="Appareils">
       <h2>Appareils</h2>
-      <p class="sub">Ouvre ton ADÈS depuis un téléphone ou une tablette. Cet ordinateur reste allumé. La connexion passe par un tunnel Cloudflare, qui peut voir ce qui y circule.</p>
+      <p class="sub">Ouvre ton ADES SYSTEM depuis un téléphone ou une tablette. Cet ordinateur reste allumé. La connexion passe par un tunnel Cloudflare, qui peut voir ce qui y circule.</p>
       <div v-for="p in state.pending" :key="p.id" class="row ask">
         <span>« {{ p.name }} » demande l'accès</span>
         <button type="button" @click="act('refuse', p.id)">Refuser</button>

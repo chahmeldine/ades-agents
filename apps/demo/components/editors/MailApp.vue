@@ -222,7 +222,7 @@ watch(() => ws.open, async (path: string) => {
     </div>
 
     <div v-if="autos" class="autos">
-      <p v-if="!rules.length" class="dim">Aucune automatisation. Elles tournent tant qu'ADÈS est ouvert.</p>
+      <p v-if="!rules.length" class="dim">Aucune automatisation. Elles tournent tant qu'ADES SYSTEM est ouvert.</p>
       <div v-for="r in rules" :key="r.id" class="rule">
         <div><b>{{ r.trigger === "mail" ? `À chaque nouveau mail${r.filter ? ` contenant « ${r.filter} »` : ""}` : `Toutes les ${r.minutes} min` }}</b><p>{{ r.instruction }}</p></div>
         <button type="button" @click="act(r.enabled ? 'off' : 'on', r.id)">{{ r.enabled ? "Arrêter" : "Activer" }}</button>

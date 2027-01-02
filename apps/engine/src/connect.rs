@@ -51,7 +51,7 @@ fn tunnel(port: u16) -> Result<(Child, String)> {
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|_| refused("Pour ouvrir ADÈS depuis un téléphone, installe cloudflared (developers.cloudflare.com) puis réessaie."))?;
+        .map_err(|_| refused("Pour ouvrir ADES SYSTEM depuis un téléphone, installe cloudflared (developers.cloudflare.com) puis réessaie."))?;
     let log = child.stderr.take().ok_or_else(|| refused("Tunnel impossible"))?;
     let (found, wait) = mpsc::channel();
     std::thread::spawn(move || {
@@ -185,9 +185,9 @@ impl App {
 }
 
 /// La page que voit le téléphone avant d'être approuvé.
-pub(crate) const PAGE: &str = r#"<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ADÈS</title>
+pub(crate) const PAGE: &str = r#"<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ADES SYSTEM</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0B0A12;color:#E8E6F5;font:16px system-ui}main{width:min(320px,90vw);display:grid;gap:12px;text-align:center}input,button{font:inherit;border:0;border-radius:10px;padding:13px}input{background:#1C1A2E;color:inherit}button{background:#7B6EF6;color:#0B0A12;font-weight:700}</style>
-<main><h1>ADÈS</h1><p id="s">Donne un nom à cet appareil.</p><input id="n" placeholder="Mon téléphone" maxlength="40"><button id="b">Demander l'accès</button></main>
+<main><h1>ADES SYSTEM</h1><p id="s">Donne un nom à cet appareil.</p><input id="n" placeholder="Mon téléphone" maxlength="40"><button id="b">Demander l'accès</button></main>
 <script>
 const code=location.hash.slice(1),s=document.getElementById('s'),b=document.getElementById('b'),n=document.getElementById('n');
 history.replaceState(null,'',location.pathname);

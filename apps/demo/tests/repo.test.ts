@@ -4,7 +4,7 @@ import { machine, review, waiting } from "../proto/repo";
 describe("où est le code", () => {
   it("dit la machine qui garde les fichiers", () => {
     expect(machine("http://localhost:47300/")).toBe("Sur cet ordinateur");
-    expect(machine("https://ades.exemple.fr/")).toBe("Sur le serveur ADÈS");
+    expect(machine("https://ades.exemple.fr/")).toBe("Sur le serveur ADES SYSTEM");
   });
   it("dit ce qui n'est pas encore dans le dépôt", () => {
     expect(waiting(1)).toBe("1 fichier modifié ici, pas encore dans le dépôt");

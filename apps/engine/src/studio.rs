@@ -55,7 +55,7 @@ fn ffmpeg(args: &[String]) -> Result<()> {
     match run(&mut command, Duration::from_secs(900)) {
         Ok(true) => Ok(()),
         Ok(false) => Err(refused("Ce montage n'a pas pu être fabriqué (fichier abîmé ou format non géré).")),
-        Err(e) if e.kind() == ErrorKind::NotFound => Err(refused("Le montage demande ffmpeg, qu'ADÈS n'a pas pu installer : vérifie la connexion puis réessaie.")),
+        Err(e) if e.kind() == ErrorKind::NotFound => Err(refused("Le montage demande ffmpeg, qu'ADES SYSTEM n'a pas pu installer : vérifie la connexion puis réessaie.")),
         Err(_) => Err(refused("ffmpeg ne démarre pas.")),
     }
 }

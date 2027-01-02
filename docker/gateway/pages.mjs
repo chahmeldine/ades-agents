@@ -2,7 +2,7 @@
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const shell = (title, body) => `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>${esc(title)} · ADÈS</title><style>
+<title>${esc(title)} · ADES SYSTEM</title><style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0B0A12;color:#E8E6F5;font:15px/1.5 "DM Sans",system-ui,sans-serif}
 main{width:min(400px,calc(100vw - 32px));background:#100F1A;border:1px solid #252238;border-radius:16px;padding:28px;box-sizing:border-box;margin:24px 0}
 h1{font:600 22px/1.2 Syne,system-ui,sans-serif;margin:0 0 6px} h2{font-size:14px;margin:26px 0 8px;color:#A79EFA}
@@ -18,7 +18,7 @@ const msg = (m) => (m ? `<div class="msg" role="alert">${esc(m)}</div>` : "");
 const field = (name, label, type, extra = "") => `<label>${label}<input name="${name}" type="${type}" required ${extra}></label>`;
 const password = (name = "password", label = "Mot de passe") => field(name, label, "password", 'minlength="8" maxlength="128"');
 
-export const login = (m) => shell("Connexion", `<h1>ADÈS</h1><p>Connecte-toi pour ouvrir tes projets.</p>${msg(m)}
+export const login = (m) => shell("Connexion", `<h1>ADES SYSTEM</h1><p>Connecte-toi pour ouvrir tes projets.</p>${msg(m)}
 <form method="post" action="/_porte/connexion">${field("email", "Email", "email", "autofocus")}${password()}<button>Se connecter</button></form>`);
 
 export const setup = (m) => shell("Installation", `<h1>Bienvenue</h1><p>Crée le premier compte. Ce sera le compte de niveau ONE : accès complet, et c'est lui qui ajoute les autres personnes.</p>${msg(m)}
@@ -41,7 +41,7 @@ function vault(here, state) {
   if (!state) body = "<p>Ton espace ne répond pas pour le moment. Recharge la page dans quelques secondes.</p>";
   else if (state.managed) body = "<p>Ton Vault est prêt : il a été créé avec ton compte" + (here.team ? " d'équipe" : "") + ", avec un espace par projet. Rien à faire.</p>";
   else if (state.connected) body = "<p>Branché. Les clés sont dans ton compte Infisical, avec un dossier par projet.</p>" + post("infisical", { action: "disconnect" }, "Débrancher");
-  else body = "<p>Tes clés iront dans ton compte Infisical" + (here.team ? " d'équipe" : "") + ", avec un dossier par projet. Une seule fois, deux minutes :</p><p>1. Crée ton compte gratuit sur " + a("https://app.infisical.com/signup", "app.infisical.com") + "<br>2. Crée un projet « ADÈS » (Secrets Management) et copie son <b>Project ID</b><br>3. Dans ce projet : Access Control, Machine Identities, ajoute une identité avec le rôle <b>Member</b><br>4. Ouvre-la, Universal Auth : copie le <b>Client ID</b> et crée un <b>Client Secret</b></p>"
+  else body = "<p>Tes clés iront dans ton compte Infisical" + (here.team ? " d'équipe" : "") + ", avec un dossier par projet. Une seule fois, deux minutes :</p><p>1. Crée ton compte gratuit sur " + a("https://app.infisical.com/signup", "app.infisical.com") + "<br>2. Crée un projet « ADES SYSTEM » (Secrets Management) et copie son <b>Project ID</b><br>3. Dans ce projet : Access Control, Machine Identities, ajoute une identité avec le rôle <b>Member</b><br>4. Ouvre-la, Universal Auth : copie le <b>Client ID</b> et crée un <b>Client Secret</b></p>"
     + '<form method="post" action="/_porte/infisical">' + field("projectId", "Project ID", "text", 'autocomplete="off"') + field("clientId", "Client ID", "text", 'autocomplete="off"') + field("clientSecret", "Client Secret", "password", 'autocomplete="off"') + "<button>Brancher mon Infisical</button></form>";
   return "<h2>" + (here.team ? "Vault de l'équipe" : "Mon Vault") + "</h2>" + body;
 }
@@ -53,7 +53,7 @@ function teams(user, here, list, users) {
 }
 
 export const account = ({ user, users, here, list, gpt, infisical }, m) => shell("Compte", `<h1>${esc(user.name)}</h1><p>${esc(user.email)} · ${user.role === "admin" ? "Niveau 1 · ONE" : "Membre"}</p>${msg(m)}
-<a class="btn" href="/">Ouvrir ADÈS</a>
+<a class="btn" href="/">Ouvrir ADES SYSTEM</a>
 ${teams(user, here, list, users)}
 ${subscription(here, gpt)}
 ${vault(here, infisical)}

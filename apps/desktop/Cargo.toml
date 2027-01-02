@@ -1,8 +1,8 @@
 [package]
 name = "ades"
-version = "0.6.0"
+version = "0.6.1"
 edition = "2021"
-description = "ADÈS, l'application de bureau"
+description = "ADES SYSTEM, l'application de bureau"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

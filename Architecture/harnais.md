@@ -6,7 +6,7 @@ order: 4
 
 # The harness
 
-A language model only returns text. What makes it an agent is what surrounds it: its role, its tools, its limits, and what is done with its answer. In ADÈS that surrounding is called the **harness**, one per level, nested as in [the diagram](/architecture/les-agents).
+A language model only returns text. What makes it an agent is what surrounds it: its role, its tools, its limits, and what is done with its answer. In ADES SYSTEM that surrounding is called the **harness**, one per level, nested as in [the diagram](/architecture/les-agents).
 
 ## What each level receives
 

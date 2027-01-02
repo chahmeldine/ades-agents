@@ -6,7 +6,7 @@ order: 20
 
 # Tests
 
-How we know ADÈS works, and also what is not tested yet.
+How we know ADES SYSTEM works, and also what is not tested yet.
 
 ## The engine
 
@@ -24,17 +24,17 @@ pytest
 flowchart TD
   A["1. Requests are validated<br/>invalid data is refused by the server"] --> B["2. Automated tests<br/>pytest, Vitest"]
   B --> C["3. CI<br/>GitHub Actions replays everything on every push, on Linux<br/>+ lint, dependency audit, secret search"]
-  C --> D["4. Manual check<br/>open ADÈS and walk the journey, with a real model"]
+  C --> D["4. Manual check<br/>open ADES SYSTEM and walk the journey, with a real model"]
 ```
 
 ## Testing agents without a model
 
-A test that calls an AI is slow, costly, and never gives the same answer twice. So ADÈS has a **simulated harness**: same agents, same tools, same checks, with answers written in advance. It replays the most important journey on every push:
+A test that calls an AI is slow, costly, and never gives the same answer twice. So ADES SYSTEM has a **simulated harness**: same agents, same tools, same checks, with answers written in advance. It replays the most important journey on every push:
 
 ```mermaid
 sequenceDiagram
   participant T as The test
-  participant A as ADÈS
+  participant A as ADES SYSTEM
   participant G as Throwaway Git repository
   T->>A: "I need terms of sale"
   A->>A: TWO → THREE-Légal → FOURTH-Rédacteur
@@ -90,7 +90,7 @@ Every push starts CI (`.github/workflows/ci.yml`), with one job per application.
 
 | Gap | Consequence | What it would take |
 |---|---|---|
-| The interface | a broken button is only seen by opening ADÈS | end-to-end tests (Playwright) |
+| The interface | a broken button is only seen by opening ADES SYSTEM | end-to-end tests (Playwright) |
 | Real model answers | a degraded prompt passes CI | an evaluation set, run on demand |
 | GitHub / Vercel / Render publishing | may break unnoticed | a test against fake providers |
 | The Store | a tool connection is not verified with the service | a control call at connection time |

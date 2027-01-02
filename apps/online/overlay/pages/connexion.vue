@@ -17,7 +17,7 @@ async function submit() {
 <template>
   <div class="page">
     <form @submit.prevent="submit">
-      <NuxtLink class="brand" to="/"><img src="/favicon.svg" alt="" />ADÈS</NuxtLink>
+      <NuxtLink class="brand" to="/"><img src="/favicon.svg" alt="" />ADES SYSTEM</NuxtLink>
       <h1>{{ signup ? "Essayer la démo" : "Content de te revoir" }}</h1>
       <label v-if="signup">Prénom<input v-model="name" required autocomplete="given-name" /></label>
       <label>Email<input v-model="email" type="email" required autocomplete="email" /></label>

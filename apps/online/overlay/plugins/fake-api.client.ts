@@ -5,7 +5,7 @@ const KEY = "acrom.demo.v1";
 const db: { projects: any; files: Record<string, Record<string, File_>>; chats: Record<string, any[]>; busy: Record<string, boolean> } = { projects: {}, files: {}, chats: {}, busy: {} };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...db, busy: {} })); } catch {} };
 const no = (message: string) => Object.assign(new Error(message), { data: { message } });
-const OFF = "Pas disponible dans la démo en ligne. ADÈS s'installe chez toi pour ça.";
+const OFF = "Pas disponible dans la démo en ligne. ADES SYSTEM s'installe chez toi pour ça.";
 
 const seed = (type: string, name: string): Record<string, File_> => {
   const at = Date.now();
@@ -27,8 +27,8 @@ function chat(b: any) {
   say(key, "Toi", b.text);
   db.busy[key] = true;
   const steps = b.space
-    ? [[`Je confie ça à mon FOURTH.`, "event"], [`C'est produit. Je relis avant de te le montrer.`, "event"], [`Relu, c'est conforme à ta demande.\n\nDans la démo, mes réponses sont écrites d'avance. Dans ADÈS installé chez toi, c'est le modèle de ton choix qui travaille ici, et la mission apparaît dans l'Historique avec ses tokens.`, "message"]]
-    : [[`Je regarde quel Space est concerné.`, "event"], [`Je confie la mission au THREE du Space. Il la fera produire par un FOURTH, puis la relira.`, "event"], [`C'est fait et relu. Rien ne part sans ta validation.\n\nDans la démo, mes réponses sont écrites d'avance. Dans ADÈS installé chez toi, c'est le modèle de ton choix qui travaille ici.`, "message"]];
+    ? [[`Je confie ça à mon FOURTH.`, "event"], [`C'est produit. Je relis avant de te le montrer.`, "event"], [`Relu, c'est conforme à ta demande.\n\nDans la démo, mes réponses sont écrites d'avance. Dans ADES SYSTEM installé chez toi, c'est le modèle de ton choix qui travaille ici, et la mission apparaît dans l'Historique avec ses tokens.`, "message"]]
+    : [[`Je regarde quel Space est concerné.`, "event"], [`Je confie la mission au THREE du Space. Il la fera produire par un FOURTH, puis la relira.`, "event"], [`C'est fait et relu. Rien ne part sans ta validation.\n\nDans la démo, mes réponses sont écrites d'avance. Dans ADES SYSTEM installé chez toi, c'est le modèle de ton choix qui travaille ici.`, "message"]];
   steps.forEach(([text, kind], i) => setTimeout(() => { say(key, lead, text!, kind); if (i === steps.length - 1) db.busy[key] = false; }, 1500 * (i + 1)));
   return { ok: true };
 }
@@ -74,7 +74,7 @@ function answer(path: string, method: string, q: any, b: any): any {
     case "/api/tools": return [];
     case "/api/skills": if (post) throw no(OFF); return [];
     case "/api/models": return { owned: [], families: [], total: 0, levels: {} };
-    case "/api/ui/one": return { reply: "Bonne idée. Dans ADÈS installé chez toi, je te poserais quelques questions puis je créerais le projet : Brief, Spaces, maquettes et un premier site. La démo en ligne ne crée pas de nouveau projet : ouvre un des projets d'exemple." };
+    case "/api/ui/one": return { reply: "Bonne idée. Dans ADES SYSTEM installé chez toi, je te poserais quelques questions puis je créerais le projet : Brief, Spaces, maquettes et un premier site. La démo en ligne ne crée pas de nouveau projet : ouvre un des projets d'exemple." };
     default: throw no(OFF);
   }
 }

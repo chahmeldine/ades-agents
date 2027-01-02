@@ -162,7 +162,7 @@ const importing = ref(false);
 async function importFiles(files: File[], at?: { x: number; y: number }) {
   const xd = files.filter((f) => DESIGN.test(f.name));
   for (const f of xd) await importDesign(new Uint8Array(await f.arrayBuffer()), f.name);
-  if (files.some((f) => /\.fig$/i.test(f.name))) props.ws.toast("Un .fig ne s'ouvre pas ici : exporte-le avec le module Figma « Exporter vers ADÈS »");
+  if (files.some((f) => /\.fig$/i.test(f.name))) props.ws.toast("Un .fig ne s'ouvre pas ici : exporte-le avec le module Figma « Exporter vers ADES SYSTEM »");
   if (xd.length && files.length === xd.length) return;
   const pics = files.filter((f) => /^image\//.test(f.type));
   if (!pics.length) return props.ws.toast("Formats acceptés : PNG, JPG, GIF, WebP, SVG");

@@ -185,7 +185,7 @@ onBeforeUnmount(() => { alive = false; clearTimeout(timer); });
         <label>Toutes les <input v-model.number="every" type="number" min="1" max="10080" /> min</label>
         <button type="button" class="main" @click="repeat">Programmer</button>
         <span v-for="r in mine" :key="r.id" class="chip">Toutes les {{ r.minutes }} min{{ r.enabled ? "" : " (arrêtée : le workflow a changé)" }}<button type="button" aria-label="Supprimer la répétition" @click="stopRule(r.id)">×</button></span>
-        <small>Tourne tant qu'ADÈS est ouvert. Si le workflow change, la répétition s'arrête.</small>
+        <small>Tourne tant qu'ADES SYSTEM est ouvert. Si le workflow change, la répétition s'arrête.</small>
       </div>
       <div ref="board" class="board" :style="{ backgroundPosition: `${view.x}px ${view.y}px`, backgroundSize: `${20 * view.z}px ${20 * view.z}px` }" @pointerdown.self="down($event)" @pointermove="move" @pointerup="up" @wheel.prevent="wheel">
         <div v-if="menu" class="palette">

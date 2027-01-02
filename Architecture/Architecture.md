@@ -6,7 +6,7 @@ order: -1
 
 # Architecture
 
-ADÈS is four parts: **an interface** in the browser, **a server** that decides everything, **agents** that the server runs, and **data** that stays on your machine.
+ADES SYSTEM is four parts: **an interface** in the browser, **a server** that decides everything, **agents** that the server runs, and **data** that stays on your machine.
 
 ```mermaid
 flowchart TB
@@ -36,13 +36,13 @@ flowchart TB
 
 1. **What must be safe lives in code, not in a prompt.** File confinement, one branch per mission, refusing to integrate an unapproved document: these are conditions the server executes. A model cannot negotiate them.
 2. **What may change sits behind an interface.** The model provider (`llm.py`), the vault (`vault.py`). You can move from Infisical to an encrypted file, or from Claude to another model, without touching the agents.
-3. **Your data stays readable outside ADÈS.** Projects are folders, code is in Git, the database is a SQLite file.
+3. **Your data stays readable outside ADES SYSTEM.** Projects are folders, code is in Git, the database is a SQLite file.
 
 ## Where to read
 
 | I want to understand… | Page |
 |---|---|
-| what the ADÈS components are called | [Component names](/architecture/nomenclature) |
+| what the ADES SYSTEM components are called | [Component names](/architecture/nomenclature) |
 | the philosophy and the cycle | [EnginOps and S.P.I.R.A.L.E](/architecture/enginops-spirale) |
 | how it works, start to finish | [How it works](/architecture/comment-ca-marche) |
 | how everything stacks up | [The layers](/architecture/les-couches) |

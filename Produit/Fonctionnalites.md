@@ -5,7 +5,7 @@ order: -1
 
 # Features
 
-Every ADÈS feature, always with the same four questions:
+Every ADES SYSTEM feature, always with the same four questions:
 
 - **What it is for**: what the person can do.
 - **Why**: the problem it solves.
@@ -57,12 +57,12 @@ flowchart LR
 
 ### Import an existing project
 
-**What it is for.** Give a folder path, a zip or a GitHub link. ADÈS reads the project, files the content into the right Spaces and fills the Brief.
+**What it is for.** Give a folder path, a zip or a GitHub link. ADES SYSTEM reads the project, files the content into the right Spaces and fills the Brief.
 
 **Why.** Nobody starts from zero. A tool that only works on projects created inside it is useless on day one.
 
 **How to check.**
-- The original folder is not modified: ADÈS works on a copy.
+- The original folder is not modified: ADES SYSTEM works on a copy.
 - No `.env`, key or `node_modules` was copied.
 - A Brief field with no source in the files stays empty instead of being made up.
 
@@ -84,7 +84,7 @@ flowchart LR
 
 ### OneBot: speak, and it does
 
-**What it is for.** Give an order aloud or by keyboard and see it executed in ADÈS: write a note, open a file, correct a value, ask TWO something.
+**What it is for.** Give an order aloud or by keyboard and see it executed in ADES SYSTEM: write a note, open a file, correct a value, ask TWO something.
 
 **Why.** A project is driven faster by saying it than by clicking. But an assistant that acts must stay under control: you turn it on, you cut it, and you approve anything that cannot be undone.
 
@@ -97,7 +97,7 @@ flowchart LR
 **How to check.**
 - Ask "delete the note": OneBot does not delete, it proposes, and the file goes to the bin only after your **Valider** (Approve).
 - The **Arrêt** (Stop) button is visible while it is on. After stopping, no command goes through.
-- OneBot sees only the ADÈS list of Spaces, files and facts, never the computer screen or a secret.
+- OneBot sees only the ADES SYSTEM list of Spaces, files and facts, never the computer screen or a secret.
 - Every command is a mission in History.
 
 **Automated test.** Yes, with a simulated model: target missing from the map or changed in between, repeated command, approval, emergency stop, simulation and guide modes. Not yet tried with a real language model.
@@ -180,7 +180,7 @@ Every Space opens on its **home page**: a summary counted on its real files, the
 
 ### The Knowledge Space
 
-**What it is for.** It is a Notion for the project, readable from ADÈS. It structures and gathers all the project information: design, software architecture, legal information, lore (with several sections if there are several), social networks and stats, changelog and history. There is only one per project, created with it. The project's "Documentation" menu opens it.
+**What it is for.** It is a Notion for the project, readable from ADES SYSTEM. It structures and gathers all the project information: design, software architecture, legal information, lore (with several sections if there are several), social networks and stats, changelog and history. There is only one per project, created with it. The project's "Documentation" menu opens it.
 
 **How it fills.** It takes what the other Spaces know: their harness (goal, rules, files, approved values), their history and their stable files. It updates **by itself**: as soon as a Space finishes some work, and as soon as a file becomes stable. Nothing to click. It also takes the social links and stats given by Communication-type Spaces. Collection:
 - THREE-Knowledge leads it, and it is the one writing in the Space.
@@ -201,15 +201,15 @@ What you write below the automatic block of a page is never erased. If you take 
 
 **The editor.** A Markdown editor. To link two files, write `[[file name]]` (or `[[name|shown text]]`). Ctrl+click a link to open the target. Under the editor: what the file cites, what cites it, what is still to create (one click creates it), and the link graph. A file can also cite a value of another Space with <code v-pre>{{space:file#fact}}</code>: it always shows today's value.
 
-**Publishing.** The **Publier la documentation** (Publish the documentation) button asks where to put it online, then gives you the address to share with people outside ADÈS. ADÈS collects first, so the documentation is up to date. `[[…]]` links become page links, sections become menu groups. Your action is the approval: nothing leaves by itself.
-- **ADÈS address**: ADÈS serves the documentation itself, read-only, at a secret address of your instance. Nothing to configure, but the address is reachable from outside only if your instance is. Republishing keeps the same address. It is the only address the gate lets through without sign-in.
-- **Vercel**: ADÈS sends the sources of a VitePress site to Vercel with the Vault key, and Vercel builds it.
+**Publishing.** The **Publier la documentation** (Publish the documentation) button asks where to put it online, then gives you the address to share with people outside ADES SYSTEM. ADES SYSTEM collects first, so the documentation is up to date. `[[…]]` links become page links, sections become menu groups. Your action is the approval: nothing leaves by itself.
+- **ADES SYSTEM address**: ADES SYSTEM serves the documentation itself, read-only, at a secret address of your instance. Nothing to configure, but the address is reachable from outside only if your instance is. Republishing keeps the same address. It is the only address the gate lets through without sign-in.
+- **Vercel**: ADES SYSTEM sends the sources of a VitePress site to Vercel with the Vault key, and Vercel builds it.
 
 **What is not published.** A Space, file or value protected against reading is neither collected nor published. A value that cannot be resolved becomes "[non publié]" (not published). A secret pasted in a file is masked.
 
 **How to check.** Have another Space finish some work: the pages appear in the sections, and the SIX mission and its THREE mission appear in History. If there is nothing new, no mission is created. Protect a Space against reading: its page, charter and history and changelog lines leave Knowledge immediately, and are not published. What you had written by hand in those pages stays, but does not go out. Write `[[other]]` in a file: "Cite" (Cites) shows it, and in the other file "Cité par" (Cited by) does too.
 
-**Not yet.** Vercel has not been tried with a real account (tested with a simulated response). The ADÈS address is tested server side, but not end to end behind the Docker gate. No way to withdraw a published documentation. Documentation already published before a protection stays online until you republish. When a project is created, ONE still writes the first documents (specifications, technologies, deployment) in the Knowledge Space: not settled. No file suggestions when typing `[[`.
+**Not yet.** Vercel has not been tried with a real account (tested with a simulated response). The ADES SYSTEM address is tested server side, but not end to end behind the Docker gate. No way to withdraw a published documentation. Documentation already published before a protection stays online until you republish. When a project is created, ONE still writes the first documents (specifications, technologies, deployment) in the Knowledge Space: not settled. No file suggestions when typing `[[`.
 
 There is no "Legal" or "Finance" type: they are Office-type Spaces that you set as you wish (see Protecting).
 
@@ -234,7 +234,7 @@ There is no "Legal" or "Finance" type: they are Office-type Spaces that you set 
 **Why.** A lawyer and a developer have neither the same tools nor the same rights. Neither do their agents.
 
 **How to check.**
-- Each Space is a real folder: what you see in ADÈS is what is on disk.
+- Each Space is a real folder: what you see in ADES SYSTEM is what is on disk.
 - A Design agent cannot modify a file of the Coding Space.
 
 **Automated test.** Partly: confinement of file tools, and canvas tools.
@@ -251,7 +251,7 @@ There is no "Legal" or "Finance" type: they are Office-type Spaces that you set 
 
 ### Taking over a Figma or Adobe XD mock-up
 
-**What it is for.** Import an `.xd`, or a Figma project through a small provided plug-in. Boards, shapes, texts and images arrive on the ADÈS canvas.
+**What it is for.** Import an `.xd`, or a Figma project through a small provided plug-in. Boards, shapes, texts and images arrive on the ADES SYSTEM canvas.
 
 **Why.** Mock-ups already exist elsewhere, sometimes for years.
 
@@ -314,7 +314,7 @@ Times are recorded in UTC to the millisecond and shown in local time.
 
 ### The Vault
 
-**What it is for.** Store keys and passwords, at account or project level. ADÈS uses them for you; agents never see them.
+**What it is for.** Store keys and passwords, at account or project level. ADES SYSTEM uses them for you; agents never see them.
 
 **Why.** Anything a model reads can come out in its answer. The only sure way not to leak a key is not to give it.
 
@@ -330,7 +330,7 @@ Times are recorded in UTC to the millisecond and shown in local time.
 
 **What it is for.** Add models (subscription, API key, aggregator), skills (`SKILL.md` files, from a catalogue or a GitHub address) and tools (MCP server, API key).
 
-**Why.** The best model changes every three months. ADÈS must depend on none.
+**Why.** The best model changes every three months. ADES SYSTEM must depend on none.
 
 **How to check.** Assign another model to an agent level, make a request: History shows the new model.
 
@@ -340,7 +340,7 @@ Times are recorded in UTC to the millisecond and shown in local time.
 
 ### Going live
 
-**What it is for.** Write "déploie" (deploy). ADÈS asks for confirmation, then pushes the code to GitHub (private repository), puts the site on Vercel and the API on Render, and files the addresses in Links.
+**What it is for.** Write "déploie" (deploy). ADES SYSTEM asks for confirmation, then pushes the code to GitHub (private repository), puts the site on Vercel and the API on Render, and files the addresses in Links.
 
 **Why.** A project that stays on a computer is not finished. But going live is irreversible: so it is always a person who decides.
 

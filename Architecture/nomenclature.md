@@ -6,22 +6,22 @@ order: 0
 
 # Component names
 
-**ADÈS is an agentic OS for putting AI agents to work on projects, in Spaces and under human approval.**
+**ADES SYSTEM is an agentic OS for putting AI agents to work on projects, in Spaces and under human approval.**
 
 | Project | Responsibility |
 |---|---|
 | EnginOps | Philosophy of engineering and operations |
 | SPIRALE | Operational framework in seven stages |
-| ADÈS | Agentic OS whose orchestration engine applies these principles |
+| ADES SYSTEM | Agentic OS whose orchestration engine applies these principles |
 | DreamOrb | Lab for experiments and case studies |
 
-The brand name is **ADÈS**. The repository name is `ades-agents`.
+The brand name is **ADES SYSTEM**. The repository name is `ades-agents`.
 
 ## Functional map
 
 ```mermaid
 flowchart TD
-    ADES["ADÈS"]
+    ADES["ADES SYSTEM"]
     ADES --> STYX["Styx — Communication"]
     ADES --> CHARON["Charon — Mission dispatch"]
     ADES --> CERBERUS["Cerberus — Security"]
@@ -101,7 +101,7 @@ Docker, gVisor and Firecracker illustrate different possible isolation levels. R
 
 ### Coding Space terminal (prototype)
 
-If `ADES_SANDBOX_KEY` is set, every terminal command runs in a throwaway [OpenSandbox](https://github.com/opensandbox-group/OpenSandbox) sandbox instead of on the machine running ADÈS. Without the key, nothing changes. Agents do not go through Tartaros yet.
+If `ADES_SANDBOX_KEY` is set, every terminal command runs in a throwaway [OpenSandbox](https://github.com/opensandbox-group/OpenSandbox) sandbox instead of on the machine running ADES SYSTEM. Without the key, nothing changes. Agents do not go through Tartaros yet.
 
 | Setting | Role | Default |
 |---|---|---|
@@ -151,7 +151,7 @@ State and invariant checks must be typed. Invariants have two more: `unchanged` 
 
 Lookout, the L of S.P.I.R.A.L.E, watches the result of Application and raises triggers. Evolution decides what comes next.
 
-Built: software published from ADÈS. Readings happen as long as the server runs. Each provider sheet sets a frequency (five minutes by default), adjustable target by target, with pause: ask TWO. A provider answering 429 is called again after the delay it asks for.
+Built: software published from ADES SYSTEM. Readings happen as long as the server runs. Each provider sheet sets a frequency (five minutes by default), adjustable target by target, with pause: ask TWO. A provider answering 429 is called again after the delay it asks for.
 
 | Trigger | Condition |
 |---|---|

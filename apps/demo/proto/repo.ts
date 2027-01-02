@@ -11,7 +11,7 @@ export const repo = reactive({
 });
 
 /** La machine où sont les fichiers : celle de la personne, ou le serveur qui fait tourner ADÈS. */
-export const machine = (url: string) => (onlyHere(url) ? "Sur cet ordinateur" : "Sur le serveur ADÈS");
+export const machine = (url: string) => (onlyHere(url) ? "Sur cet ordinateur" : "Sur le serveur ADES SYSTEM");
 /** Ce qui n'est pas encore dans le dépôt. */
 export const waiting = (n: number) => (n ? `${n} fichier${n > 1 ? "s" : ""} modifié${n > 1 ? "s" : ""} ici, pas encore dans le dépôt` : "Tes changements restent ici jusqu'à « Envoyer ».");
 /** La page du service où ouvrir une demande de fusion pour la branche courante. */

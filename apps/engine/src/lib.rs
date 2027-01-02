@@ -181,7 +181,7 @@ fn remote_refusal(app: &App, req: &Request) -> Option<&'static str> {
         return None;
     }
     if !app.known_device(req.headers()) {
-        return Some("Cet appareil n'est pas approuvé. Scanne le QR code affiché par ADÈS.");
+        return Some("Cet appareil n'est pas approuvé. Scanne le QR code affiché par ADES SYSTEM.");
     }
     (!connect::permitted(req.method(), path)).then_some("Cette action se fait sur l'ordinateur.")
 }
@@ -208,7 +208,7 @@ async fn gate(State(app): State<Shared>, req: Request, next: Next) -> Response {
         let known = req.headers().get_all(header::COOKIE).iter().filter_map(|v| v.to_str().ok()).flat_map(|v| v.split(';'))
             .any(|c| c.trim().strip_prefix("ades=").is_some_and(|k| same(k, key)));
         if !open && !known {
-            return fail(StatusCode::FORBIDDEN, "Ouvre ADÈS depuis son application");
+            return fail(StatusCode::FORBIDDEN, "Ouvre ADES SYSTEM depuis son application");
         }
     }
     next.run(req).await
@@ -286,7 +286,7 @@ async fn post_subscriptions(State(app): State<Shared>, Json(a): Json<Allowed>) -
 }
 
 async fn not_ported() -> Response {
-    fail(StatusCode::NOT_IMPLEMENTED, "Pas encore disponible dans cette version d'ADÈS")
+    fail(StatusCode::NOT_IMPLEMENTED, "Pas encore disponible dans cette version d'ADES SYSTEM")
 }
 
 fn asset(path: &str) -> Option<Response> {

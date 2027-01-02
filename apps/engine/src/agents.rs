@@ -664,7 +664,7 @@ impl App {
                     // La demande d'autorisation est écrite par le moteur : un agent ne peut pas la reformuler.
                     let hosts: Vec<String> = self.db.all("select host from login_asks where mission=? and ok=0", [&m.mission])?.iter().map(|r| text(r, "host").to_string()).collect();
                     if !hosts.is_empty() {
-                        m.ask = format!("{}\n\nAutorisation demandée par ADÈS : {}. Réponds « oui » pour l'autoriser.", m.ask, hosts.join(" ; "));
+                        m.ask = format!("{}\n\nAutorisation demandée par ADES SYSTEM : {}. Réponds « oui » pour l'autoriser.", m.ask, hosts.join(" ; "));
                     }
                     self.say(&m.key, &name, &m.ask, "message")?;
                     "await_info"

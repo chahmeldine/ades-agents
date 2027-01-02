@@ -137,7 +137,7 @@ impl App {
         let client = client()?;
         let (_, _, me) = call(client.get("https://api.github.com/user"), &token)?;
         let create = if me["login"] == owner.as_str() { "https://api.github.com/user/repos".to_string() } else { format!("https://api.github.com/orgs/{}/repos", crate::knowledge::quote(&owner)) };
-        let (ok, status, _) = call(client.post(create).json(&json!({ "name": name, "private": true, "description": "Créé par ADÈS" })), &token)?;
+        let (ok, status, _) = call(client.post(create).json(&json!({ "name": name, "private": true, "description": "Créé par ADES SYSTEM" })), &token)?;
         if !ok && status != 422 {
             return Ok(step("GitHub", false, "code", format!("création du dépôt refusée ({status})")));
         }
@@ -168,7 +168,7 @@ impl App {
                 git(&["reset", "-q", "--soft", "FETCH_HEAD"])?; // un dépôt vide n'a rien à reprendre
             }
             git(&["add", "-A"])?;
-            let _ = git(&["commit", "-q", "-m", "Publication par ADÈS"]); // rien à valider
+            let _ = git(&["commit", "-q", "-m", "Publication par ADES SYSTEM"]); // rien à valider
             git(&["push", "-q", &url, "HEAD:main"])
         };
         let pushed = push();

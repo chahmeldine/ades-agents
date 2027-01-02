@@ -2,9 +2,9 @@
 // Le premier écran, avant que l'application soit prête : le logo ADÈS.
 </script>
 <template>
-  <div class="splash" role="status" aria-label="ADÈS démarre">
-    <img src="/favicon.svg" alt="ADÈS" width="84" height="84" />
-    <b>ADÈS</b>
+  <div class="splash" role="status" aria-label="ADES SYSTEM démarre">
+    <img src="/favicon.svg" alt="ADES SYSTEM" width="84" height="84" />
+    <b>ADES SYSTEM</b>
     <i></i>
   </div>
 </template>

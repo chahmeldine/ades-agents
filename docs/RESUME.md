@@ -1,4 +1,4 @@
-# ADÈS — résumé du projet
+# ADES SYSTEM — résumé du projet
 
 État au 2 janvier 2027, version 0.6.0. Écrit à partir du code et du journal (`WORKLOG.md`).
 
@@ -54,9 +54,9 @@ Dans les Spaces, selon les fichiers : éditeur de documents, tableur, diapositiv
 - **Facts et artefacts** en base, avec les anciennes valeurs. Quand l'un change, les travaux qui en dépendent sont repris.
 - **Space Knowledge** : notes reliées entre elles, publication en ligne.
 - **Vault** à trois niveaux (compte, projet, Space). Les agents utilisent les secrets sans les voir.
-- **Mots de passe du navigateur** : lecture directe sur Mac et Linux ; sur Windows et Firefox, ADÈS ouvre la page d'export et prend le fichier tout seul.
+- **Mots de passe du navigateur** : lecture directe sur Mac et Linux ; sur Windows et Firefox, ADES SYSTEM ouvre la page d'export et prend le fichier tout seul.
 - **Store** : agents, compétences, modèles, outils.
-- **Automatisations** : à heure fixe ou quand une page web change, seulement tant qu'ADÈS est ouvert.
+- **Automatisations** : à heure fixe ou quand une page web change, seulement tant qu'ADES SYSTEM est ouvert.
 - **Historique** et points de restauration.
 - **Voix** : dictée sur l'ordinateur (Windows et Linux) et mode pilote, où TWO ou THREE conduit l'écran.
 - **Une branche Git par mission** : les agents n'écrivent jamais sur `main`.
@@ -86,7 +86,7 @@ Dossier `apps/engine/referentiel/` :
 
 Limite actuelle : les spécificités d'un Space sont écrites à **trois endroits**. `space-types.yaml` sert à choisir les Spaces ; les consignes des agents sont dans `apps/engine/src/agents.rs` (`kind_rules`) ; les widgets affichés sont dans `design/Acrom.dc.html` (`ALLOW`). Les moteurs et capacités du YAML sont déclarés mais ne changent pas l'écran.
 
-## Utiliser ADÈS sur ton PC
+## Utiliser ADES SYSTEM sur ton PC
 
 Il faut Git, Node.js et Rust. Dans le dossier `ades-agents` :
 

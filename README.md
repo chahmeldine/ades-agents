@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="design/logo/acrom-logo.svg" alt="ADÈS" width="84" />
+<img src="design/logo/acrom-logo.svg" alt="ADES SYSTEM" width="84" />
 
-# ADÈS
+# ADES SYSTEM
 
 **The agentic OS for putting AI agents to work on your projects, under your approval.**
 
 *Engineer the process, not just the product.*
 
-ADÈS has an orchestration engine that coordinates agents, Spaces and missions.
+ADES SYSTEM has an orchestration engine that coordinates agents, Spaces and missions.
 
 ![Nuxt](https://img.shields.io/badge/Nuxt_3-7B6EF6) ![TypeScript](https://img.shields.io/badge/TypeScript-7B6EF6) ![FastAPI](https://img.shields.io/badge/FastAPI-7B6EF6) ![LangGraph](https://img.shields.io/badge/LangGraph-7B6EF6) ![SQLite](https://img.shields.io/badge/SQLite-7B6EF6)
 
@@ -16,7 +16,7 @@ ADÈS has an orchestration engine that coordinates agents, Spaces and missions.
 
 </div>
 
-![Projects in ADÈS](docs/captures/projets.jpg)
+![Projects in ADES SYSTEM](docs/captures/projets.jpg)
 
 ## Install with one command
 
@@ -34,17 +34,17 @@ irm https://raw.githubusercontent.com/chahmeldine/ades-agents/main/install.ps1 |
 
 Both install the desktop application from the latest [published release](https://github.com/chahmeldine/ades-agents/releases). Until a release is published, or with `ADES_SERVEUR=1`, `install.sh` installs the server version with Docker and git into `~/ades` and opens it on `http://127.0.0.1:3000`. The packages are not signed yet. The application interface is in French. [Read the script](install.sh) · [Settings and server](Architecture/installer-chez-soi.md)
 
-## What ADÈS is
+## What ADES SYSTEM is
 
-You describe a project; agents split it into Spaces, produce, review each other; you approve. A single agent can produce. With ten of them on a real project, you need to know who did what, who may touch what, who reviewed it and what it costs. ADÈS answers with an organisation and a process.
+You describe a project; agents split it into Spaces, produce, review each other; you approve. A single agent can produce. With ten of them on a real project, you need to know who did what, who may touch what, who reviewed it and what it costs. ADES SYSTEM answers with an organisation and a process.
 
 ## The philosophy: EnginOps and S.P.I.R.A.L.E
 
-[EnginOps](https://github.com/chahmeldine/Enginops) designs the process that produces, validates and maintains the deliverable. [S.P.I.R.A.L.E](https://github.com/chahmeldine/Spirale-framework) is its cycle. ADÈS is the agentic system that runs it.
+[EnginOps](https://github.com/chahmeldine/Enginops) designs the process that produces, validates and maintains the deliverable. [S.P.I.R.A.L.E](https://github.com/chahmeldine/Spirale-framework) is its cycle. ADES SYSTEM is the agentic system that runs it.
 
 **S**pecification → **P**rescription → **I**teration → **R**eview → **A**pplication → **L**ookout → **E**volution
 
-Seven principles: understand before executing, make change explicit, progress without regressing, be able to redo and go back, prove before approving, automate while staying accountable, observe in order to adapt. Details: [EnginOps in ADÈS](Architecture/enginops-spirale.md).
+Seven principles: understand before executing, make change explicit, progress without regressing, be able to redo and go back, prove before approving, automate while staying accountable, observe in order to adapt. Details: [EnginOps in ADES SYSTEM](Architecture/enginops-spirale.md).
 
 ## The six agents
 
@@ -114,7 +114,7 @@ Everything below works by hand and through the agents, on the same files.
 | Design | Mock-ups with boards, curves, shape merging and prototype; SVG files; import from Figma and Adobe XD |
 | Images | Compose visuals, retouch, open Photoshop files with their layers, generate (with your image API) |
 | 3D | A script gives a model; its numbers become sliders; export to `.glb`, `.stl`, `.3mf`, `.step`, `.obj`, `.usdz` |
-| Video and audio | Montage: cuts, order, titles, fades, music (ADÈS downloads ffmpeg by itself at first launch if the machine has none) |
+| Video and audio | Montage: cuts, order, titles, fades, music (ADES SYSTEM downloads ffmpeg by itself at first launch if the machine has none) |
 | Mail | Receive, read, write, reply, attach, send; automations on new mail or on a schedule |
 | Workflows | Node canvas with lists, a judge that sends work back, agents chained across Spaces, scheduled runs |
 | Coding | One tab per application with editor, terminal and a real browser; one Git branch per mission |
@@ -150,7 +150,7 @@ Video titles, composed visuals and PDF creation also need Chrome, Edge or Chromi
 
 ## Developing
 
-On Windows, `tester.cmd` (double-click) updates the clone, builds without any installer and opens ADÈS in your browser. It needs Git, Node.js and Rust.
+On Windows, `tester.cmd` (double-click) updates the clone, builds without any installer and opens ADES SYSTEM in your browser. It needs Git, Node.js and Rust.
 
 Python 3.12 and Node 24, without Docker: [how to](Architecture/installer-chez-soi.md#developing-without-docker). Engine tests: `pytest` in `apps/api`.
 

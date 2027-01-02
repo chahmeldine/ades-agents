@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <header>
-      <a class="brand" href="/"><img src="/favicon.svg" alt="" />ADÈS</a>
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" />ADES SYSTEM</a>
       <nav>
         <a href="https://ades-agents-docs.vercel.app" target="_blank" rel="noopener">Documentation</a>
         <NuxtLink class="btn ghost" to="/connexion">Se connecter</NuxtLink>

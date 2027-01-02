@@ -1,5 +1,5 @@
 {
-  "name": "Exporter vers ADÈS",
+  "name": "Exporter vers ADES SYSTEM",
   "id": "acrom-export-dev",
   "api": "1.0.0",
   "main": "code.js",

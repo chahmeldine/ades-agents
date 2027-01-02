@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "description": "Le site qui présente ADES : accueil, EnginOps, glossaire, téléchargement.",
-  "scripts": { "build": "node build.mjs", "test": "node --test" },
+  "scripts": { "build": "node build.mjs", "deploy": "npm run build && npx --yes wrangler@4.40.0 pages deploy --branch main", "test": "node --test" },
   "engines": { "node": ">=20" },
   "dependencies": { "esbuild": "^0.28.2", "htmlparser2": "^12.0.0", "vue": "^3.5.49" }
 }

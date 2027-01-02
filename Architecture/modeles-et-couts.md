@@ -6,7 +6,7 @@ order: 21
 
 # Models and costs
 
-ADÈS depends on no provider. The choice of model is configuration, not code.
+ADES SYSTEM depends on no provider. The choice of model is configuration, not code.
 
 ```mermaid
 flowchart LR

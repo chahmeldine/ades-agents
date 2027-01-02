@@ -1807,7 +1807,7 @@ async fn get_cloud(State(app): State<Shared>, Query(q): Query<Space>) -> Result<
 async fn post_cloud(State(app): State<Shared>, Query(q): Query<Space>, headers: HeaderMap, Payload(d): Payload<CloudIn>) -> Result<Json<Value>> {
     from_page(&headers)?;
     if headers.get("x-acrom").and_then(|v| v.to_str().ok()) != Some("cloud") {
-        return Err(Error::Forbidden("Geste réservé à l'interface d'ADÈS".into()));
+        return Err(Error::Forbidden("Geste réservé à l'interface d'ADES SYSTEM".into()));
     }
     bounded(&d.folder, 500)?;
     work(move || Ok(Json(match d.action.as_str() {
@@ -1843,7 +1843,7 @@ async fn get_git(State(app): State<Shared>, Query(q): Query<Space>) -> Result<Js
 async fn post_git(State(app): State<Shared>, Query(q): Query<Space>, headers: HeaderMap, Payload(d): Payload<GitIn>) -> Result<Json<Value>> {
     from_page(&headers)?;
     if headers.get("x-acrom").and_then(|v| v.to_str().ok()) != Some("git") {
-        return Err(Error::Forbidden("Geste réservé à l'interface d'ADÈS".into()));
+        return Err(Error::Forbidden("Geste réservé à l'interface d'ADES SYSTEM".into()));
     }
     bounded(&d.repo, 300)?;
     bounded(&d.token, 500)?;
@@ -1862,7 +1862,7 @@ async fn post_git(State(app): State<Shared>, Query(q): Query<Space>, headers: He
 async fn post_term(State(app): State<Shared>, Query(q): Query<Space>, Query(at): Query<TermAt>, headers: HeaderMap, Payload(d): Payload<TermIn>) -> Result<Json<Value>> {
     from_page(&headers)?;
     if headers.get("x-acrom").and_then(|v| v.to_str().ok()) != Some("terminal") {
-        return Err(Error::Forbidden("Geste réservé à l'interface d'ADÈS".into()));
+        return Err(Error::Forbidden("Geste réservé à l'interface d'ADES SYSTEM".into()));
     }
     bounded(&d.command, 2000)?;
     let (key, folder) = terminal(&app, &q, &at)?;
@@ -2054,7 +2054,7 @@ async fn post_publish(State(app): State<Shared>, headers: HeaderMap, Payload(d):
             let task = format!("Publier : {}", d.text.chars().take(150).collect::<String>());
             let mission = app.create_mission(&d.project, level, &agent, "Toi", &task, Some("Toi"), None)?;
             app.say(&key, "Toi", &d.text, "message")?;
-            app.say(&key, &agent, "Je publie : code sur GitHub, site sur Vercel, API sur Render. Les clés restent dans le Vault : ADÈS s'en sert sans me les montrer.", "event")?;
+            app.say(&key, &agent, "Je publie : code sur GitHub, site sur Vercel, API sur Render. Les clés restent dans le Vault : ADES SYSTEM s'en sert sans me les montrer.", "event")?;
             let steps = match app.publish_site(&d.project, &d.project_name) {
                 Ok(steps) => steps,
                 Err(e) => {

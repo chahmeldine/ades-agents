@@ -12,7 +12,7 @@ test("sur un site, chercher est libre, envoyer attend la personne", () => {
   expect(siteNeedsYes({ do: "click" }, spot({ label: "Buy now" }))).toContain("Buy now");
   expect(siteNeedsYes({ do: "key", key: "enter" }, spot({ kind: "champ", free: false }))).toBe("valider ce formulaire");
 });
-test("les éléments du site suivent ceux d'ADÈS", () => {
+test("les éléments du site suivent ceux d'ADES SYSTEM", () => {
   const screen = [{ n: 1, kind: "bouton", label: "Recharger", value: "" }], spots = withSite(screen, [spot({ id: 7, label: "Accueil", kind: "lien" })]);
   expect(spots.get(2)?.id).toBe(7);
   expect(screen[1]).toEqual({ n: 2, kind: "site, lien", label: "Accueil", value: "" });

@@ -268,3 +268,11 @@ Mise à jour en chaîne (Chérif : « quand un fact est modifié, tout ce qui en
 - Téléchargement : la page lit la dernière version publiée sur GitHub et propose ses fichiers. Écarté : des liens écrits dans la page, qui auraient pointé vers l'ancienne version à chaque sortie. Tant qu'aucune version n'est publiée, la carte dit « Bientôt ».
 - Écarté : réécrire les pages en composants Nuxt. Une page retouchée dans Claude Design se recopie ici sans traduction.
 - Captures : projet d'exemple Atelier Luciole, sans donnée réelle. Pour les refaire, 1440 × 900 en double définition, chat et explorateur repliés, puis WebP de 1800 px.
+
+## Le produit s'appelle ADES SYSTEM (2 janv. 2027)
+
+- Décidé par la personne : le nom affiché passe de « ADÈS » à « ADES SYSTEM » (application, messages, installeurs, site, doc). « ADES Connect » reste le nom de la fonction.
+- Gardés tels quels : l'identifiant de l'application, le dossier de données, le dossier de synchronisation `ADES/`, l'auteur des commits et les variables `ADES_*`. Les changer aurait coupé les projets existants de leurs fichiers.
+- Version 0.6.1 : les installeurs 0.6.0 portent l'ancien nom et n'ont jamais été publiés.
+- Site : hébergé sur Cloudflare Pages (`npm run deploy` dans `apps/site`), à la demande de la personne, au lieu de Vercel.
+- Site : « chiffré de bout en bout » retiré pour ADES Connect, car ce n'est pas encore construit.

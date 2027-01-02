@@ -31,7 +31,7 @@ test("un widget seul prend toute la place, et le partage se refait à chaque ajo
   expect(board({ ide: [7, 4], web: [5, 6] }, { s: [9, 50] }).show()).toMatchObject({ ide: [9, 1], web: [3, 1] });
   expect(board({ ide: [7, 4], web: [5, 6] }, {}, { wNarrow: true }).show()).toMatchObject({ ide: [12, 1], web: [12, 1] });
 });
-test("dans ADÈS, Coding s'ouvre sur son accueil en page entière, et chaque projet a son onglet", () => {
+test("dans ADES SYSTEM, Coding s'ouvre sur son accueil en page entière, et chaque projet a son onglet", () => {
   const b = board({}, {}, { boards: {}, reel: true }), names = () => b.show().v.tabsList.map((t: any) => t.name);
   expect(names()).toEqual(["Accueil"]);
   expect(b.show().v).toMatchObject({ tabHome: true, tabWork: false, avecW: false, tabNow: { id: "accueil", home: true } });

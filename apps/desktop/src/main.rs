@@ -35,12 +35,12 @@ fn main() {
                     }
                     inside
                 })
-                .title("ADÈS")
+                .title("ADES SYSTEM")
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(900.0, 600.0)
                 .build()?;
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("ADÈS n'a pas pu démarrer");
+        .expect("ADES SYSTEM n'a pas pu démarrer");
 }

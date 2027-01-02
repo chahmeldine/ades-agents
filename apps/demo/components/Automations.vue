@@ -34,7 +34,7 @@ const open = (id: string) => props.logic.setState({ page: "project", project: id
 <template>
   <div class="autos">
     <h1>Automatisations</h1>
-    <p class="sous">{{ project ? "Ce que TWO refait sans que tu le demandes." : "Tout ce qui se répète, sur tous tes projets." }} Elles tournent tant qu'ADÈS est ouverte.</p>
+    <p class="sous">{{ project ? "Ce que TWO refait sans que tu le demandes." : "Tout ce qui se répète, sur tous tes projets." }} Elles tournent tant qu'ADES SYSTEM est ouvert.</p>
     <form v-if="project" @submit.prevent="add">
       <textarea v-model="text" rows="3" aria-label="Que doit faire TWO ?" placeholder="Que doit faire TWO ? Ex. : fais le point sur l'avancement et prépare le message de la semaine." />
       <div class="ligne">

@@ -1,4 +1,4 @@
-# Tranche démo ADÈS (Nuxt + Nitro + SQLite)
+# Tranche démo ADES SYSTEM (Nuxt + Nitro + SQLite)
 
 ```
 npm install

@@ -6,13 +6,13 @@ order: 0
 
 # How it works
 
-ADÈS in one technical sentence: **a Nuxt interface, a FastAPI backend, agents orchestrated by LangGraph, and folders on a disk.**
+ADES SYSTEM in one technical sentence: **a Nuxt interface, a FastAPI backend, agents orchestrated by LangGraph, and folders on a disk.**
 
 This page explains the whole thing, from the install command to the delivered work (approved by you only if you asked for it). The table [at the bottom](#what-works-what-remains) says what already works and what is left to do.
 
 ## Two ways to run it
 
-It is the same ADÈS and the same command. Only the machine changes.
+It is the same ADES SYSTEM and the same command. Only the machine changes.
 
 | | At home | On a VPS |
 |---|---|---|
@@ -50,7 +50,7 @@ flowchart TB
 | Interface | Nuxt 3 | What you see. Built once into static files, no Node server to run for it |
 | Backend | FastAPI (Python 3.12), `apps/api/` | All the routes, all the rules. It also serves the interface |
 | Agents | LangGraph (Python) | The sequence of a mission: who works, who checks, when we wait for the human |
-| Data | SQLite + folders | One database file and folders readable without ADÈS |
+| Data | SQLite + folders | One database file and folders readable without ADES SYSTEM |
 | Secrets | Infisical, or local encrypted vault | Keeps the keys. Agents do not see them |
 | Memory | Qdrant + Meilisearch | Search by meaning and by words inside a project |
 | Accounts | Better Auth, in the gate | Sign-in, teams, one container per person or team |
@@ -148,7 +148,7 @@ Agents are tied to no provider. You choose per level: a large model for TWO, a l
 |---|---|
 | A ChatGPT subscription | **Connecter mon abonnement ChatGPT** (Connect my subscription) on the `/compte` page |
 | An API key | Put it in the Vault, then pick the model in the Store |
-| Ollama on your machine | Nothing, ADÈS finds it |
+| Ollama on your machine | Nothing, ADES SYSTEM finds it |
 
 ## The Vault
 

@@ -33,7 +33,7 @@ flowchart TB
   BR -->|"6. 'online: https://…'"| AG
 ```
 
-1. **The vault** keeps the values. It is OpenBao, the API-driven central vault (each ADÈS account automatically gets an account, an isolated space and its token), the central Infisical, your own Infisical account if you connected it, or an encrypted file on the machine as long as it is not connected. Each ADÈS project is a **folder** in it; a project key takes precedence over the account key.
+1. **The vault** keeps the values. It is OpenBao, the API-driven central vault (each ADES SYSTEM account automatically gets an account, an isolated space and its token), the central Infisical, your own Infisical account if you connected it, or an encrypted file on the machine as long as it is not connected. Each ADES SYSTEM project is a **folder** in it; a project key takes precedence over the account key.
 2. **The broker** is ordinary code. It alone reads a value, at the moment of using it.
 3. **The agent** only knows the result.
 
@@ -117,7 +117,7 @@ On sign-up, the spawner creates on its own, asking nothing:
 |---|---|
 | A **space** `acrom/<account>/` | one secret per project (`projet/<id>`) plus a global secret |
 | A **token** | limited to that space, renewed automatically; the container reads it then removes it from its environment |
-| A **sign-in account** | same email and password as ADÈS (identifier: the email with `_at_` instead of `@`, prefixed `u-`); the password is resynchronised when you change it |
+| A **sign-in account** | same email and password as ADES SYSTEM (identifier: the email with `_at_` instead of `@`, prefixed `u-`); the password is resynchronised when you change it |
 | Three **policies** per space | everything (the container), edit and read (team members) |
 
 A team has its own space; each member gets the *read* or *edit* policy on it according to their right, and loses it when removed. The OpenBao unseal keys stay in a volume only the spawner sees. No value goes through the logs. To enable it: `docker compose -f docker-compose.yml -f docker-compose.openbao.yml up -d`.

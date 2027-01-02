@@ -12,7 +12,7 @@ How a project goes from "on my computer" to "online". Code: `apps/api/acrom/huma
 sequenceDiagram
   actor U as You
   participant T as TWO
-  participant S as ADÈS server
+  participant S as ADES SYSTEM server
   participant V as Vault
   participant G as GitHub
   participant W as Vercel

@@ -9,6 +9,10 @@ What changed, in user words. Newest first. The reasons are in the [decision hist
 
 ## January 2027
 
+### 2 January — Version 0.6.1: the product is called ADES SYSTEM
+- **New name**: ADES SYSTEM replaces ADÈS in the application, the installers, the website and this documentation. Your projects and settings stay where they are.
+- **Website**: it presents the application with real screenshots and offers the installers for Windows, macOS and Linux.
+
 ### 2 January — Version 0.6.0: every Space has its real tool
 - **Overview of a project**: the Spaces are linked cubes with Knowledge at the centre. Each dot is a real mission; a violet arrow shows a real exchange of files.
 - **Every Space opens on a home page**: what it contains, counted on its real files. In Coding, each application has its card with its type (Nuxt, Python, website…) and opens in its own tab, with its editor, its terminal and its browser.

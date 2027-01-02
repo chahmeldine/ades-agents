@@ -1,13 +1,13 @@
 #!/bin/sh
-# Installe ou met à jour ADÈS, puis le démarre.
+# Installe ou met à jour ADES SYSTEM, puis le démarre.
 #   curl -fsSL https://raw.githubusercontent.com/chahmeldine/ades-agents/main/install.sh | sh
 # Sur macOS et Linux, installe l'application de bureau de la dernière version publiée.
 # Sans version publiée, ou avec ADES_SERVEUR=1, installe la version serveur avec Docker.
 # Réglages facultatifs : ADES_DIR (dossier, ~/ades), ADES_REPO (dépôt), ACROM_PORT (port, 3000).
 set -eu
 
-say() { printf '\033[35mADÈS\033[0m  %s\n' "$*"; }
-die() { printf 'ADÈS  %s\n' "$*" >&2; exit 1; }
+say() { printf '\033[35mADES SYSTEM\033[0m  %s\n' "$*"; }
+die() { printf 'ADES SYSTEM  %s\n' "$*" >&2; exit 1; }
 
 # L'adresse du paquet de la dernière version publiée qui finit par $1 ; rien s'il n'y en a pas.
 package() {
@@ -38,10 +38,10 @@ desktop() {
     apps="${ADES_APPS:-/Applications}"
     mkdir "$tmp/disque"
     hdiutil attach -quiet -nobrowse -mountpoint "$tmp/disque" "$tmp/paquet" || die "L'image disque ne s'ouvre pas."
-    rm -rf "$apps/ADES.app"
-    cp -R "$tmp/disque/ADES.app" "$apps/" || die "Copie impossible dans $apps."
+    rm -rf "$apps/ADES SYSTEM.app"
+    cp -R "$tmp/disque/ADES SYSTEM.app" "$apps/" || die "Copie impossible dans $apps."
     hdiutil detach -quiet "$tmp/disque" || true
-    say "Installé : $apps/ADES.app"
+    say "Installé : $apps/ADES SYSTEM.app"
   fi
   rm -rf "$tmp"
 }
@@ -80,7 +80,7 @@ main() {
     fi
     i=$((i + 1)); sleep 2
   done
-  die "ADÈS a démarré mais ne répond pas encore sur $url. Regarde : cd $dir && docker compose logs -f"
+  die "ADES SYSTEM a démarré mais ne répond pas encore sur $url. Regarde : cd $dir && docker compose logs -f"
 }
 
 main

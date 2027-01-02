@@ -327,10 +327,10 @@ impl App {
     /// Ce que THREE et FOURTH savent de l'endroit où vit le code : la même chose que l'écran.
     pub(crate) fn code_place(&self, project: &str, space: &str) -> String {
         let Some(l) = self.linked(&self.git_files(project, space).1) else {
-            return "\nLe code est dans le dossier du Space, sur la machine d'ADÈS ; aucun dépôt n'est relié.".into();
+            return "\nLe code est dans le dossier du Space, sur la machine d'ADES SYSTEM ; aucun dépôt n'est relié.".into();
         };
         let field = |k: &str| l[k].as_str().unwrap_or_default();
-        format!("\nLe code est dans le dossier du Space, sur la machine d'ADÈS, relié au dépôt {} « {} », branche actuelle « {} ». Chaque mission de THREE a sa branche « acrom/… » : THREE l'ouvre en confiant le travail à FOURTH, et le travail y est enregistré à la fin, les deux automatiquement. C'est la personne qui les envoie au dépôt avec « Envoyer ». N'affirme jamais que c'est envoyé, et ne change pas de branche toi-même.", field("provider"), field("repo"), field("branch"))
+        format!("\nLe code est dans le dossier du Space, sur la machine d'ADES SYSTEM, relié au dépôt {} « {} », branche actuelle « {} ». Chaque mission de THREE a sa branche « acrom/… » : THREE l'ouvre en confiant le travail à FOURTH, et le travail y est enregistré à la fin, les deux automatiquement. C'est la personne qui les envoie au dépôt avec « Envoyer ». N'affirme jamais que c'est envoyé, et ne change pas de branche toi-même.", field("provider"), field("repo"), field("branch"))
     }
 
     pub fn git_branches(&self, project: &str, space: &str) -> Result<Value> {
@@ -363,7 +363,7 @@ impl App {
         let (provider, name, branch) = (field("provider"), field("repo"), field("branch"));
         let repo = self.git_repo(project, space, provider, name)?;
         let (_, _, key) = site(provider)?;
-        let message = if message.trim().is_empty() { "Mise à jour depuis ADÈS" } else { message.trim() };
+        let message = if message.trim().is_empty() { "Mise à jour depuis ADES SYSTEM" } else { message.trim() };
         let done = if send { repo.push(branch, message).map(|changed| if changed { "Envoyé" } else { "Rien de nouveau à envoyer" }) } else { repo.pull(branch).map(|()| "À jour") };
         self.audit(key, &format!("git {} {provider}:{name}", if send { "push" } else { "pull" }), done.is_ok())?;
         Ok(json!({ "message": done? }))

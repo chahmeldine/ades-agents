@@ -6,7 +6,7 @@ order: 2
 
 # The agents
 
-The starting idea: a company already knows how to get many people working on one project, with roles, scopes and reports. ADÈS applies the same organisation to AI agents.
+The starting idea: a company already knows how to get many people working on one project, with roles, scopes and reports. ADES SYSTEM applies the same organisation to AI agents.
 
 ![ONE at the top, two projects each with its TWO, four Spaces per project each with its THREE, and in each Space FOURTH, FIVE and SIX agents](./assets/ades-logique.webp)
 
