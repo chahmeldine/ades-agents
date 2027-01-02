@@ -35,7 +35,7 @@ jobs:
         working-directory: apps/desktop
         env:
           APPLE_SIGNING_IDENTITY: '-'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ADES-${{ matrix.os }}
           path: |
